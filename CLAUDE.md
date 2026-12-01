@@ -30,6 +30,8 @@ go run ./research/blindtest validate -cutoff 2025-11-28   # score a frozen file 
 go run ./research/blindtest export                        # engine on every bar since 2020 → research/out/export.csv (~1.5 min)
 python research/panel.py && python research/research.py all   # pandas pattern research, TRAIN 2020–23 / VALID 2024–Nov25 / TEST Dec25+
 python research/ml.py probe|freeze|validate <date>             # numpy ridge walk-forward; freeze = "rawan gerak besar" list → research/frozen/bigmove-<date>.json
+python research/portofolio.py fetch|backtest|freeze|validate|picks   # murah+sehat portfolio research (rules locked in DECISIONS 2026-11-30): fetch fundamentals, backtest, freeze quarterly picks, validate forward test, write picks JSON
+python -m unittest discover -s research/porto -t research          # Python tests for research/porto/
 ```
 
 `main.go` calls `loadEnv(".env")` on startup (best-effort, never overrides real env). Env vars are listed under Deployment below — note `DATA_DIR` must be a real env var (`storage.DataDir` initialises before `.env` loads).
@@ -89,6 +91,8 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 | `research/forward_daily.cmd` | Windows Task Scheduler job "IDX Rapor uji maju" (Mon–Fri 17:00): starts the backend if down, update-all, both Rapor runs → appends the forward-test logs (from `forwardStart` 2026-11-20). Logs still need a manual commit |
 | `research/l1/` + `research/l1_check.py` | Layer 1: dumps app indicators, compares with TA-Lib (60/60 within 2-decimal rounding after the SAR flip-day fix) |
 | `handlers/rapor.go` | `GET /api/research/rapor[?universe=sehat]` — serves the newest `research/rapor/*.json` (or `sehat/`); `RAPOR_DIR` overrides; Dockerfile copies the JSON. 2026-11-23 sehat run ("tenang relatif"): EBITDA÷EV grade A, PBV/PER low + VIX > 25 grade B, technical signals still D — candidates until the forward test confirms |
+| `handlers/portofolio.go` | `GET /api/research/portofolio` — serves the newest `research/portofolio/picks/*.json` (murah+sehat top 10 + evidence status); `PORTOFOLIO_DIR` overrides; 404 with the command to run when none |
+| `research/porto/` + `research/portofolio.py` | Murah+sehat portfolio research (rules locked in DECISIONS 2026-11-30; quarterly rebalance, 3-month hold, stop 12.5%); backtest gate passed, forward test from Jan 2027 |
 | `handlers/fundamental.go` | Read/write arbitrary JSON to `./data/fundamentals/{SYMBOL}.json` |
 | `handlers/dividends.go` | Dividend calendar: Yahoo dividend history for all tracked stocks (`fetcher.FetchDividends`, cached 24h in `data/dividends/yahoo.json`) → `riwayat` rows + `perkiraan` (last 12 months projected +1y, specials >3× median skipped). Manual official announcements in `data/dividends/calendar.json` suppress nearby projections |
 
@@ -100,7 +104,7 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 - Analysis (`/api/analysis/{symbol}/*`): `summary`, `indicators`, `sma`, `ema`, `rsi`, `macd`, `bollinger`, `stochastic`, `atr`, `obv`, `adx`, `vwap`, `sar`, `ichimoku`, `fibonacci`, `fvg`, `levels`, `avwap`, `pivots`, `amd`, `adline`, `cmf`, `mfi`, `decision`, `decision-backtest`, `ai`
 - Dividends: `GET /api/dividends` (`?refresh=1` re-fetches Yahoo), `POST /api/dividends` (replaces manual entries)
 - Market: `GET /api/overview`, `GET /api/advisor/screen`, `GET /api/calibration`, `GET /api/session`, `GET /api/ihsg`
-- Research: `GET /api/research/rapor`
+- Research: `GET /api/research/rapor`, `GET /api/research/portofolio`
 - Broker: `GET/DELETE /api/broker/{symbol}`, `GET /api/broker/{symbol}/summary`, `POST /api/broker/{symbol}/mock`
 
 **Incremental fetching** (`doUpdate`): reads last saved date, re-requests from it (refreshes a partial intraday candle), merges via `mergePrices` (dedupe by date, re-sort). History depth = `historyStart` (2020-01-01). Every ingest path runs `dropHolidayFillers`: Yahoo pads IDX holidays with flat zero-volume bars (e.g. 14–15 & 27–28 May 2026); bars like that on a date `^JKSE` did not trade are dropped (illiquid no-trade days are kept). `POST /api/stocks/backfill` also cleans stored files.
@@ -128,7 +132,7 @@ App.jsx                       ← global state (stocks[], selected, view, toast)
 │   └── ReportUpload.jsx      ← "Laporan" tab: PDF upload/list/delete; renders FundamentalAnalysis.jsx
 ├── MarketOverview.jsx        ← (view=overview) market-wide overview; renders IHSGChart.jsx
 ├── SessionPrep.jsx           ← (view=session) trading-session prep
-├── AdvisorScreen.jsx         ← (view=advisor) market-wide advisor screener (ranked BUY candidates)
+├── AdvisorScreen.jsx         ← (view=advisor) market-wide advisor screener (ranked BUY candidates); "Jangka pendek | Jangka panjang" switcher — pendek = the screener, panjang = LongTermList.jsx (murah+sehat top 10 from `api.portofolio()`)
 ├── Portfolio.jsx             ← (view=portfolio) holdings tracker; input form matches IDX broker reporting format
 ├── Dividends.jsx             ← (view=dividends) dividend calendar by month; ⭐ + est. payout for Portfolio holdings (reads its localStorage)
 ├── Practice.jsx              ← (view=practice) "Latihan" candle-prediction practice game

@@ -18,6 +18,8 @@ if errorlevel 1 (
   curl -s -m 5 --retry 45 --retry-connrefused --retry-delay 2 --retry-all-errors http://localhost:1111/api/ihsg >nul 2>&1
 )
 curl -s -m 900 -X POST http://localhost:1111/api/stocks/update-all >nul 2>&1 || echo update-all failed >> %LOG%
+python research\portofolio.py fetch >> %LOG% 2>&1
+python research\portofolio.py picks >> %LOG% 2>&1
 
 go run ./research/rapor >> %LOG% 2>&1
 go run ./research/rapor -universe sehat >> %LOG% 2>&1

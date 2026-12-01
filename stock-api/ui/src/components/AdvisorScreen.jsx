@@ -3,6 +3,7 @@ import { api } from '../api'
 import { fmt, calibShort, REGIME_LABEL, signalLabel } from '../utils'
 import { ValuationChip } from './ValuationCard'
 import { tip } from '../glossary'
+import LongTermList from './LongTermList'
 import { HorizonToggle, ScenarioBar, pickProj, projEdge } from './Projection'
 
 const SIGNAL = {
@@ -90,6 +91,36 @@ function Card({ r, h, onSelect }) {
 }
 
 export default function AdvisorScreen({ onSelectStock, showToast }) {
+  const [category, setCategory] = useState('pendek') // 'pendek' | 'panjang'
+  return (
+    <div>
+      <div className="px-4 sm:px-6 pt-4 sm:pt-6 max-w-5xl mx-auto">
+        <div className="inline-flex rounded-lg border border-tv-border overflow-hidden">
+          {[['pendek', 'Jangka pendek'], ['panjang', 'Jangka panjang']].map(([c, lbl]) => (
+            <button key={c} onClick={() => setCategory(c)}
+              className={`px-3 py-1.5 text-xs font-semibold transition-colors ${category === c ? 'bg-tv-blue/15 text-tv-blue' : 'text-tv-muted hover:text-tv-text'}`}>
+              {lbl}
+            </button>
+          ))}
+        </div>
+        {category === 'pendek' && (
+          <div className="text-xs text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/30 rounded-lg px-3 py-2 mt-3">
+            Uji maju berjalan, vonis setelah freeze 30 Nov, 31 Des 2026, 30 Jan 2027.
+          </div>
+        )}
+      </div>
+      {category === 'pendek'
+        ? <ShortTermScreen onSelectStock={onSelectStock} showToast={showToast} />
+        : (
+          <div className="p-4 sm:p-6 max-w-5xl mx-auto">
+            <LongTermList onSelectStock={onSelectStock} />
+          </div>
+        )}
+    </div>
+  )
+}
+
+function ShortTermScreen({ onSelectStock, showToast }) {
   const [mode, setMode]       = useState('buy')
   const [minTurn, setMinTurn] = useState(2)
   const [syariahOnly, setSyariahOnly] = useState(false)

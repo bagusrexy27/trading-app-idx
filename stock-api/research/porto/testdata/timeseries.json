@@ -1,0 +1,8 @@
+{"timeseries":{"result":[
+{"meta":{"symbol":["BBCA.JK"]},"annualNetIncome":[
+ {"asOfDate":"2023-12-31","currencyCode":"IDR","reportedValue":{"raw":300.0}},
+ null,
+ {"asOfDate":"2022-12-31","currencyCode":"IDR","reportedValue":{"raw":200.0}}]},
+{"meta":{"symbol":["BBCA.JK"]},"annualTotalRevenue":[
+ {"asOfDate":"2023-12-31","currencyCode":"IDR","reportedValue":{"raw":900.0}}]}
+]}}

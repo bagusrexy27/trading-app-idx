@@ -70,6 +70,7 @@ export const api = {
   ihsg:     () => req('/ihsg'),
   calibration: () => req('/calibration'),
   rapor:    (universe = '') => req(`/research/rapor${universe ? `?universe=${universe}` : ''}`),
+  portofolio: () => req('/research/portofolio'),
   dividends: {
     list: (refresh) => req(`/dividends${refresh ? '?refresh=1' : ''}`),
     save: (list) => req('/dividends', { method: 'POST', body: JSON.stringify(list) }),
