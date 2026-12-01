@@ -47,12 +47,17 @@ func main() {
 		for _, x := range analysis.Stochastic(p, 14, 3) {
 			k[x.Date], dd[x.Date] = x.K, x.D
 		}
+		srk := series{}
+		for _, x := range analysis.StochRSI(p, 14, 14, 3, 3) {
+			srk[x.Date] = x.K
+		}
 		for _, x := range analysis.ADX(p, 14) {
 			adx[x.Date], pdi[x.Date], mdi[x.Date] = x.ADX, x.PlusDI, x.MinusDI
 		}
 		m["MACD"], m["MACD_SIGNAL"], m["MACD_HIST"] = macd, sig, hist
 		m["BB_UPPER"], m["BB_MIDDLE"], m["BB_LOWER"] = up, mid, lo
 		m["STOCH_K"], m["STOCH_D"] = k, dd
+		m["STOCHRSI_K"] = srk
 		m["ADX14"], m["PLUS_DI"], m["MINUS_DI"] = adx, pdi, mdi
 		out[sym] = m
 	}

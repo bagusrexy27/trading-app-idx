@@ -43,6 +43,33 @@ type Forward struct {
 	Hit    float64 `json:"hit_pct,omitempty"` // signals: % beating the market
 }
 
+// addedOn holds indicators registered after the forward test began. Logs dated
+// before addedOn are ignored for them (rules written after those dates were
+// seen), and their Forward.Since starts at the first log on/after addedOn —
+// never at 2026-11-20. Logs are never rewritten: old files simply lack the name.
+var addedOn = map[string]string{
+	"Purbaya: Stoch RSI berbalik saat tren habis": "2026-12-01",
+	"Purbaya: RSI berbalik saat tren habis":       "2026-12-01",
+	"SMA 5 memotong SMA 20 naik":                  "2026-12-01",
+}
+
+// fwdLogsFor returns the logs that count for an indicator and the first date.
+func fwdLogsFor(name string, logs []fwdLog) ([]fwdLog, string) {
+	from, ok := addedOn[name]
+	if !ok {
+		if len(logs) == 0 {
+			return nil, ""
+		}
+		return logs, logs[0].Date
+	}
+	for i, l := range logs {
+		if l.Date >= from {
+			return logs[i:], l.Date
+		}
+	}
+	return nil, ""
+}
+
 func codeHash() string {
 	files, _ := filepath.Glob(filepath.Join("research", "rapor", "*.go"))
 	sort.Strings(files)
@@ -252,7 +279,6 @@ func scoreForward(rs []Result, logs []fwdLog, res []stockOut, excess func(*serie
 			bySym[o.s.sym] = o.s
 		}
 	}
-	since := logs[0].Date
 	mAll := []float64{}
 	for _, l := range logs {
 		if v, ok := m20[l.Date]; ok {
@@ -265,7 +291,12 @@ func scoreForward(rs []Result, logs []fwdLog, res []stockOut, excess func(*serie
 		var xs []float64
 		hit := 0
 		last := map[string]int{}
-		for _, l := range logs {
+		own, since := fwdLogsFor(r.Name, logs)
+		if len(own) == 0 {
+			r.Forward = nil // registered after the newest log: nothing to score yet
+			continue
+		}
+		for _, l := range own {
 			switch r.Kind {
 			case "signal":
 				for _, sym := range l.Signals[r.Name] {

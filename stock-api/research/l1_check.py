@@ -29,13 +29,14 @@ def ref(p):
     macd, sig, hist = talib.MACD(c, 12, 26, 9)
     up, mid, lo = talib.BBANDS(c, 20, 2, 2, 0)
     k, d = talib.STOCHF(h, l, c, 14, 3, 0)
+    _, srd = talib.STOCHRSI(c, 14, 14, 3, 0)  # fastd = SMA3 of raw = our K
     tp = (h + l + c) / 3
     mfm = np.where(h > l, ((c - l) - (h - c)) / np.where(h > l, h - l, 1), 0)
     cmf = pd.Series(mfm * v).rolling(20).sum() / pd.Series(v).rolling(20).sum()
     return {
         'SMA20': talib.SMA(c, 20), 'EMA20': talib.EMA(c, 20), 'RSI14': talib.RSI(c, 14), 'ATR14': talib.ATR(h, l, c, 14),
         'MACD': macd, 'MACD_SIGNAL': sig, 'MACD_HIST': hist, 'BB_UPPER': up, 'BB_MIDDLE': mid, 'BB_LOWER': lo,
-        'STOCH_K': k, 'STOCH_D': d, 'ADX14': talib.ADX(h, l, c, 14), 'PLUS_DI': talib.PLUS_DI(h, l, c, 14),
+        'STOCH_K': k, 'STOCH_D': d, 'STOCHRSI_K': srd, 'ADX14': talib.ADX(h, l, c, 14), 'PLUS_DI': talib.PLUS_DI(h, l, c, 14),
         'MINUS_DI': talib.MINUS_DI(h, l, c, 14), 'MFI14': talib.MFI(h, l, c, v, 14), 'SAR': talib.SAR(h, l, 0.02, 0.2),
         'OBV': talib.OBV(c, v), 'ADL': talib.AD(h, l, c, v), 'CMF20': cmf.values,
     }

@@ -98,6 +98,21 @@ func emaRaw(prices []models.StockPrice, period int) []float64 {
 
 // RSI computes Wilder's RSI over `period` days (typically 14).
 func RSI(prices []models.StockPrice, period int) []Point {
+	vals := rsiValues(prices, period)
+	if vals == nil {
+		return nil
+	}
+	out := make([]Point, len(vals))
+	for i, v := range vals {
+		out[i] = Point{Date: prices[period+i].Date, Value: R2(v)}
+	}
+	return out
+}
+
+// rsiValues is Wilder's RSI unrounded; element i belongs to prices[period+i].
+// RSI rounds it for display; StochRSI uses it raw so rounding never leaks into
+// the stochastic of a narrow RSI window.
+func rsiValues(prices []models.StockPrice, period int) []float64 {
 	if len(prices) < period+1 || period < 1 {
 		return nil
 	}
@@ -121,8 +136,8 @@ func RSI(prices []models.StockPrice, period int) []Point {
 		return 100 - 100/(1+g/l)
 	}
 
-	out := make([]Point, 0, len(prices)-period)
-	out = append(out, Point{Date: prices[period].Date, Value: R2(rsiVal(avgGain, avgLoss))})
+	out := make([]float64, 0, len(prices)-period)
+	out = append(out, rsiVal(avgGain, avgLoss))
 
 	for i := period + 1; i < len(prices); i++ {
 		d := prices[i].Close - prices[i-1].Close
@@ -134,7 +149,7 @@ func RSI(prices []models.StockPrice, period int) []Point {
 		}
 		avgGain = (avgGain*float64(period-1) + gain) / float64(period)
 		avgLoss = (avgLoss*float64(period-1) + loss) / float64(period)
-		out = append(out, Point{Date: prices[i].Date, Value: R2(rsiVal(avgGain, avgLoss))})
+		out = append(out, rsiVal(avgGain, avgLoss))
 	}
 	return out
 }
@@ -288,6 +303,63 @@ func Stochastic(prices []models.StockPrice, kPeriod, dPeriod int) []StochPoint {
 			K:    R2(kLine[i]),
 			D:    R2(sum / float64(dPeriod)),
 		})
+	}
+	return out
+}
+
+// ── Stochastic RSI ───────────────────────────────────────────────────────────
+
+// StochRSI computes the Stochastic RSI (TradingView "Stoch RSI", typical
+// 14,14,3,3). raw = 100 × (RSI − lowest RSI) ÷ (highest − lowest) over the last
+// stochPeriod RSI values; K = SMA(kSmooth) of raw; D = SMA(dSmooth) of K.
+// Flat window (highest == lowest) gives raw = 0, as TA-Lib's STOCHF does.
+// Uses the unrounded Wilder RSI. Points exist only where D is defined; scale 0–100.
+func StochRSI(prices []models.StockPrice, rsiPeriod, stochPeriod, kSmooth, dSmooth int) []StochPoint {
+	if stochPeriod < 1 || kSmooth < 1 || dSmooth < 1 {
+		return nil
+	}
+	r := rsiValues(prices, rsiPeriod)
+	if len(r) < stochPeriod {
+		return nil
+	}
+	raw := make([]float64, 0, len(r)-stochPeriod+1)
+	rawIdx := make([]int, 0, cap(raw)) // index into r
+	for i := stochPeriod - 1; i < len(r); i++ {
+		lo, hi := r[i], r[i]
+		for j := i - stochPeriod + 1; j <= i; j++ {
+			lo, hi = math.Min(lo, r[j]), math.Max(hi, r[j])
+		}
+		v := 0.0
+		if hi != lo {
+			v = 100 * (r[i] - lo) / (hi - lo)
+		}
+		raw = append(raw, v)
+		rawIdx = append(rawIdx, i)
+	}
+	sma := func(x []float64, n int) []float64 {
+		if len(x) < n {
+			return nil
+		}
+		o := make([]float64, 0, len(x)-n+1)
+		for i := n - 1; i < len(x); i++ {
+			s := 0.0
+			for j := i - n + 1; j <= i; j++ {
+				s += x[j]
+			}
+			o = append(o, s/float64(n))
+		}
+		return o
+	}
+	k := sma(raw, kSmooth)
+	d := sma(k, dSmooth)
+	if len(d) == 0 {
+		return nil
+	}
+	out := make([]StochPoint, 0, len(d))
+	for i := range d {
+		ki := i + dSmooth - 1      // index into k
+		ri := rawIdx[ki+kSmooth-1] // index into r
+		out = append(out, StochPoint{Date: prices[rsiPeriod+ri].Date, K: R2(k[ki]), D: R2(d[i])})
 	}
 	return out
 }

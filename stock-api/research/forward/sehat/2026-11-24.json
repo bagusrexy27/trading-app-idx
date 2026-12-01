@@ -1,0 +1,427 @@
+{
+  "date": "2026-11-24",
+  "made_at": "2026-12-01T21:04:13+07:00",
+  "code": "9e20a4cf104810cc4d7630743f131a35de88f127132e3037bc122cb686d22c9c",
+  "prev": "cc132d454bcb68a3f1b435a24e5501c4077061f4755001727c426f96fd83ac0f",
+  "stocks": 14,
+  "signals": {
+    "CMF tembus 0": [
+      "BRIS",
+      "PTBA"
+    ],
+    "Engine: sinyal BUY baru": [
+      "BRIS"
+    ],
+    "Ichimoku tembus awan": [
+      "BMRI"
+    ],
+    "Kekuatan relatif vs IHSG high 60 hari": [
+      "BBCA",
+      "BMRI"
+    ],
+    "Key Levels: mantul di support S1": [
+      "PGAS"
+    ],
+    "Key Levels: tembus resistance R1": [
+      "BMRI",
+      "TLKM"
+    ],
+    "MACD cross naik": [
+      "MEDC"
+    ],
+    "MACD cross naik di bawah 0": [
+      "MEDC"
+    ],
+    "OBV tembus rata-rata 20": [
+      "ADRO",
+      "BBNI",
+      "UNTR"
+    ],
+    "Pivot harian tembus naik": [
+      "BBNI",
+      "PGAS",
+      "TLKM"
+    ],
+    "ROC (10) tembus 0": [
+      "MEDC",
+      "TLKM"
+    ],
+    "Struktur HH + HL baru": [
+      "ADRO",
+      "ANTM"
+    ],
+    "VWAP 20 hari tembus naik": [
+      "TLKM"
+    ],
+    "Williams %R naik lewat −80": [
+      "AADI",
+      "UNTR"
+    ]
+  },
+  "high": {
+    "ADX (14)": [
+      "MEDC",
+      "ANTM"
+    ],
+    "ATR % (volatilitas harian)": [
+      "BRIS",
+      "MEDC"
+    ],
+    "Akrual": [
+      "ANTM",
+      "BBRI"
+    ],
+    "Beta 60 hari vs IHSG": [
+      "TLKM",
+      "ANTM"
+    ],
+    "Bollinger %B": [
+      "BMRI",
+      "BBCA"
+    ],
+    "CMF (20)": [
+      "PGAS",
+      "ASII"
+    ],
+    "DER (utang ÷ ekuitas)": [
+      "MEDC",
+      "BMRI"
+    ],
+    "Dividend yield 12 bulan": [
+      "BMRI",
+      "ADRO"
+    ],
+    "Earnings yield (kebalikan PER)": [
+      "AADI",
+      "UNTR"
+    ],
+    "Iliquiditas Amihud": [
+      "MEDC",
+      "PGAS"
+    ],
+    "Jarak ke EMA200": [
+      "PTBA",
+      "ASII"
+    ],
+    "Jarak ke high 52 minggu": [
+      "PTBA",
+      "ADRO"
+    ],
+    "Kapitalisasi pasar (ukuran)": [
+      "BBCA",
+      "BBRI"
+    ],
+    "Kekuatan relatif 60 hari vs IHSG": [
+      "ASII",
+      "PTBA"
+    ],
+    "Komponen engine: Candlestick": [
+      "BBCA",
+      "BMRI"
+    ],
+    "Komponen engine: FVG Confluence": [
+      "ANTM",
+      "BBCA"
+    ],
+    "Komponen engine: Market Structure": [
+      "ADRO",
+      "ANTM"
+    ],
+    "Komponen engine: Momentum": [
+      "ASII",
+      "BBRI"
+    ],
+    "Komponen engine: Money Flow": [
+      "PGAS",
+      "ASII"
+    ],
+    "Komponen engine: Risk/Reward": [
+      "ASII",
+      "ANTM"
+    ],
+    "Komponen engine: Support/Resistance": [
+      "ANTM",
+      "ASII"
+    ],
+    "Komponen engine: Trend EMA": [
+      "ASII",
+      "PGAS"
+    ],
+    "Komponen engine: Trend Strength": [
+      "ASII",
+      "BBCA"
+    ],
+    "Komponen engine: Volume": [
+      "PTBA",
+      "AADI"
+    ],
+    "MAX 20 hari (efek lotre)": [
+      "BRIS",
+      "PGAS"
+    ],
+    "MFI (14)": [
+      "BBCA",
+      "BBRI"
+    ],
+    "Momentum 12−1 bulan": [
+      "AADI",
+      "PTBA"
+    ],
+    "Momentum 6−1 bulan": [
+      "AADI",
+      "PTBA"
+    ],
+    "Net margin": [
+      "BBCA",
+      "BMRI"
+    ],
+    "PBV (harga ÷ nilai buku)": [
+      "BBCA",
+      "ANTM"
+    ],
+    "Pertumbuhan laba (YoY)": [
+      "ANTM",
+      "BRIS"
+    ],
+    "Pertumbuhan pendapatan (YoY)": [
+      "ANTM",
+      "BRIS"
+    ],
+    "ROA": [
+      "ANTM",
+      "AADI"
+    ],
+    "ROE": [
+      "AADI",
+      "BBCA"
+    ],
+    "RSI (14)": [
+      "BMRI",
+      "ASII"
+    ],
+    "Rasio volume": [
+      "UNTR",
+      "BBNI"
+    ],
+    "Return 1 bulan": [
+      "PGAS",
+      "BBCA"
+    ],
+    "Return 1 minggu": [
+      "BBCA",
+      "BMRI"
+    ],
+    "Sales yield (kebalikan PSR)": [
+      "PGAS",
+      "UNTR"
+    ],
+    "Skor decision engine": [
+      "ASII",
+      "PGAS"
+    ],
+    "Turnover 20 hari (ukuran)": [
+      "BBCA",
+      "BBRI"
+    ],
+    "Volatilitas 60 hari": [
+      "TLKM",
+      "ANTM"
+    ]
+  },
+  "low": {
+    "ADX (14)": [
+      "ADRO",
+      "UNTR"
+    ],
+    "ATR % (volatilitas harian)": [
+      "BMRI",
+      "UNTR"
+    ],
+    "Akrual": [
+      "TLKM",
+      "MEDC"
+    ],
+    "Beta 60 hari vs IHSG": [
+      "UNTR",
+      "AADI"
+    ],
+    "Bollinger %B": [
+      "PTBA",
+      "AADI"
+    ],
+    "CMF (20)": [
+      "AADI",
+      "ADRO"
+    ],
+    "DER (utang ÷ ekuitas)": [
+      "BBCA",
+      "ANTM"
+    ],
+    "Dividend yield 12 bulan": [
+      "BRIS",
+      "MEDC"
+    ],
+    "Earnings yield (kebalikan PER)": [
+      "MEDC",
+      "BBCA"
+    ],
+    "Iliquiditas Amihud": [
+      "BMRI",
+      "BBCA"
+    ],
+    "Jarak ke EMA200": [
+      "BRIS",
+      "TLKM"
+    ],
+    "Jarak ke high 52 minggu": [
+      "BRIS",
+      "TLKM"
+    ],
+    "Kapitalisasi pasar (ukuran)": [
+      "MEDC",
+      "PGAS"
+    ],
+    "Kekuatan relatif 60 hari vs IHSG": [
+      "BRIS",
+      "TLKM"
+    ],
+    "Komponen engine: Candlestick": [
+      "AADI",
+      "ANTM"
+    ],
+    "Komponen engine: FVG Confluence": [
+      "ADRO",
+      "UNTR"
+    ],
+    "Komponen engine: Market Structure": [
+      "AADI",
+      "MEDC"
+    ],
+    "Komponen engine: Momentum": [
+      "AADI",
+      "PTBA"
+    ],
+    "Komponen engine: Money Flow": [
+      "AADI",
+      "ADRO"
+    ],
+    "Komponen engine: Risk/Reward": [
+      "TLKM",
+      "AADI"
+    ],
+    "Komponen engine: Support/Resistance": [
+      "TLKM",
+      "BBCA"
+    ],
+    "Komponen engine: Trend EMA": [
+      "ANTM",
+      "MEDC"
+    ],
+    "Komponen engine: Trend Strength": [
+      "MEDC",
+      "ANTM"
+    ],
+    "Komponen engine: Volume": [
+      "PGAS",
+      "BBCA"
+    ],
+    "MAX 20 hari (efek lotre)": [
+      "BMRI",
+      "MEDC"
+    ],
+    "MFI (14)": [
+      "AADI",
+      "PTBA"
+    ],
+    "Momentum 12−1 bulan": [
+      "BRIS",
+      "BBCA"
+    ],
+    "Momentum 6−1 bulan": [
+      "BRIS",
+      "PGAS"
+    ],
+    "Net margin": [
+      "MEDC",
+      "PGAS"
+    ],
+    "PBV (harga ÷ nilai buku)": [
+      "MEDC",
+      "PGAS"
+    ],
+    "Pertumbuhan laba (YoY)": [
+      "MEDC",
+      "ADRO"
+    ],
+    "Pertumbuhan pendapatan (YoY)": [
+      "ADRO",
+      "AADI"
+    ],
+    "ROA": [
+      "MEDC",
+      "BBNI"
+    ],
+    "ROE": [
+      "MEDC",
+      "PGAS"
+    ],
+    "RSI (14)": [
+      "MEDC",
+      "AADI"
+    ],
+    "Rasio volume": [
+      "PGAS",
+      "ANTM"
+    ],
+    "Return 1 bulan": [
+      "MEDC",
+      "AADI"
+    ],
+    "Return 1 minggu": [
+      "PTBA",
+      "UNTR"
+    ],
+    "Sales yield (kebalikan PSR)": [
+      "BBCA",
+      "BMRI"
+    ],
+    "Skor decision engine": [
+      "MEDC",
+      "AADI"
+    ],
+    "Turnover 20 hari (ukuran)": [
+      "UNTR",
+      "MEDC"
+    ],
+    "Volatilitas 60 hari": [
+      "ADRO",
+      "BBNI"
+    ]
+  },
+  "timing": {
+    "2 minggu sebelum Lebaran": false,
+    "3 hari bursa terakhir tiap bulan": false,
+    "Breadth lebar (\u003e 70% saham di atas EMA50)": false,
+    "Breadth sempit (\u003c 30% saham di atas EMA50)": false,
+    "Bulan Desember (window dressing)": false,
+    "Bulan Januari": false,
+    "Emas naik \u003e 5% dalam 20 hari": false,
+    "IHSG di atas MA50 (gate lama)": false,
+    "IHSG turun \u003e 10% dari puncak 1 tahun": true,
+    "IHSG turun \u003e 20% dari puncak 1 tahun": true,
+    "Minyak naik \u003e 10% dalam 20 hari": false,
+    "Rupiah melemah \u003e 2% dalam 20 hari": false,
+    "Rupiah menguat \u003e 2% dalam 20 hari": false,
+    "S\u0026P 500 di atas MA50": false,
+    "S\u0026P 500 turun \u003e 2% semalam": false,
+    "S\u0026P 500 turun \u003e 5% dalam 20 hari": true,
+    "Sinyal Jumat (beli Senin)": false,
+    "Sinyal Kamis (beli Jumat)": false,
+    "Suasana pasar: euforia (RSI IHSG \u003e 70)": false,
+    "Suasana pasar: optimis (RSI IHSG 60–70)": false,
+    "Suasana pasar: panik (RSI IHSG \u003c 40)": false,
+    "Suasana pasar: takut (RSI IHSG 40–50)": true,
+    "Suasana pasar: tenang (RSI IHSG 50–60)": false,
+    "VIX \u003e 25 (pasar global takut)": true
+  }
+}

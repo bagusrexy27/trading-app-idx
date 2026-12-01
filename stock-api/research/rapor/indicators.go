@@ -79,6 +79,16 @@ func perBar(s *series, from int, fn func(i int) bool) []bool {
 	return out
 }
 
+// purbaya gates a reversal trigger with the "trend is exhausted" context: ADX14
+// falling and below 25, close below the Bollinger(20,2) middle. NaN → false.
+func purbaya(s *series, trigger []bool) []bool {
+	a, _, _ := adx(s)
+	mid := appPts(s, analysis.Bollinger(s.p, 20, 2), func(p analysis.BollingerPoint) string { return p.Date }, func(p analysis.BollingerPoint) float64 { return p.Middle })
+	return where(s.n, func(i int) bool {
+		return i > 0 && trigger[i] && a[i] < a[i-1] && a[i] < 25 && s.c[i] < mid[i]
+	})
+}
+
 func green(s *series, i int) bool { return s.c[i] > s.o[i] }
 
 // ── the catalogue ───────────────────────────────────────────────────────────
@@ -125,6 +135,23 @@ var catalogue = []indicator{
 			a, p, m := adx(s)
 			x := crossUp(p, m)
 			return where(s.n, func(i int) bool { return x[i] && a[i] > 20 })
+		}},
+	// ---- pre-registered 2026-12-01 (docs/rapor-indikator-plan.md; scored only from addedOn, see forward.go) ----
+	{Name: "Purbaya: Stoch RSI berbalik saat tren habis", Cat: "momentum", InApp: false,
+		Explain: "Dari video 'Melek Pasar bareng Purbaya Eps 7': ADX 14 turun & di bawah 25 (tren habis tenaga), harga di bawah tengah Bollinger, lalu Stoch RSI (14,14,3,3) %K naik melewati 20. Angka default buku teks, dipilih sebelum melihat hasil.",
+		sig: func(s *series) []bool {
+			pts := analysis.StochRSI(s.p, 14, 14, 3, 3)
+			k := appPts(s, pts, func(p analysis.StochPoint) string { return p.Date }, func(p analysis.StochPoint) float64 { return p.K })
+			return purbaya(s, crossUpK(k, 20))
+		}},
+	{Name: "Purbaya: RSI berbalik saat tren habis", Cat: "momentum", InApp: false,
+		Explain: "Dari video 'Melek Pasar bareng Purbaya Eps 7': ADX 14 turun & di bawah 25 (tren habis tenaga), harga di bawah tengah Bollinger, lalu RSI 14 naik melewati 30. Angka default buku teks, dipilih sebelum melihat hasil.",
+		sig: func(s *series) []bool {
+			return purbaya(s, crossUpK(s.align(analysis.RSI(s.p, 14)), 30))
+		}},
+	{Name: "SMA 5 memotong SMA 20 naik", Cat: "tren", InApp: true, Explain: "Rata-rata 5 hari memotong ke atas rata-rata 20 hari.",
+		sig: func(s *series) []bool {
+			return crossUp(s.align(analysis.SMA(s.p, 5)), s.align(analysis.SMA(s.p, 20)))
 		}},
 	{Name: "OBV tembus rata-rata 20", Cat: "volume", InApp: true, Explain: "On-Balance Volume naik melewati rata-rata 20 harinya.",
 		sig: func(s *series) []bool { o := s.align(analysis.OBV(s.p)); return crossUp(o, rollMean(o, 20)) }},

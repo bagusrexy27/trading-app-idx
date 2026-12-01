@@ -49,3 +49,20 @@ func TestLaggingHoldsBackPartialUpdate(t *testing.T) {
 		t.Fatalf("asOf not a trading day must not hold back, got %v", got)
 	}
 }
+
+// An indicator registered later must be scored only from its own first log,
+// never as if it existed since the forward test began.
+func TestFwdLogsForNewIndicator(t *testing.T) {
+	logs := []fwdLog{{Date: "2026-11-20"}, {Date: "2026-11-30"}, {Date: "2026-12-01"}, {Date: "2026-12-02"}}
+	old, since := fwdLogsFor("RSI tembus 50", logs)
+	if len(old) != 4 || since != "2026-11-20" {
+		t.Fatalf("existing indicator keeps the full window, got %d from %s", len(old), since)
+	}
+	nw, since := fwdLogsFor("SMA 5 memotong SMA 20 naik", logs)
+	if len(nw) != 2 || since != "2026-12-01" {
+		t.Fatalf("new indicator must start 2026-12-01, got %d from %s", len(nw), since)
+	}
+	if got, _ := fwdLogsFor("SMA 5 memotong SMA 20 naik", logs[:2]); len(got) != 0 {
+		t.Fatalf("no log on/after addedOn yet must score nothing, got %d", len(got))
+	}
+}

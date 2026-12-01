@@ -114,3 +114,78 @@ func TestSARReversalClamp(t *testing.T) {
 		t.Fatalf("flip-day SAR = %v, want 90 (min of old extreme 95, today's low 90, yesterday's low 95)", last.Value)
 	}
 }
+
+func stochRSIPrices(closes []float64) []models.StockPrice {
+	var ps []models.StockPrice
+	for i, c := range closes {
+		ps = append(ps, models.StockPrice{Date: fmt.Sprintf("2024-%03d", i), Close: c})
+	}
+	return ps
+}
+
+func TestStochRSILengthBoundsAlignment(t *testing.T) {
+	c := 1000.0
+	var closes []float64
+	for i := 0; i < 80; i++ {
+		c += float64((i*37)%23) - 11
+		closes = append(closes, c)
+	}
+	ps := stochRSIPrices(closes)
+	got := StochRSI(ps, 14, 14, 3, 3)
+	// RSI starts at bar 14; stoch needs 14 RSI values; two SMA3 add 2+2.
+	want := len(ps) - 14 - 13 - 2 - 2
+	if len(got) != want {
+		t.Fatalf("got %d points, want %d", len(got), want)
+	}
+	if got[len(got)-1].Date != ps[len(ps)-1].Date {
+		t.Errorf("last date %s, want %s", got[len(got)-1].Date, ps[len(ps)-1].Date)
+	}
+	if first := 14 + 13 + 2 + 2; got[0].Date != ps[first].Date {
+		t.Errorf("first date %s, want %s", got[0].Date, ps[first].Date)
+	}
+	for _, p := range got {
+		if p.K < 0 || p.K > 100 || p.D < 0 || p.D > 100 {
+			t.Fatalf("out of 0-100: %+v", p)
+		}
+	}
+	if StochRSI(ps[:20], 14, 14, 3, 3) != nil {
+		t.Error("short series should return nil")
+	}
+}
+
+func TestStochRSIRisingSaturates(t *testing.T) {
+	// strictly rising closes: RSI = 100 every bar (flat window) -> raw 0 by the
+	// TA-Lib rule; a drop then a climb makes RSI rise to a new window max -> raw 100.
+	var closes []float64
+	for i := 0; i < 30; i++ {
+		closes = append(closes, 200-float64(i)) // fall first so RSI starts low
+	}
+	for i := 0; i < 40; i++ {
+		closes = append(closes, 170+float64(i+1)*2)
+	}
+	got := StochRSI(stochRSIPrices(closes), 14, 14, 3, 3)
+	if len(got) == 0 {
+		t.Fatal("no points")
+	}
+	last := got[len(got)-1]
+	if last.K != 100 || last.D != 100 {
+		t.Errorf("rising RSI should saturate at 100, got K=%v D=%v", last.K, last.D)
+	}
+}
+
+func TestStochRSIFlatWindowIsZero(t *testing.T) {
+	// constant prices: RSI constant over the window -> max == min -> raw 0 (TA-Lib STOCHF rule)
+	var closes []float64
+	for i := 0; i < 60; i++ {
+		closes = append(closes, 500)
+	}
+	got := StochRSI(stochRSIPrices(closes), 14, 14, 3, 3)
+	if len(got) == 0 {
+		t.Fatal("no points")
+	}
+	for _, p := range got {
+		if p.K != 0 || p.D != 0 {
+			t.Fatalf("flat window should be 0, got %+v", p)
+		}
+	}
+}

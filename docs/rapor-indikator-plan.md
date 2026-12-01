@@ -229,3 +229,17 @@ Belum dikerjakan (tercatat): `research/blindtest` masih tanpa biaya (sengaja, su
 2. Fundamental: kalau XBRL IDX tidak bisa diambil → **pakai Yahoo 2024+ saja**, ditandai "sampel pendek".
 3. Kerjakan **Fase 0 dulu, lalu lapor** sebelum lanjut.
 4. Hapus indikator dilakukan setelah Fase 5 per batch, dengan konfirmasi daftar dulu.
+
+## 2026-12-01 — Sinyal tambahan (Purbaya, pra-registrasi)
+
+Tiga sinyal beli ditambahkan ke Rapor **sebelum** hasilnya dilihat. Aturan dihitung pada hari i dengan data <= i; evaluasi standar Rapor berlaku (T+1 open, biaya 0,4%, dedupe 20 bar, excess pasar-netral), tanpa exit khusus:
+
+1. **Purbaya: Stoch RSI berbalik saat tren habis** (momentum, bukan di app): ADX14[i] < ADX14[i-1] DAN ADX14[i] < 25 DAN Stoch RSI(14,14,3,3) %K memotong naik 20 (K kemarin ≤ 20 dan K hari ini > 20) DAN close[i] < tengah Bollinger(20,2)[i].
+2. **Purbaya: RSI berbalik saat tren habis** (momentum, bukan di app): syarat ADX dan Bollinger sama, dengan RSI14 memotong naik 30 (RSI kemarin ≤ 30 dan hari ini > 30) sebagai pengganti Stoch RSI. Definisi silang disamakan dengan sinyal RSI naik lewat 30 yang sudah ada (`crossUpK`), diubah 2026-12-01 sebelum hasil apa pun dilihat.
+3. **SMA 5 memotong SMA 20 naik** (tren, ada di app): SMA5 memotong ke atas SMA20.
+
+Sumber 1–2: video "Melek Pasar bareng Purbaya Eps 7"; angka (14, 25, 20, 30, Bollinger 20/2, SMA 5/20) adalah default buku teks, dipilih sebelum melihat hasil. Nilai yang hilang (NaN) = sinyal tidak menyala.
+
+**Kriteria sukses (tetap sebelum hasil):** nilai **B atau lebih** di **kedua** universe — semua saham dan `-universe sehat`. Setelah itu masih wajib lolos log uji maju sebelum dipakai di app. Ketiganya adalah **3 uji tambahan** dalam koreksi multiple-testing (jumlah uji naik dari 120 ke 123); koreksi setelah hasil hanya boleh lebih ketat dan dicatat di sini.
+
+**Log uji maju:** file lama tidak ditulis ulang dan rantai hash tidak terpengaruh. Skor maju ketiga sinyal hanya memakai log bertanggal >= 2026-12-01 (`addedOn` di `research/rapor/forward.go`), bukan sejak 2026-11-20.
