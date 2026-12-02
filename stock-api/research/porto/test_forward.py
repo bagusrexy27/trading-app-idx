@@ -414,6 +414,12 @@ class TestCorporateActions(Base):
 
 
 class TestValidateReport(unittest.TestCase):
+    def test_quarter_boundary(self):
+        # bought on the next signal date -> belongs to that quarter only
+        orders = [{"date": "2027-04-01", "side": "buy", "sym": "A", "price": 100.0}]
+        got = forward.quarter_holdings(orders, ["2027-01-04", "2027-04-01"], "2027-06-30")
+        self.assertEqual(got, {"2027-01-04": [], "2027-04-01": ["A"]})
+
     def test_holdings_and_stop_exits(self):
         prices, funds = long_synthetic()
         first = "2023-01-02"

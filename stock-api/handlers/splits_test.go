@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ func TestRepairSplitsClean(t *testing.T) {
 }
 
 func TestRepairSplitsYahoo(t *testing.T) {
-	d := &models.StockData{Prices: bars(1000, 1000, 100, 101)} // 1:10 reverse split, unadjusted
+	d := &models.StockData{Prices: bars(1000, 1000, 100, 101)} // 10:1 split, unadjusted
 	adj := bars(100, 100, 100, 101)
 	adj = append(adj, bars(0, 0, 0, 0, 102)[4]) // a newer Yahoo bar
 	ch, err := repairSplits("X", d, func(string, time.Time) ([]models.StockPrice, error) { return adj, nil })
@@ -65,6 +66,22 @@ func TestRepairSplitsRatio(t *testing.T) {
 	}
 	if d.Prices[0].Close != 100 || d.Prices[0].Volume != 10000 || d.Prices[2].Close != 100 || d.Adjustments[0].Method != "ratio" {
 		t.Fatal(d.Prices, d.Adjustments)
+	}
+}
+
+// Rounding 75 and 55 scaled by 2/55 gives 3 and 2 (ratio 0.67) — a new out-of-band
+// move that would re-trigger the repair on every update. Prices must stay fractional.
+func TestRepairSplitsRatioNoRounding(t *testing.T) {
+	d := &models.StockData{Prices: bars(75, 55, 2, 2)}
+	still := bars(75, 55, 2, 2)
+	if _, err := repairSplits("X", d, func(string, time.Time) ([]models.StockPrice, error) { return still, nil }); err != nil {
+		t.Fatal(err)
+	}
+	if m := splitMoves(d.Prices); len(m) != 0 {
+		t.Fatal("new move after repair:", m)
+	}
+	if got, want := d.Prices[0].Close, 75*2.0/55; math.Abs(got-want) > 1e-9 {
+		t.Fatalf("close[0] = %v, want %v (unrounded)", got, want)
 	}
 }
 
