@@ -1,0 +1,729 @@
+{
+ "asof": "2026-11-30",
+ "horizon": 20,
+ "pass_lift": 1.5,
+ "rule": "big move = |close[t+20]/close[t]-1| > 2 x vol20 x sqrt(20); PASS if flagged rate >= 1.5x all",
+ "train_rows": 125500,
+ "weights": {
+  "r1": 0.00025,
+  "r5": 0.01112,
+  "r20": 0.00073,
+  "r60": -0.00628,
+  "vol5": -0.01033,
+  "vol20": -0.06681,
+  "vol60": 0.03159,
+  "atr": 0.02155,
+  "rsi": -0.00047,
+  "ma20": -0.01227,
+  "ma50": 0.02434,
+  "ma200": 0.01597,
+  "vratio": 0.0085,
+  "lturn": -0.01422,
+  "gap": 1e-05,
+  "range": -0.00262,
+  "hi52": -0.02724,
+  "jk_r5": -0.00652,
+  "jk_r20": -0.00224,
+  "jk_vol20": -0.00371,
+  "jk_up": 0.00393
+ },
+ "flagged": [
+  "FORU",
+  "TCPI",
+  "RMKE",
+  "HUMI",
+  "JARR",
+  "PACK",
+  "SCMA",
+  "SIMP",
+  "EMTK",
+  "KLBF",
+  "HMSP"
+ ],
+ "stocks": [
+  {
+   "symbol": "FORU",
+   "score": 0.6448,
+   "close": 65.0,
+   "vol20": 0.04823
+  },
+  {
+   "symbol": "TCPI",
+   "score": 0.2098,
+   "close": 1360.0,
+   "vol20": 0.03638
+  },
+  {
+   "symbol": "RMKE",
+   "score": 0.1831,
+   "close": 320.0,
+   "vol20": 0.02504
+  },
+  {
+   "symbol": "HUMI",
+   "score": 0.1756,
+   "close": 85.0,
+   "vol20": 0.0287
+  },
+  {
+   "symbol": "JARR",
+   "score": 0.1725,
+   "close": 2240.0,
+   "vol20": 0.01412
+  },
+  {
+   "symbol": "PACK",
+   "score": 0.1696,
+   "close": 324.0,
+   "vol20": 0.04548
+  },
+  {
+   "symbol": "SCMA",
+   "score": 0.1507,
+   "close": 138.0,
+   "vol20": 0.02626
+  },
+  {
+   "symbol": "SIMP",
+   "score": 0.1486,
+   "close": 555.0,
+   "vol20": 0.01552
+  },
+  {
+   "symbol": "EMTK",
+   "score": 0.1478,
+   "close": 268.0,
+   "vol20": 0.03327
+  },
+  {
+   "symbol": "KLBF",
+   "score": 0.1436,
+   "close": 820.0,
+   "vol20": 0.01695
+  },
+  {
+   "symbol": "HMSP",
+   "score": 0.141,
+   "close": 645.0,
+   "vol20": 0.01553
+  },
+  {
+   "symbol": "BKSL",
+   "score": 0.1407,
+   "close": 41.0,
+   "vol20": 0.04019
+  },
+  {
+   "symbol": "BSDE",
+   "score": 0.14,
+   "close": 460.0,
+   "vol20": 0.0225
+  },
+  {
+   "symbol": "UNVR",
+   "score": 0.1385,
+   "close": 1690.0,
+   "vol20": 0.01802
+  },
+  {
+   "symbol": "JSMR",
+   "score": 0.137,
+   "close": 2500.0,
+   "vol20": 0.01943
+  },
+  {
+   "symbol": "MAPI",
+   "score": 0.135,
+   "close": 1030.0,
+   "vol20": 0.02048
+  },
+  {
+   "symbol": "PGAS",
+   "score": 0.1349,
+   "close": 1530.0,
+   "vol20": 0.01723
+  },
+  {
+   "symbol": "TKIM",
+   "score": 0.1332,
+   "close": 5550.0,
+   "vol20": 0.0255
+  },
+  {
+   "symbol": "BFIN",
+   "score": 0.1329,
+   "close": 810.0,
+   "vol20": 0.01817
+  },
+  {
+   "symbol": "TOWR",
+   "score": 0.1319,
+   "close": 384.0,
+   "vol20": 0.01896
+  },
+  {
+   "symbol": "SMGR",
+   "score": 0.1319,
+   "close": 1535.0,
+   "vol20": 0.02753
+  },
+  {
+   "symbol": "PANI",
+   "score": 0.1306,
+   "close": 3500.0,
+   "vol20": 0.03045
+  },
+  {
+   "symbol": "CTRA",
+   "score": 0.1297,
+   "close": 460.0,
+   "vol20": 0.02387
+  },
+  {
+   "symbol": "SIDO",
+   "score": 0.1278,
+   "close": 334.0,
+   "vol20": 0.01521
+  },
+  {
+   "symbol": "TAPG",
+   "score": 0.1277,
+   "close": 1680.0,
+   "vol20": 0.01557
+  },
+  {
+   "symbol": "SOCI",
+   "score": 0.1233,
+   "close": 400.0,
+   "vol20": 0.02842
+  },
+  {
+   "symbol": "HRUM",
+   "score": 0.1212,
+   "close": 690.0,
+   "vol20": 0.0272
+  },
+  {
+   "symbol": "CMRY",
+   "score": 0.1207,
+   "close": 4400.0,
+   "vol20": 0.02234
+  },
+  {
+   "symbol": "NCKL",
+   "score": 0.1182,
+   "close": 735.0,
+   "vol20": 0.0265
+  },
+  {
+   "symbol": "BIPI",
+   "score": 0.1182,
+   "close": 86.0,
+   "vol20": 0.03735
+  },
+  {
+   "symbol": "GTSI",
+   "score": 0.1176,
+   "close": 74.0,
+   "vol20": 0.04998
+  },
+  {
+   "symbol": "GOTO",
+   "score": 0.1168,
+   "close": 26.0,
+   "vol20": 0.02125
+  },
+  {
+   "symbol": "ACES",
+   "score": 0.1155,
+   "close": 358.0,
+   "vol20": 0.01237
+  },
+  {
+   "symbol": "CPIN",
+   "score": 0.1129,
+   "close": 2410.0,
+   "vol20": 0.02237
+  },
+  {
+   "symbol": "ADMR",
+   "score": 0.112,
+   "close": 1155.0,
+   "vol20": 0.02596
+  },
+  {
+   "symbol": "MINA",
+   "score": 0.1074,
+   "close": 149.0,
+   "vol20": 0.05148
+  },
+  {
+   "symbol": "GJTL",
+   "score": 0.1071,
+   "close": 1155.0,
+   "vol20": 0.01723
+  },
+  {
+   "symbol": "UNTR",
+   "score": 0.106,
+   "close": 23625.0,
+   "vol20": 0.01838
+  },
+  {
+   "symbol": "SMDR",
+   "score": 0.1052,
+   "close": 320.0,
+   "vol20": 0.0207
+  },
+  {
+   "symbol": "AALI",
+   "score": 0.1051,
+   "close": 9325.0,
+   "vol20": 0.01362
+  },
+  {
+   "symbol": "MAPA",
+   "score": 0.1044,
+   "close": 670.0,
+   "vol20": 0.02477
+  },
+  {
+   "symbol": "TLKM",
+   "score": 0.1039,
+   "close": 2080.0,
+   "vol20": 0.02359
+  },
+  {
+   "symbol": "PKPK",
+   "score": 0.1027,
+   "close": 6900.0,
+   "vol20": 0.03368
+  },
+  {
+   "symbol": "GGRM",
+   "score": 0.102,
+   "close": 17100.0,
+   "vol20": 0.02329
+  },
+  {
+   "symbol": "BDMN",
+   "score": 0.1019,
+   "close": 4700.0,
+   "vol20": 0.01443
+  },
+  {
+   "symbol": "ASII",
+   "score": 0.1016,
+   "close": 5750.0,
+   "vol20": 0.02141
+  },
+  {
+   "symbol": "PWON",
+   "score": 0.1009,
+   "close": 338.0,
+   "vol20": 0.02504
+  },
+  {
+   "symbol": "DMAS",
+   "score": 0.1006,
+   "close": 165.0,
+   "vol20": 0.02065
+  },
+  {
+   "symbol": "BBNI",
+   "score": 0.1006,
+   "close": 3670.0,
+   "vol20": 0.01723
+  },
+  {
+   "symbol": "INKP",
+   "score": 0.1002,
+   "close": 6150.0,
+   "vol20": 0.02861
+  },
+  {
+   "symbol": "INET",
+   "score": 0.0996,
+   "close": 183.0,
+   "vol20": 0.04612
+  },
+  {
+   "symbol": "IMPC",
+   "score": 0.0994,
+   "close": 685.0,
+   "vol20": 0.04596
+  },
+  {
+   "symbol": "BULL",
+   "score": 0.099,
+   "close": 250.0,
+   "vol20": 0.03969
+  },
+  {
+   "symbol": "BUMI",
+   "score": 0.0989,
+   "close": 149.0,
+   "vol20": 0.04359
+  },
+  {
+   "symbol": "BBTN",
+   "score": 0.0986,
+   "close": 1065.0,
+   "vol20": 0.02626
+  },
+  {
+   "symbol": "BUKA",
+   "score": 0.0979,
+   "close": 117.0,
+   "vol20": 0.0325
+  },
+  {
+   "symbol": "LSIP",
+   "score": 0.0974,
+   "close": 1520.0,
+   "vol20": 0.02023
+  },
+  {
+   "symbol": "BNBR",
+   "score": 0.095,
+   "close": 43.0,
+   "vol20": 0.05324
+  },
+  {
+   "symbol": "PGEO",
+   "score": 0.0945,
+   "close": 860.0,
+   "vol20": 0.03132
+  },
+  {
+   "symbol": "BYAN",
+   "score": 0.0941,
+   "close": 9675.0,
+   "vol20": 0.04005
+  },
+  {
+   "symbol": "ULTJ",
+   "score": 0.0921,
+   "close": 1995.0,
+   "vol20": 0.01207
+  },
+  {
+   "symbol": "BMRI",
+   "score": 0.0921,
+   "close": 4130.0,
+   "vol20": 0.01417
+  },
+  {
+   "symbol": "MEDC",
+   "score": 0.0921,
+   "close": 1220.0,
+   "vol20": 0.0277
+  },
+  {
+   "symbol": "PSAB",
+   "score": 0.09,
+   "close": 398.0,
+   "vol20": 0.02313
+  },
+  {
+   "symbol": "JPFA",
+   "score": 0.0893,
+   "close": 1485.0,
+   "vol20": 0.02656
+  },
+  {
+   "symbol": "BBCA",
+   "score": 0.0891,
+   "close": 5950.0,
+   "vol20": 0.01979
+  },
+  {
+   "symbol": "ESSA",
+   "score": 0.0877,
+   "close": 515.0,
+   "vol20": 0.03404
+  },
+  {
+   "symbol": "MYOR",
+   "score": 0.0869,
+   "close": 1545.0,
+   "vol20": 0.02853
+  },
+  {
+   "symbol": "INCO",
+   "score": 0.0867,
+   "close": 3700.0,
+   "vol20": 0.03847
+  },
+  {
+   "symbol": "BRIS",
+   "score": 0.0859,
+   "close": 1215.0,
+   "vol20": 0.03055
+  },
+  {
+   "symbol": "ITMG",
+   "score": 0.0857,
+   "close": 25325.0,
+   "vol20": 0.01665
+  },
+  {
+   "symbol": "EXCL",
+   "score": 0.0851,
+   "close": 1855.0,
+   "vol20": 0.03861
+  },
+  {
+   "symbol": "AMMN",
+   "score": 0.0837,
+   "close": 3550.0,
+   "vol20": 0.03789
+  },
+  {
+   "symbol": "ICBP",
+   "score": 0.081,
+   "close": 7150.0,
+   "vol20": 0.02021
+  },
+  {
+   "symbol": "AUTO",
+   "score": 0.081,
+   "close": 3000.0,
+   "vol20": 0.02258
+  },
+  {
+   "symbol": "AKRA",
+   "score": 0.0808,
+   "close": 1285.0,
+   "vol20": 0.02451
+  },
+  {
+   "symbol": "TPIA",
+   "score": 0.0797,
+   "close": 1360.0,
+   "vol20": 0.04704
+  },
+  {
+   "symbol": "INDY",
+   "score": 0.0795,
+   "close": 1590.0,
+   "vol20": 0.04262
+  },
+  {
+   "symbol": "HRTA",
+   "score": 0.0786,
+   "close": 1350.0,
+   "vol20": 0.03783
+  },
+  {
+   "symbol": "BUVA",
+   "score": 0.0768,
+   "close": 310.0,
+   "vol20": 0.05411
+  },
+  {
+   "symbol": "CDIA",
+   "score": 0.0755,
+   "close": 400.0,
+   "vol20": 0.06022
+  },
+  {
+   "symbol": "SGER",
+   "score": 0.0747,
+   "close": 605.0,
+   "vol20": 0.03253
+  },
+  {
+   "symbol": "SSIA",
+   "score": 0.0725,
+   "close": 1095.0,
+   "vol20": 0.0358
+  },
+  {
+   "symbol": "ERAA",
+   "score": 0.0715,
+   "close": 520.0,
+   "vol20": 0.02581
+  },
+  {
+   "symbol": "PTBA",
+   "score": 0.0708,
+   "close": 3060.0,
+   "vol20": 0.02125
+  },
+  {
+   "symbol": "CMNT",
+   "score": 0.0687,
+   "close": 730.0,
+   "vol20": 0.01671
+  },
+  {
+   "symbol": "AMRT",
+   "score": 0.0666,
+   "close": 1090.0,
+   "vol20": 0.03431
+  },
+  {
+   "symbol": "INDF",
+   "score": 0.0665,
+   "close": 7200.0,
+   "vol20": 0.01569
+  },
+  {
+   "symbol": "DEWA",
+   "score": 0.0646,
+   "close": 266.0,
+   "vol20": 0.05404
+  },
+  {
+   "symbol": "DSSA",
+   "score": 0.0644,
+   "close": 595.0,
+   "vol20": 0.05609
+  },
+  {
+   "symbol": "AADI",
+   "score": 0.0643,
+   "close": 10550.0,
+   "vol20": 0.02463
+  },
+  {
+   "symbol": "BREN",
+   "score": 0.0637,
+   "close": 2570.0,
+   "vol20": 0.057
+  },
+  {
+   "symbol": "BBRI",
+   "score": 0.0631,
+   "close": 3070.0,
+   "vol20": 0.0222
+  },
+  {
+   "symbol": "TOBA",
+   "score": 0.0622,
+   "close": 402.0,
+   "vol20": 0.0624
+  },
+  {
+   "symbol": "ANTM",
+   "score": 0.0621,
+   "close": 2730.0,
+   "vol20": 0.03306
+  },
+  {
+   "symbol": "ADRO",
+   "score": 0.0583,
+   "close": 2470.0,
+   "vol20": 0.02242
+  },
+  {
+   "symbol": "MBMA",
+   "score": 0.0469,
+   "close": 366.0,
+   "vol20": 0.05332
+  },
+  {
+   "symbol": "ARCI",
+   "score": 0.0428,
+   "close": 870.0,
+   "vol20": 0.05238
+  },
+  {
+   "symbol": "BELL",
+   "score": 0.0418,
+   "close": 75.0,
+   "vol20": 0.07879
+  },
+  {
+   "symbol": "SINI",
+   "score": 0.0362,
+   "close": 9875.0,
+   "vol20": 0.06381
+  },
+  {
+   "symbol": "ENRG",
+   "score": 0.0341,
+   "close": 715.0,
+   "vol20": 0.0665
+  },
+  {
+   "symbol": "RAJA",
+   "score": 0.0314,
+   "close": 440.0,
+   "vol20": 0.07086
+  },
+  {
+   "symbol": "ISAT",
+   "score": 0.0273,
+   "close": 1400.0,
+   "vol20": 0.04251
+  },
+  {
+   "symbol": "RATU",
+   "score": 0.0226,
+   "close": 2100.0,
+   "vol20": 0.07029
+  },
+  {
+   "symbol": "KOTA",
+   "score": 0.021,
+   "close": 67.0,
+   "vol20": 0.07061
+  },
+  {
+   "symbol": "TINS",
+   "score": 0.021,
+   "close": 3100.0,
+   "vol20": 0.0421
+  },
+  {
+   "symbol": "COIN",
+   "score": 0.0179,
+   "close": 368.0,
+   "vol20": 0.08483
+  },
+  {
+   "symbol": "VKTR",
+   "score": 0.0172,
+   "close": 314.0,
+   "vol20": 0.07728
+  },
+  {
+   "symbol": "MDKA",
+   "score": 0.0151,
+   "close": 2050.0,
+   "vol20": 0.05702
+  },
+  {
+   "symbol": "PTRO",
+   "score": 0.0143,
+   "close": 2570.0,
+   "vol20": 0.06763
+  },
+  {
+   "symbol": "WIFI",
+   "score": 0.0142,
+   "close": 890.0,
+   "vol20": 0.07075
+  },
+  {
+   "symbol": "BRMS",
+   "score": 0.0056,
+   "close": 320.0,
+   "vol20": 0.06885
+  },
+  {
+   "symbol": "BRPT",
+   "score": -0.0016,
+   "close": 770.0,
+   "vol20": 0.07309
+  },
+  {
+   "symbol": "CUAN",
+   "score": -0.0031,
+   "close": 392.0,
+   "vol20": 0.0742
+  }
+ ]
+}
