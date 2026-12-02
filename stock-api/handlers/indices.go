@@ -5,16 +5,17 @@ import (
 	"time"
 )
 
-// Konstituen IDX30 & LQ45 periode 3 Agu – 30 Okt 2026 (Peng-00148/BEI.POP/07-2026).
-// Dicek 20 Okt 2026 ke 2 sumber independen (Kontan/Liputan6 untuk LQ45, Stockwatch untuk IDX30).
+// Konstituen IDX30 & LQ45 periode 2 Nov 2026 – 29 Jan 2027 (Peng-00204/BEI.POP/10-2026).
+// Dicek 2 Des 2026: daftar lengkap Katadata (27 Okt 2026) = daftar periode lalu + perubahan
+// yang diumumkan (IDX30 +ISAT +PTBA −PGEO −UNVR; LQ45 +SMGR −SCMA).
 // BEI evaluasi tiap 3 bulan (Feb/Mei/Agu/Nov) — EDIT manual saat periode baru,
 // lalu rebuild. Sama seperti syariah.go.
 // indexValidUntil = hari terakhir periode di atas; lewat dari ini daftar dianggap basi.
-const indexValidUntil = "2026-10-30"
+const indexValidUntil = "2027-01-29"
 
-var idx30Set = setOf("AADI ADMR ADRO AMRT ANTM ASII BBCA BBNI BBRI BMRI BRPT BUMI CPIN DEWA EMTK GOTO ICBP INCO INDF INKP JPFA KLBF MBMA MDKA MEDC PGAS PGEO TLKM UNTR UNVR")
+var idx30Set = setOf("AADI ADMR ADRO AMRT ANTM ASII BBCA BBNI BBRI BMRI BRPT BUMI CPIN DEWA EMTK GOTO ICBP INCO INDF INKP ISAT JPFA KLBF MBMA MDKA MEDC PGAS PTBA TLKM UNTR")
 
-var lq45Set = setOf("AADI ADMR ADRO AKRA AMMN AMRT ANTM ASII BBCA BBNI BBRI BBTN BMRI BRPT BUMI CPIN CUAN DEWA EMTK ESSA EXCL GOTO HRTA ICBP INCO INDF INDY INKP ISAT ITMG JPFA KLBF MAPI MBMA MDKA MEDC NCKL PGAS PGEO PTBA SCMA TLKM UNTR UNVR WIFI")
+var lq45Set = setOf("AADI ADMR ADRO AKRA AMMN AMRT ANTM ASII BBCA BBNI BBRI BBTN BMRI BRPT BUMI CPIN CUAN DEWA EMTK ESSA EXCL GOTO HRTA ICBP INCO INDF INDY INKP ISAT ITMG JPFA KLBF MAPI MBMA MDKA MEDC NCKL PGAS PGEO PTBA SMGR TLKM UNTR UNVR WIFI")
 
 func setOf(codes string) map[string]bool {
 	m := map[string]bool{}

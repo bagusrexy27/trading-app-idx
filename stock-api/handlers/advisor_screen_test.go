@@ -56,7 +56,7 @@ func TestIndexValidation(t *testing.T) {
 	if !validIndex("") || !validIndex("lq45") || validIndex("IDX30") || validIndex("foo") {
 		t.Fatal("validIndex wrong")
 	}
-	if indexStale(time.Date(2026, 10, 30, 23, 0, 0, 0, time.UTC)) || !indexStale(time.Date(2026, 10, 31, 0, 0, 0, 0, time.UTC)) {
+	if indexStale(time.Date(2027, 1, 29, 23, 0, 0, 0, time.UTC)) || !indexStale(time.Date(2027, 1, 30, 0, 0, 0, 0, time.UTC)) {
 		t.Fatal("indexStale boundary wrong")
 	}
 }
