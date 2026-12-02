@@ -446,7 +446,14 @@ func (h *Handler) BackfillStocks(w http.ResponseWriter, r *http.Request) {
 			}
 			res.Added = mergePrices(d, dropHolidayFillers(prices))
 		}
-		if res.Added > 0 || removed > 0 {
+		fixed, repErr := repairSplits(sym, d, fetchFrom)
+		if fixed {
+			res.Status += fmt.Sprintf(", fixed %d split(s) (%s)", len(d.Adjustments), d.Adjustments[len(d.Adjustments)-1].Method)
+		}
+		if repErr != nil {
+			res.Status += ", split repair: " + repErr.Error()
+		}
+		if res.Added > 0 || removed > 0 || fixed {
 			if err := storage.Save(d); err != nil {
 				res.Status = "error: " + err.Error()
 			}
@@ -502,6 +509,9 @@ func doUpdate(symbol string) (added int, data *models.StockData, msg string, err
 
 	added = mergePrices(existing, newPrices)
 
+	// Unadjusted split in stored bars? (no-op, no fetch, when no impossible move exists)
+	_, repErr := repairSplits(symbol, existing, fetchFrom)
+
 	existing.LastUpdated = time.Now().Format("2006-01-02")
 
 	if err = storage.Save(existing); err != nil {
@@ -511,6 +521,9 @@ func doUpdate(symbol string) (added int, data *models.StockData, msg string, err
 
 	data = existing
 	msg = fmt.Sprintf("added %d new data points", added)
+	if repErr != nil {
+		msg += "; split repair: " + repErr.Error()
+	}
 	return
 }
 

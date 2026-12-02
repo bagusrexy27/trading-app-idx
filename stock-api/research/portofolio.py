@@ -131,6 +131,13 @@ def cmd_validate(args):
     print(f"gabungan {res['period']['start']} .. {res['period']['end']}: strategi {bt._p(p['strategy_total'])}  "
           f"pasar {bt._p(p['benchmark_total'])}  persentil acak {p['random_pct']:.0f} "
           f"(median {p['random_median']:.1f})  kuartal menang {p['quarters_won']} dari {p['quarters_done']}")
+    for sig, syms in res["holdings_by_quarter"].items():
+        print(f"pegang kuartal {sig}: {' '.join(syms) or '-'}")
+    for x in res["stop_exits"]:
+        print(f"stop-loss {x['symbol']}: beli {x['entry']:.0f} ({x['buy_date']}) jual {x['exit']:.0f} "
+              f"({x['date']}) {x['pct'] * 100:+.1f}%")
+    if not res["stop_exits"]:
+        print("stop-loss: tidak ada")
     print(f"VONIS: {res['verdict']}")
     if res["rules_changed"]:
         print(res["rules_warning"])

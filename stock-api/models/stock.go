@@ -16,4 +16,15 @@ type StockData struct {
 	Exchange    string       `json:"exchange"`
 	LastUpdated string       `json:"last_updated"`
 	Prices      []StockPrice `json:"prices"`
+	// Adjustments logs corporate-action repairs applied to stored bars (handlers/splits.go).
+	Adjustments []Adjustment `json:"adjustments,omitempty"`
+}
+
+// Adjustment records one repaired corporate action: Method is "yahoo" (history
+// replaced by Yahoo's adjusted bars) or "ratio" (stored bars scaled back).
+type Adjustment struct {
+	Date      string  `json:"date"`
+	Ratio     float64 `json:"ratio"`
+	Method    string  `json:"method"`
+	AppliedAt string  `json:"applied_at"`
 }

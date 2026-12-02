@@ -15,10 +15,10 @@ from pathlib import Path
 
 import numpy as np
 
-from porto import sim
+from porto import sim, splits
 from porto.backtest import BIAS_NOTE, _clean, _pct, _ranked
 from porto.data import WIB
-from porto.rules import (BUFFER, N, N_RANDOM, SEED, _public_fy, liquid, rank, rules_sha256,
+from porto.rules import (BUFFER, N, N_RANDOM, SEED, STOP, _public_fy, liquid, rank, rules_sha256,
                          signal_dates)
 
 FORWARD_START = "2027-01-01"
@@ -30,6 +30,7 @@ FIRST_FREEZE_UNKNOWN = "Januari 2027 (hari bursa pertama)"
 CLOSE_FINAL = "16:15"
 _FROZEN_RE = re.compile(r"^portofolio-(\d{4}-\d{2}-\d{2})\.json$")
 CORE_FILES = ("backtest.py", "data.py", "rules.py", "sim.py")   # the code that decides scores and fills
+APPROVED_CORE_SHA256 = "4c0a024c1b2605e8e71df5e239ea449921f220c4f18cd79f9704550604cf7fb7"   # DECISIONS 2026-12-01
 RULES_CHANGED = "TIDAK SAH — aturan berubah: "
 RULES_WARNING = ("Peringatan: kode aturan (rules.py, sim.py, data.py, backtest.py) berbeda antar-freeze "
                  "atau dengan kode sekarang; hasil uji maju ini tidak sah sebagai bukti.")
@@ -43,6 +44,22 @@ def rules_core_sha256():
     for name in sorted(CORE_FILES):
         h.update((base / name).read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
+
+
+def spikes(prices, syms, lo=None, hi=None):
+    """Impossible one-day moves (splits.LOW/HIGH band) of `syms` with lo <= date <= hi, as 'SYM date'."""
+    out = []
+    for sym in sorted(syms):
+        if sym in prices:
+            out += [f"{m['symbol']} {m['date']}" for m in splits._moves(sym, prices[sym])
+                    if (lo is None or m["date"] >= lo) and (hi is None or m["date"] <= hi)]
+    return out
+
+
+def _refuse_spikes(found, what):
+    if found:
+        raise ValueError(f"lonjakan harga mustahil (aksi korporasi belum disesuaikan) pada {what}: "
+                         + ", ".join(found) + "; perbaiki data (update/backfill di app) lalu ulangi")
 
 
 # ── calendar ─────────────────────────────────────────────────────────────────
@@ -185,6 +202,10 @@ def freeze(d, frozen_dir, prices, funds, fx, first_freeze=None, sha=None, now=No
     given), or a missing earlier freeze. Returns the written path."""
     days = trading_days(prices)
     ff = check_freeze_date(d, days, first_freeze)
+    if rules_core_sha256() != APPROVED_CORE_SHA256:
+        raise ValueError("kode aturan berubah dari yang disetujui (rules_core_sha256 "
+                         f"{rules_core_sha256()[:12]}… != {APPROVED_CORE_SHA256[:12]}…); aturan baru perlu "
+                         "persetujuan baru yang dicatat di docs/DECISIONS.md sebelum freeze")
     out = frozen_path(frozen_dir, d)
     if out.exists():
         raise FileExistsError(f"{out} sudah ada; freeze tidak pernah ditimpa")
@@ -196,6 +217,9 @@ def freeze(d, frozen_dir, prices, funds, fx, first_freeze=None, sha=None, now=No
 
     px, dv = sim.Prices(prices), divs_of(funds)
     state = replay(chain, px, dv, d)["state"] if chain else sim.State(cash=START_VALUE)
+    elig = sorted(liquid(prices, d))
+    _refuse_spikes(spikes({k: v.loc[:d] for k, v in prices.items() if k in set(elig) | set(state.pos)},
+                          set(elig) | set(state.pos)), "saham terpegang/memenuhi syarat sampai " + d)
     before = state.to_dict()
     before["value"] = sim.value(state, px, d)
 
@@ -212,7 +236,9 @@ def freeze(d, frozen_dir, prices, funds, fx, first_freeze=None, sha=None, now=No
         "universe": [_universe_row(str(s), r, funds.get(s), d) for s, r in df.iterrows()],
         "top10": [pick_row(s, df.loc[s], funds.get(s), d) for s in ranking[:10]],
         "ranking": ranking,
-        "eligible": sorted(liquid(prices, d)),
+        "eligible": elig,
+        # raw point-in-time closes on d (as stored when frozen); informational, validate never uses them
+        "close_at_freeze": {str(s): float(prices[s].loc[d, "close"]) for s in elig if d in prices[s].index},
         "planned": {"sell": sells, "slots": N - (len(held) - len(sells)),
                     "buy_candidates": [s for s in ranking if s not in state.pos]},
         "state_before": before,
@@ -285,6 +311,36 @@ def _pooled(chain, px, dv, days, end, n_paths, seed):
             "costs": strat["state"].costs, "holdings_end": sorted(strat["state"].pos)}
 
 
+def quarter_holdings(orders, signals, end):
+    """{signal: symbols held at any time in the quarter after it}, rebuilt from the replay orders."""
+    spans, open_ = [], {}
+    for o in sorted(orders, key=lambda o: o["date"]):
+        if o["side"] == "buy":
+            open_[o["sym"]] = o["date"]
+        elif o["sym"] in open_:
+            spans.append((o["sym"], open_.pop(o["sym"]), o["date"]))
+    spans += [(s, b, None) for s, b in open_.items()]
+    ends = list(signals[1:]) + [end]
+    return {s: sorted({sym for sym, b, e in spans if b < nxt and (e is None or e > s)})
+            for s, nxt in zip(signals, ends)}
+
+
+def stop_exits(orders, px):
+    """Sells after a close <= entry x (1 - STOP): symbol, buy date, sell date, entry, exit, % (negative = loss)."""
+    out, open_ = [], {}
+    for o in sorted(orders, key=lambda o: o["date"]):
+        if o["side"] == "buy":
+            open_[o["sym"]] = o
+        elif o["sym"] in open_:
+            b = open_.pop(o["sym"])
+            lvl = b["price"] * (1 - STOP)
+            if any((bar := px.bar(o["sym"], x)) is not None and bar[3] <= lvl
+                   for x in px._dates[o["sym"]] if b["date"] <= x < o["date"]):
+                out.append({"symbol": o["sym"], "buy_date": b["date"], "date": o["date"], "entry": b["price"],
+                            "exit": o["price"], "pct": o["price"] / b["price"] - 1})
+    return out
+
+
 def validate(d, frozen_dir, prices, funds, first_freeze=None, n_paths=N_RANDOM, seed=SEED, now=None):
     """Score the quarter frozen at d and the pooled path since the first freeze, once the next
     signal date is in the data. The chain is the frozen files <= d (frozen_dates); it must start
@@ -316,6 +372,9 @@ def validate(d, frozen_dir, prices, funds, first_freeze=None, n_paths=N_RANDOM, 
     chain = load_chain(frozen_dir, have)
 
     px, dv = sim.Prices(prices), divs_of(funds)
+    strat = replay(chain, px, dv, end)
+    held = {o["sym"] for o in strat["orders"]} | set(strat["state"].pos)
+    _refuse_spikes(spikes(prices, held, ff, end), f"saham terpegang {ff}..{end}")
     pooled = _pooled(chain, px, dv, days, end, n_paths, seed)
     at4 = _pooled(chain[:4], px, dv, days, chain[4]["date"], n_paths, seed) if len(chain) > 4 else None
     at8 = _pooled(chain[:8], px, dv, days, chain[8]["date"], n_paths, seed) if len(chain) > 8 else None
@@ -340,6 +399,8 @@ def validate(d, frozen_dir, prices, funds, first_freeze=None, n_paths=N_RANDOM, 
         "rules_warning": RULES_WARNING if changed else None,
         "rules_core_sha256": {"current": current, "freezes": dict(zip(have, cores))},
         "holdings_end": holdings,
+        "holdings_by_quarter": quarter_holdings(strat["orders"], [f["date"] for f in chain], end),
+        "stop_exits": stop_exits(strat["orders"], px),
         "n_paths": n_paths, "seed": seed, "rules_sha256": rules_sha256(),
         "bias_note": BIAS_NOTE, "replay_note": REPLAY_NOTE,
     }

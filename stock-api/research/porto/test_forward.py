@@ -3,6 +3,7 @@ import math
 import os
 import tempfile
 import unittest
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from unittest import mock
@@ -13,6 +14,13 @@ import pandas as pd
 from porto import forward, sim
 from porto.rules import N_RANDOM, rank
 from porto.test_backtest import synthetic
+
+@contextmanager
+def core_hash(h):
+    """Pretend the core code hashes to h and that h is the approved fingerprint."""
+    with mock.patch.object(forward, "rules_core_sha256", return_value=h),             mock.patch.object(forward, "APPROVED_CORE_SHA256", h):
+        yield
+
 
 FX = pd.Series(dtype=float)
 FIRST = "2023-04-03"          # synthetic signal dates: 2023-01-02, 04-03, 07-03, 10-02; data ends 2023-11-15
@@ -261,9 +269,9 @@ class TestRuleIdentity(Base):
         self.assertEqual(sorted(forward.CORE_FILES), ["backtest.py", "data.py", "rules.py", "sim.py"])
 
     def test_rules_changed_between_freezes(self):
-        with mock.patch.object(forward, "rules_core_sha256", return_value="a" * 64):
+        with core_hash("a" * 64):
             self.freeze(SIGS[0])
-        with mock.patch.object(forward, "rules_core_sha256", return_value="b" * 64):
+        with core_hash("b" * 64):
             self.freeze(SIGS[1])
             r = self._validate(SIGS[1])
         self.assertTrue(r["rules_changed"])
@@ -273,7 +281,7 @@ class TestRuleIdentity(Base):
         self.assertEqual(r["rules_core_sha256"]["freezes"], {SIGS[0]: "a" * 64, SIGS[1]: "b" * 64})
 
     def test_rules_changed_vs_current_code(self):
-        with mock.patch.object(forward, "rules_core_sha256", return_value="a" * 64):
+        with core_hash("a" * 64):
             for d in SIGS[:2]:
                 self.freeze(d)
             same = self._validate(SIGS[1])
@@ -285,7 +293,7 @@ class TestRuleIdentity(Base):
         self.assertEqual(changed["verdict"], "TIDAK SAH — aturan berubah: BELUM")
 
     def test_picks_shows_rules_warning(self):
-        with mock.patch.object(forward, "rules_core_sha256", return_value="a" * 64):
+        with core_hash("a" * 64):
             for d in SIGS[:2]:
                 self.freeze(d)
         v = self._validate(SIGS[1])
@@ -335,6 +343,104 @@ class TestChainChecks(Base):
             forward.validate(SIGS[1], self.dir, self.prices, self.funds, first_freeze=FIRST, n_paths=5)
         self.assertIn(SIGS[0], str(cm.exception))
         self.assertIn("bolong", str(cm.exception))
+
+
+def scaled(prices, sym, factor, frm=None):
+    """Copy of prices with sym's OHLC x factor from date frm (None = all bars); volume untouched."""
+    out = dict(prices)
+    df = prices[sym].copy()
+    m = df.index >= frm if frm else df.index == df.index
+    df.loc[m, ["open", "high", "low", "close"]] *= factor
+    out[sym] = df
+    return out
+
+
+class TestCorporateActions(Base):
+    def _validate(self, prices, funds=None):
+        return forward.validate(SIGS[1], self.dir, prices, funds or self.funds, first_freeze=FIRST, n_paths=5, seed=1)
+
+    def test_freeze_refuses_spike_in_eligible_stock(self):
+        bad = scaled(self.prices, "S3", 0.3, "2023-02-01")
+        with self.assertRaises(ValueError) as cm:
+            forward.freeze(FIRST, self.dir, bad, self.funds, FX, first_freeze=FIRST, sha="x" * 64)
+        self.assertIn("S3 2023-02-01", str(cm.exception))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_validate_refuses_spike_in_held_stock(self):
+        self.freeze(SIGS[0])
+        self.freeze(SIGS[1])
+        held = sorted(forward.load_chain(self.dir, SIGS[:1]) and
+                      forward.replay(forward.load_chain(self.dir, SIGS[:1]), sim.Prices(self.prices),
+                                     forward.divs_of(self.funds), SIGS[1])["state"].pos)[0]
+        self._validate(self.prices)   # clean data passes
+        bad = scaled(self.prices, held, 0.3, "2023-05-01")
+        with self.assertRaises(ValueError) as cm:
+            self._validate(bad)
+        self.assertIn(f"{held} 2023-05-01", str(cm.exception))
+
+    def test_freeze_refuses_changed_core_code(self):
+        with mock.patch.object(forward, "rules_core_sha256", return_value="b" * 64):
+            with self.assertRaises(ValueError) as cm:
+                self.freeze(FIRST)
+        self.assertIn("DECISIONS", str(cm.exception))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_current_tree_matches_approved_fingerprint(self):
+        self.assertEqual(forward.rules_core_sha256(), forward.APPROVED_CORE_SHA256)
+
+    def test_freeze_records_raw_closes(self):
+        f = json.loads(self.freeze(FIRST).read_text(encoding="utf-8"))
+        self.assertEqual(f["close_at_freeze"]["S0"], float(self.prices["S0"].loc[FIRST, "close"]))
+        self.assertEqual(sorted(f["close_at_freeze"]), f["eligible"])
+
+    def test_split_after_freeze_does_not_distort_return(self):
+        """Validate replays entry AND exit from current data only (frozen files hold symbols, never prices
+        it trades on), so back-adjusting pre-event bars after a freeze leaves returns unchanged."""
+        self.freeze(SIGS[0])
+        self.freeze(SIGS[1])
+        held = sorted(forward.replay(forward.load_chain(self.dir, SIGS[:1]), sim.Prices(self.prices),
+                                     forward.divs_of(self.funds), SIGS[1])["state"].pos)[0]
+        ref = self._validate(self.prices)
+        # 5:1 split on 2023-05-01 applied by the app: bars before it rescaled, so the whole series is /5
+        adj = scaled(self.prices, held, 0.2)
+        funds = dict(self.funds)
+        funds[held] = dict(funds[held], divs=[{"date": x["date"], "value": x["value"] * 0.2} for x in funds[held]["divs"]])
+        got = self._validate(adj, funds)
+        self.assertAlmostEqual(got["pooled"]["strategy_total"], ref["pooled"]["strategy_total"], places=9)
+        self.assertEqual(got["holdings_by_quarter"], ref["holdings_by_quarter"])
+        # the same split left raw (post-event bars /5 only) is refused, not silently scored
+        with self.assertRaises(ValueError):
+            self._validate(scaled(self.prices, held, 0.2, "2023-05-01"))
+
+
+class TestValidateReport(unittest.TestCase):
+    def test_holdings_and_stop_exits(self):
+        prices, funds = long_synthetic()
+        first = "2023-01-02"
+        sigs = ["2023-01-02", "2023-04-03", "2023-07-03"]
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in sigs:
+                forward.freeze(d, Path(tmp), prices, funds, FX, first_freeze=first, sha="x" * 64)
+            chain = forward.load_chain(Path(tmp), sigs)
+            top = chain[0]["ranking"][0]
+            # S-top falls 20% right after the first buy -> a stop-loss exit
+            df = prices[top].copy()
+            buy = [x for x in df.index if x > first][0]
+            df.loc[df.index > buy, ["open", "high", "low", "close"]] *= 0.9
+            df.loc[df.index > df.index[df.index.get_loc(buy) + 1], ["open", "high", "low", "close"]] *= 0.9
+            bad = dict(prices)
+            bad[top] = df
+            # smooth the 10% steps under the 0.70 band (they are < 30%), so no spike refusal
+            r = forward.validate(sigs[2], Path(tmp), bad, funds, first_freeze=first, n_paths=5, seed=1)
+        self.assertEqual(list(r["holdings_by_quarter"]), sigs)
+        self.assertTrue(all(isinstance(v, list) for v in r["holdings_by_quarter"].values()))
+        self.assertIn(top, r["holdings_by_quarter"][sigs[0]])
+        ex = [x for x in r["stop_exits"] if x["symbol"] == top]
+        self.assertTrue(ex)
+        self.assertLess(ex[0]["pct"], -0.125 + 0.02)
+        self.assertAlmostEqual(ex[0]["pct"], ex[0]["exit"] / ex[0]["entry"] - 1)
+        self.assertEqual(set(ex[0]), {"symbol", "buy_date", "date", "entry", "exit", "pct"})
+        json.dumps(r, allow_nan=False)
 
 
 def P(q, st, bt, sf, rm, won):
