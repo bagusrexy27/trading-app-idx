@@ -32,7 +32,7 @@ const struct = {};
 if (highs.length >= 2) struct.high = highs.at(-1).price > highs.at(-2).price ? 'HH' : 'LH';
 if (lows.length >= 2) struct.low = lows.at(-1).price > lows.at(-2).price ? 'HL' : 'LL';
 
-// S/R: cluster harga swing dalam toleransi 1.5%, urut jumlah sentuhan
+// S/R: cluster harga swing dalam toleransi 1.5%, urut jumlah pantulan (field `touches`)
 const levels = [];
 for (const s of swings) {
   const hit = levels.find(l => Math.abs(l.price - s.price) / l.price < 0.015);

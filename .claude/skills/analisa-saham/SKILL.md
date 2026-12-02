@@ -14,7 +14,7 @@ Analisa saham IDX dari `stock-api/data/{SYMBOL}.json` dengan metodologi quant: s
    ```bash
    node .claude/skills/analisa-saham/analyze.mjs SYMBOL [n=60]
    ```
-   Output: last candle + changePct, sma20/50, atr14, volAvg20, lastVolVsAvg, structure (HH/LH + HL/LL), swingsRecent, srLevels (cluster + jumlah sentuhan), recent10 candle, pctFromLow/High.
+   Output: last candle + changePct, sma20/50, atr14, volAvg20, lastVolVsAvg, structure (HH/LH + HL/LL), swingsRecent, srLevels (cluster + jumlah pantulan; field `touches`), recent10 candle, pctFromLow/High.
 
 Interpretasi dan penilaian di langkah berikut adalah tugasmu — script hanya menyediakan angka.
 
@@ -24,7 +24,7 @@ Dari `swingsRecent` + `structure`, bagi riwayat jadi fase: uptrend (HH+HL), down
 
 ## Langkah 2 — Support & Resistance
 
-Dari `srLevels`: level dengan sentuhan terbanyak = paling kuat. Petakan relatif ke harga sekarang: resistance besar, resistance minor, support kuat, swing low. Tampilkan sebagai daftar level.
+Dari `srLevels`: level dengan pantulan terbanyak = paling kuat (`touches` = jumlah titik balik/swing dalam ±1,5%, bukan sekadar harga lewat — di output sebut "pantulan", bukan "sentuhan"). Petakan relatif ke harga sekarang: resistance besar, resistance minor, support kuat, swing low. Tampilkan sebagai daftar level.
 
 ## Langkah 3 — Volume
 
