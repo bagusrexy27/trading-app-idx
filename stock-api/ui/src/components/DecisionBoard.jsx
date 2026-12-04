@@ -119,6 +119,7 @@ function Column({ title, tone, rows, onSelect, empty }) {
 
 export default function DecisionBoard({ stocks = [], loading: stocksLoading, onSelect, onAdd, onUpdateAll }) {
   const [screen, setScreen] = useState([])
+  const [asOf, setAsOf] = useState('')
   const [loading, setLoading] = useState(true)
   const [sort, setSort] = useState('volume') // volume (backend) | change
   const [shariaOnly, setShariaOnly] = useState(false)
@@ -142,6 +143,7 @@ export default function DecisionBoard({ stocks = [], loading: stocksLoading, onS
         setRegime(d?.regime || 'unknown')
         setIndexInfo({ stale: !!d?.index_stale, until: d?.index_until || '', sharia: !!d?.syariah_stale, shariaUntil: d?.syariah_until || '' })
         setScreen(d?.results || [])
+        setAsOf(d?.results?.[0]?.as_of || '')
       })
       .catch(e => { if (alive) setError(e.message) })
       .finally(() => { if (alive) setLoading(false) })
@@ -162,7 +164,7 @@ export default function DecisionBoard({ stocks = [], loading: stocksLoading, onS
   // 'volume' = urutan backend apa adanya (likuiditas), sama dengan screener.
   const sorted = useMemo(() => {
     const list = rows.filter(r => (!shariaOnly || r.syariah) && (!index || r[index]) && (!undervalueOnly || r.valuation?.undervalue))
-    if (sort === 'change') list.sort((a, b) => (b.change_pct ?? -Infinity) - (a.change_pct ?? -Infinity))
+    if (sort === 'change') list.sort((a, b) => ((b.change_pct ?? -Infinity) - (a.change_pct ?? -Infinity)) || 0) // −∞ − −∞ = NaN
     return list
   }, [rows, sort, shariaOnly, index, undervalueOnly])
 
@@ -180,7 +182,7 @@ export default function DecisionBoard({ stocks = [], loading: stocksLoading, onS
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight">Hari Ini</h1>
           <p className="text-xs text-tv-muted mt-1">
-            Saran untuk semua saham yang kamu lacak. Kolom Tren naik = keempat syarat pola "tren naik belum pucuk" terpenuhi dan transaksi ≥ {MIN_TURNOVER_BN} M/hari.
+            {asOf && <b>Saran per close {asOf}. </b>}Saran untuk semua saham yang kamu lacak. Kolom Tren naik = keempat syarat pola "tren naik belum pucuk" terpenuhi dan transaksi ≥ {MIN_TURNOVER_BN} M/hari.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

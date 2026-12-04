@@ -69,7 +69,9 @@ export const api = {
   session:  () => req('/session'),
   ihsg:     () => req('/ihsg'),
   calibration: () => req('/calibration'),
+  systemStatus: () => req('/system-status'),
   rapor:    (universe = '') => req(`/research/rapor${universe ? `?universe=${universe}` : ''}`),
+  researchStatus: () => req('/research/status'),
   portofolio: () => req('/research/portofolio'),
   dividends: {
     list: (refresh) => req(`/dividends${refresh ? '?refresh=1' : ''}`),

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { GRADES, KIND_LABEL, MOODS, PERIODS, isGood, fmtMetric, directionText, filterRows, pctView } from '../rapor'
+
+const UjiMaju = lazy(() => import('./UjiMaju'))
 
 const tone = (g) => (g === true ? 'text-tv-green' : g === false ? 'text-tv-red' : 'text-tv-muted')
 
@@ -132,6 +134,7 @@ export default function Rapor() {
   useEffect(() => {
     let alive = true // a slower response for the previous tab must not overwrite this one
     setRep(null); setErr(null)
+    if (universe === 'uji') return
     api.rapor(universe).then(d => alive && setRep(d)).catch(e => alive && setErr(e.message))
     return () => { alive = false }
   }, [universe])
@@ -147,12 +150,19 @@ export default function Rapor() {
 
   const tabs = (
     <div className="flex gap-1 mb-3">
-      {[['', 'Semua saham likuid'], ['sehat', 'Saham sehat']].map(([u, l]) => (
+      {[['', 'Semua saham likuid'], ['sehat', 'Saham sehat'], ['uji', 'Status uji maju']].map(([u, l]) => (
         <button key={u} onClick={() => setUniverse(u)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${universe === u ? 'border-tv-blue text-tv-blue bg-tv-blue/10' : 'border-tv-border text-tv-muted hover:text-tv-text'}`}>
           {l}
         </button>
       ))}
+    </div>
+  )
+  if (universe === 'uji') return (
+    <div className="p-4 sm:p-7 max-w-6xl mx-auto">
+      <h1 className="text-2xl font-extrabold tracking-tight">Rapor Indikator</h1>
+      <div className="mt-3">{tabs}</div>
+      <Suspense fallback={<p className="text-sm text-tv-muted">Memuat…</p>}><UjiMaju /></Suspense>
     </div>
   )
   if (err) return <div className="p-7">{tabs}<p className="text-sm text-tv-red">{err}</p></div>

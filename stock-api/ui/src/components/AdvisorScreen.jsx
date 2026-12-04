@@ -105,7 +105,7 @@ export default function AdvisorScreen({ onSelectStock, showToast }) {
         </div>
         {category === 'pendek' && (
           <div className="text-xs text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/30 rounded-lg px-3 py-2 mt-3">
-            Uji maju berjalan, vonis setelah freeze 30 Nov, 31 Des 2026, 30 Jan 2027.
+            Uji maju berjalan: freeze 30 Nov, 31 Des 2026, 30 Jan 2027 + 20 bar, vonis ±akhir Feb 2027. Lihat Rapor → Status uji maju.
           </div>
         )}
       </div>
@@ -165,7 +165,7 @@ function ShortTermScreen({ onSelectStock, showToast }) {
       <div className="mb-5">
         <h1 className="text-xl font-extrabold flex items-center gap-2">🧭 Advisor Screener</h1>
         <p className="text-xs text-tv-muted mt-1">
-          Saran ke semua saham: Tren naik = pola "tren naik belum pucuk" (tren pendek & menengah naik, harga 0–1,5 ATR di atas EMA20, RSI 50–65). Bukan peringkat saham terbaik — diurutkan menurut likuiditas, atau proyeksi terukur (Bullish% − Bearish%).
+          {data?.results?.[0]?.as_of && <b>Saran per close {data.results[0].as_of}. </b>}Saran ke semua saham: Tren naik = pola "tren naik belum pucuk" (tren pendek & menengah naik, harga 0–1,5 ATR di atas EMA20, RSI 50–65). Bukan peringkat saham terbaik — diurutkan menurut likuiditas, atau proyeksi terukur (Bullish% − Bearish%).
         </p>
       </div>
 

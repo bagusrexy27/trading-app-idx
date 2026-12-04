@@ -3,18 +3,25 @@
 
 export const LOT = 100
 
+// Broker fees, same as the backend's RoundTripCostPct (0.15 buy + 0.25 sell).
+export const BUY_FEE_PCT = 0.15
+export const SELL_FEE_PCT = 0.25
+
 // Position sizing: risk `riskPct`% of `modal` with the stop `atrMult` ATRs
-// below entry. Lots round down so the real risk never exceeds the budget.
+// below entry. Risk per share = stop distance + buy fee on entry + sell fee
+// on the stop (K-13). Lots round down so the real risk never exceeds the budget.
 export function positionSize({ modal, riskPct, entry, atr, atrMult }) {
   const riskRp = modal * riskPct / 100
   const slDist = atr * atrMult
-  const lots = slDist > 0 ? Math.floor(riskRp / (slDist * LOT)) : 0
+  const sl = entry - slDist
+  const perShare = slDist + entry * BUY_FEE_PCT / 100 + sl * SELL_FEE_PCT / 100
+  const lots = slDist > 0 ? Math.floor(riskRp / (perShare * LOT)) : 0
   return {
     riskRp,
-    sl: entry - slDist,
+    sl,
     lots,
     shares: lots * LOT,
-    actualRisk: slDist * lots * LOT,
+    actualRisk: perShare * lots * LOT,
     targets: [1, 2, 3].map(r => ({ r, price: entry + r * slDist })),
   }
 }

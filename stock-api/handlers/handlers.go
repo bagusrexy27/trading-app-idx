@@ -234,6 +234,7 @@ func (h *Handler) GetStock(w http.ResponseWriter, r *http.Request) {
 		"last_updated": data.LastUpdated,
 		"count":        len(prices),
 		"prices":       prices,
+		"adjustments":  data.Adjustments, // corporate actions repaired in stored bars (always the full list)
 	})
 }
 

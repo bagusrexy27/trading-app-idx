@@ -9,7 +9,7 @@ export default function RiskCalc({ data }) {
   const lastAtr   = atrData.length > 0 ? atrData[atrData.length - 1]?.value ?? 0 : 0
 
   const [modal,    setModal]    = useState('10000000')  // Rp 10jt default
-  const [riskPct,  setRiskPct]  = useState('2')
+  const [riskPct,  setRiskPct]  = useState('0.5') // K-13: sinyal bergerombol, rugi beruntun wajar
   const [entry,    setEntry]    = useState(String(lastClose || ''))
 
   const calc = useMemo(() => {
@@ -47,7 +47,7 @@ export default function RiskCalc({ data }) {
         </div>
         <div>
           <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Risk / Trade %</label>
-          <input type="number" step="0.5" min="0.5" max="10" value={riskPct} onChange={e => setRiskPct(e.target.value)} className={inputCls} />
+          <input type="number" step="0.1" min="0.1" max="10" value={riskPct} onChange={e => setRiskPct(e.target.value)} className={inputCls} />
         </div>
         <div>
           <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Harga Entry</label>
@@ -75,7 +75,7 @@ export default function RiskCalc({ data }) {
                 <Row label="Lot"           value={`${sc.lots} lot`}        color="text-tv-blue" />
                 <Row label="Lembar"        value={`${sc.shares.toLocaleString()} lbr`} />
                 <Row label="Modal Pakai"   value={fmt.price(parseFloat(entry || lastClose) * sc.shares)} />
-                <Row label="Actual Risk"   value={fmt.price(sc.actualRisk)} color="text-tv-red" />
+                <Row label="Actual Risk (+biaya)" value={fmt.price(sc.actualRisk)} color="text-tv-red" />
 
                 {/* R:R targets */}
                 <div className="pt-2 border-t border-tv-border space-y-1.5">

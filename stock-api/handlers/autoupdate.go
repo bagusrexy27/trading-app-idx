@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"stock-api/models"
 	"stock-api/storage"
 )
 
@@ -122,4 +123,29 @@ func hasFinalCandle(sym, session string, closed time.Time) bool {
 	}
 	fi, err := os.Stat(filepath.Join(storage.DataDir, sym+".json"))
 	return err == nil && fi.ModTime().After(closed)
+}
+
+// nowFn is the clock for finalPrices; tests override it.
+var nowFn = time.Now
+
+// finalPrices drops the last bar unless it is final (K-11): dated before today
+// (WIB), or dated today with now >= 16:15 WIB and the stock's file written after
+// 16:15 (so it isn't a partial intraday candle). Verdicts use only final bars.
+func finalPrices(sym string, prices []models.StockPrice, now time.Time) []models.StockPrice {
+	if len(prices) == 0 {
+		return prices
+	}
+	now = now.In(wib)
+	today := now.Format("2006-01-02")
+	last := prices[len(prices)-1].Date
+	if last < today {
+		return prices
+	}
+	closed, err := time.ParseInLocation("2006-01-02 15:04", today+" 16:15", wib)
+	if err == nil && last == today && !now.Before(closed) {
+		if fi, err := os.Stat(filepath.Join(storage.DataDir, sym+".json")); err == nil && fi.ModTime().After(closed) {
+			return prices
+		}
+	}
+	return prices[:len(prices)-1]
 }

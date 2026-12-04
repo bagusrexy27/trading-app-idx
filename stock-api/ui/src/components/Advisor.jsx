@@ -101,8 +101,9 @@ export default function Advisor({ symbol, decisionData }) {
             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-tv-green/10 text-tv-green border border-tv-green/30">Syariah</span>
           )}
         </div>
+        {dec.as_of && <div className="text-[11px] font-semibold text-tv-muted">Saran per close {dec.as_of}</div>}
         <div className="text-[11px] text-tv-muted">
-          Pola "tren naik belum pucuk" — Tren naik kalau keempat syarat di bawah terpenuhi. Masih diuji maju (Nov 2026 – Jan 2027).
+          Pola "tren naik belum pucuk" — Tren naik kalau keempat syarat di bawah terpenuhi. Masih diuji maju (vonis ±akhir Feb 2027: freeze 30 Nov, 31 Des, 30 Jan + 20 bar). Lihat Rapor → Status uji maju.
         </div>
         {dec.note && (
           <div className="mt-2 text-[12px] text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/20 rounded-lg px-3 py-2">⚠️ {dec.note}</div>
@@ -149,7 +150,9 @@ export default function Advisor({ symbol, decisionData }) {
             </div>
           </div>
         ) : (
-          <div className="text-[12px] text-tv-muted">Tidak ada rencana untuk Tren turun.</div>
+          <div className="text-[12px] text-tv-muted">
+            {dec.signal === 'SELL' ? 'Tidak ada rencana untuk Tren turun.' : 'Belum ada rencana — data harga belum cukup (butuh ≥60 hari) atau ATR belum tersedia.'}
+          </div>
         )}
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[12px] mt-3">
           <span className="text-tv-muted">Support: <b className="text-tv-green tabular-nums">{dec.support?.map(fmt.price).join(' · ')}</b></span>

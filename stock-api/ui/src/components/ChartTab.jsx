@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { createChart, CandlestickSeries, LineSeries, HistogramSeries, LineStyle, CrosshairMode, PriceScaleMode } from 'lightweight-charts'
+import { createChart, CandlestickSeries, LineSeries, HistogramSeries, LineStyle, CrosshairMode, PriceScaleMode, createSeriesMarkers } from 'lightweight-charts'
 import { api } from '../api'
-import { fmt } from '../utils'
+import { fmt, signalLabel } from '../utils'
 import { FVGZonesPrimitive } from './chart/FVGZonesPrimitive'
 import { FibZonesPrimitive } from './chart/FibZonesPrimitive'
 import { KeyLevelsPrimitive, levelColor, levelText } from './chart/KeyLevelsPrimitive'
 import { HorizonToggle, pickProj } from './Projection'
+import { describeAdjustment, ADJ_EXPLAIN } from '../ujiMaju'
 import { resample, sma, rsi, macd } from './chart/bars'
 
 // Batas atas proyeksi, dalam hari bursa. Panjang sebenarnya dihitung per saham
@@ -78,6 +79,9 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const [showMacd, setShowMacd] = useState(false)
   const [logScale, setLogScale] = useState(false)
   const { prices } = data
+  const adjustments = data.adjustments
+  const [showAdj, setShowAdj] = useState(false)
+  const markersRef = useRef(null)
   // Bar yang digambar (D/W/M) + SMA-nya. FVG, AVWAP, dan Proyeksi berbasis
   // tanggal harian, jadi hanya aktif di timeframe harian.
   const bars  = useMemo(() => resample(prices, tf), [prices, tf])
@@ -335,6 +339,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       fibPrimRef.current = null
       lvlPrimRef.current = null
       lvlLinesRef.current = []
+      markersRef.current = null
       chart.remove()
       chartRef.current = null
     }
@@ -357,6 +362,12 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     if (!candle || !bars.length) return
     barMapRef.current = Object.fromEntries(bars.map(p => [p.date, p]))
     candle.setData(bars.map(p => ({ time: p.date, open: p.open, high: p.high, low: p.low, close: p.close })))
+    // Penanda tanggal penyesuaian harga — hanya di timeframe harian
+    const mk = (tf === 'D' && adjustments?.length ? adjustments : [])
+      .filter(a => barMapRef.current[a.date])
+      .map(a => ({ time: a.date, position: 'aboveBar', color: '#ffc107', shape: 'arrowDown', text: 'Disesuaikan' }))
+    if (!markersRef.current) markersRef.current = createSeriesMarkers(candle, mk)
+    else markersRef.current.setMarkers(mk)
     sma20Ref.current.setData(sma20)
     sma50Ref.current.setData(sma50)
     volRef.current.setData(bars.map(p => ({
@@ -368,7 +379,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     renderLegend(last)
     applyRange(range)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, sma20, sma50])
+  }, [bars, sma20, sma50, adjustments])
 
   // ── Panel bawah: RSI(14) & MACD(12,26,9) dari bar yang tampil ─────────
   useEffect(() => {
@@ -632,6 +643,11 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
           ⤳ Projection
         </button>
         {showProj && <HorizonToggle value={projH} onChange={setProjH} />}
+        {showProj && proj && proj.signal !== 'BUY' && proj.take_profit?.length > 0 && (
+          <span className="text-[10px] text-tv-yellow" title="Jalur dan Stop digambar memakai rencana ATR, padahal syarat Tren naik belum terpenuhi.">
+            Saran {signalLabel(proj.signal)} — jalur hanya ukuran risiko kalau tetap masuk, bukan ajakan beli
+          </span>
+        )}
         {avwapOn && (
           <span className="flex items-center gap-1 text-[10px]">
             {[['low', 'Low'], ['high', 'High'], ['vol', 'Vol×']].map(([k, lbl]) => (
@@ -686,6 +702,28 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
               textShadow: '0 0 4px #131722',
             }}
           />
+          {adjustments?.length > 0 && (
+            <div style={{ position: 'absolute', top: 44, left: 6, zIndex: 30 }}>
+              <button onClick={() => setShowAdj(v => !v)}
+                title="Klik untuk lihat detail penyesuaian harga"
+                className="px-2 py-0.5 rounded border border-tv-yellow/60 bg-tv-bg/80 text-tv-yellow text-[11px] font-semibold">
+                Harga disesuaikan ({adjustments.length})
+              </button>
+              {showAdj && (
+                <div className="mt-1 w-80 max-w-[85vw] bg-tv-card border border-tv-border rounded-lg p-3 text-[11px] space-y-2 shadow-xl">
+                  {adjustments.map(describeAdjustment).map(d => (
+                    <div key={d.date} className="space-y-0.5">
+                      <div><b>{d.date}</b> · rasio <b>{d.ratio}</b></div>
+                      <div className="text-tv-muted">Close asli: {d.raw}</div>
+                      <div>{d.direction}</div>
+                      <div className="text-tv-muted">Metode: {d.method}{d.note ? ` — ${d.note}` : ''}</div>
+                    </div>
+                  ))}
+                  <p className="text-tv-muted border-t border-tv-border pt-2">{ADJ_EXPLAIN}</p>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

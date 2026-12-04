@@ -40,6 +40,7 @@ func parseScreenFilters(r *http.Request) screenFilters {
 type screenRow struct {
 	Symbol      string              `json:"symbol"`
 	Close       float64             `json:"close"`
+	AsOf        string              `json:"as_of,omitempty"` // close date the verdict is from
 	Signal      string              `json:"signal"` // BUY | WAIT | SELL (analysis.Saran)
 	Trend       analysis.TrendSet   `json:"trend"`
 	EntryIdeal  float64             `json:"entry_ideal"`
@@ -118,7 +119,7 @@ func (h *AnalysisHandler) AdvisorScreen(w http.ResponseWriter, r *http.Request) 
 		}
 		rows = append(rows, screenRow{
 			Symbol: sym, Close: d.Prices[n-1].Close,
-			Signal: dec.Signal, Trend: dec.Trend,
+			AsOf: dec.AsOf, Signal: dec.Signal, Trend: dec.Trend,
 			EntryIdeal: dec.EntryZone.Ideal, Stop: dec.StopLoss, Target: target, RiskReward: dec.RiskReward,
 			TurnoverBn: analysis.R2(turnover),
 			Syariah:    isSyariah(sym), IDX30: isIDX30(sym), LQ45: isLQ45(sym), Note: dec.Note,

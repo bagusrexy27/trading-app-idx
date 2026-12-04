@@ -274,6 +274,8 @@ func main() {
 	api.HandleFunc("/dividends", handlers.GetDividends).Methods("GET")
 	api.HandleFunc("/dividends", handlers.SaveDividends).Methods("POST")
 	api.HandleFunc("/research/rapor", handlers.GetRapor).Methods("GET")
+	api.HandleFunc("/research/status", handlers.GetResearchStatus).Methods("GET")
+	api.HandleFunc("/system-status", handlers.GetSystemStatus).Methods("GET")
 	api.HandleFunc("/research/portofolio", handlers.GetPortofolio).Methods("GET")
 
 	// ── Analysis endpoints ────────────────────────────────────────────────────

@@ -77,6 +77,7 @@ type Decision struct {
 	TakeProfit      []TPLevel     `json:"take_profit"`
 	RiskReward      float64       `json:"risk_reward"`
 	Components      []FactorScore `json:"components"`
+	AsOf            string        `json:"as_of,omitempty"`     // date of the last (final) bar the verdict used
 	Note            string        `json:"note,omitempty"`      // set when the signal was gated down
 	Valuation       *Valuation    `json:"valuation,omitempty"` // 3-year PBV band + quality screen, when fundamentals are cached
 }

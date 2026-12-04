@@ -123,7 +123,7 @@ func alignYahoo(stored, yahoo []models.StockPrice) []models.StockPrice {
 	return out
 }
 
-func recordAdjustment(d *models.StockData, m splitMove, method string) {
+func recordAdjustment(d *models.StockData, m splitMove, method, note string) {
 	for _, x := range d.Adjustments {
 		if x.Date == m.Date && x.Method == method {
 			return
@@ -131,6 +131,7 @@ func recordAdjustment(d *models.StockData, m splitMove, method string) {
 	}
 	d.Adjustments = append(d.Adjustments, models.Adjustment{
 		Date: m.Date, Ratio: m.Ratio, Method: method, AppliedAt: time.Now().Format("2006-01-02"),
+		PrevClose: m.PrevClose, Close: m.Close, Note: note,
 	})
 }
 
@@ -142,9 +143,11 @@ func repairSplits(sym string, d *models.StockData, fetch func(string, time.Time)
 	if len(moves) == 0 {
 		return false, nil
 	}
+	note := "riwayat Yahoo juga memuat lonjakan ini"
 	yahoo, ferr := fetch(sym, historyStart)
 	if ferr != nil {
 		err = fmt.Errorf("split repair %s: fetch: %w", sym, ferr)
+		note = "fetch Yahoo gagal: " + ferr.Error()
 	} else {
 		yahoo = dropHolidayFillers(yahoo)
 		flagged := make(map[string]bool, len(moves))
@@ -166,14 +169,14 @@ func repairSplits(sym string, d *models.StockData, fetch func(string, time.Time)
 		if ok {
 			d.Prices = cand
 			for _, m := range moves {
-				recordAdjustment(d, m, "yahoo")
+				recordAdjustment(d, m, "yahoo", "")
 			}
 			return true, nil
 		}
 	}
 	ratioAdjust(d.Prices, moves)
 	for _, m := range moves {
-		recordAdjustment(d, m, "ratio")
+		recordAdjustment(d, m, "ratio", note)
 	}
 	return true, err
 }

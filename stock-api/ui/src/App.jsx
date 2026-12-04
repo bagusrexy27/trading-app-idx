@@ -4,6 +4,7 @@ import StockPanel from './components/StockPanel'
 import AlertsPanel, { useAlertChecker } from './components/AlertsPanel'
 import AddStockModal from './components/AddStockModal'
 import IHSGBadge from './components/IHSGBadge'
+import SystemBanner from './components/SystemBanner'
 import { api } from './api'
 
 const MarketOverview = lazy(() => import('./components/MarketOverview'))
@@ -171,6 +172,7 @@ export default function App() {
             <IHSGBadge />
           </div>
         </div>
+        <SystemBanner />
         <div className="flex-1 overflow-auto">
           <Suspense fallback={<ViewLoading />}>
             {view === 'overview' ? (

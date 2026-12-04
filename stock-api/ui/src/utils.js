@@ -1,5 +1,6 @@
 export const fmt = {
-  price: (n) => (n == null ? '-' : n.toLocaleString('id-ID')),
+  // max 2 decimals: split-adjusted history is fractional (30,296 read like thirty thousand)
+  price: (n) => (n == null ? '-' : n.toLocaleString('id-ID', { maximumFractionDigits: 2 })),
   pct:   (n) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`),
   chg:   (n) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toLocaleString('id-ID')}`),
   vol:   (n) => {

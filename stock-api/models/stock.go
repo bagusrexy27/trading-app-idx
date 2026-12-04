@@ -27,4 +27,7 @@ type Adjustment struct {
 	Ratio     float64 `json:"ratio"`
 	Method    string  `json:"method"`
 	AppliedAt string  `json:"applied_at"`
+	PrevClose float64 `json:"prev_close,omitempty"` // raw stored close the day before Date (before repair)
+	Close     float64 `json:"close,omitempty"`      // raw stored close on Date (before repair)
+	Note      string  `json:"note,omitempty"`       // e.g. why Yahoo's history was not used
 }

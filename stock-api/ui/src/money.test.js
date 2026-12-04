@@ -4,13 +4,15 @@ import { formatId, parseId } from './components/MoneyInput'
 
 describe('positionSize', () => {
   test('lots round down so risk stays within budget', () => {
-    // Rp10jt × 2% = Rp200rb; stop 50 below → 200000 / (50×100) = 40 lot
+    // Rp10jt × 2% = Rp200rb; per share = 50 stop + 1,5 buy fee + 2,375 sell fee = 53,875
+    // → 200000 / 5387,5 = 37,1 → 37 lot
     const p = positionSize({ modal: 10_000_000, riskPct: 2, entry: 1000, atr: 50, atrMult: 1 })
-    expect(p).toMatchObject({ riskRp: 200_000, sl: 950, lots: 40, shares: 4000, actualRisk: 200_000 })
+    expect(p).toMatchObject({ riskRp: 200_000, sl: 950, lots: 37, shares: 3700 })
+    expect(p.actualRisk).toBeCloseTo(199_337.5)
     expect(p.targets.map(t => t.price)).toEqual([1050, 1100, 1150])
 
     const p2 = positionSize({ modal: 10_000_000, riskPct: 2, entry: 1000, atr: 30, atrMult: 2 })
-    expect(p2.lots).toBe(33) // 200000 / 6000 = 33.3
+    expect(p2.lots).toBe(31) // 200000 / (63,85×100) = 31,3
     expect(p2.actualRisk).toBeLessThanOrEqual(p2.riskRp)
   })
   test('no ATR → no position', () => {

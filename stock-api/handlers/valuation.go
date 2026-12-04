@@ -78,7 +78,11 @@ func valuationOf(sym string, prices []models.StockPrice) *analysis.Valuation {
 // ponytail: ^JKSE unavailable → regime unknown → no warning, same as the
 // calibration table built without regimes.
 func decide(sym string, prices []models.StockPrice) analysis.Decision {
+	prices = finalPrices(sym, prices, nowFn()) // K-11: final candles only
 	d := analysis.Saran(prices)
+	if len(prices) > 0 {
+		d.AsOf = prices[len(prices)-1].Date
+	}
 	d.Valuation = valuationOf(sym, prices)
 	if idx, _, err := jkseBars(); err == nil && len(idx) > 50 && len(prices) > 0 {
 		d = analysis.WarnRegime(d, analysis.IndexRegime(idx)(prices[len(prices)-1].Date))

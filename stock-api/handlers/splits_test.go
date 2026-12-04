@@ -102,7 +102,10 @@ func TestRepairSplitsIdempotent(t *testing.T) {
 	if len(d.Adjustments) != 1 {
 		t.Fatal(d.Adjustments)
 	}
-	recordAdjustment(d, splitMove{Date: d.Adjustments[0].Date}, "ratio")
+	if a := d.Adjustments[0]; a.PrevClose != 1000 || a.Close != 100 || a.Note == "" {
+		t.Fatal("raw closes / note not recorded:", a)
+	}
+	recordAdjustment(d, splitMove{Date: d.Adjustments[0].Date}, "ratio", "")
 	if len(d.Adjustments) != 1 {
 		t.Fatal("duplicate")
 	}

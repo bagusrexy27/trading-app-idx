@@ -22,10 +22,10 @@ const PANELS = [
 
 // ChartPane dibungkus memo; hanya terima prices/symbol (SMA dihitung ChartTab).
 // Jangan tambahkan prop baru yang dibuat inline (object/array literal).
-const ChartPane = memo(function ChartPane({ prices, symbol }) {
+const ChartPane = memo(function ChartPane({ prices, symbol, adjustments }) {
   return (
     <Suspense fallback={<TabLoading />}>
-      <ChartTab data={{ prices }} symbol={symbol} compact />
+      <ChartTab data={{ prices, adjustments }} symbol={symbol} compact />
     </Suspense>
   )
 })
@@ -74,6 +74,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
         ...(d || {}),
         summary,
         prices: pricesResp?.prices || [],
+        adjustments: pricesResp?.adjustments || [],
         decision,
       }))
       hasDataRef.current = true
@@ -319,6 +320,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
       <div className="border-b border-tv-border flex-shrink-0">
         <ChartPane
           prices={data.prices}
+          adjustments={data.adjustments}
           symbol={symbol}
         />
       </div>

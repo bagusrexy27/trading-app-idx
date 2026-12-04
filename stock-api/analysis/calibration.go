@@ -417,3 +417,14 @@ func planOutcomeGross(prices []models.StockPrice, i int, stop, target float64) (
 	}
 	return "TIMEOUT", (prices[end].Close/entry - 1) * 100, end, true
 }
+
+// PlanOutcome is planOutcome for callers outside the package (frozen-verdict
+// scoring in handlers): same rules, cost included. ok=false = invalid plan
+// (result "") or still open (result "OPEN", pnl marked at the last close).
+func PlanOutcome(prices []models.StockPrice, i int, stop, target float64) (result string, pnlPct float64, ok bool) {
+	if i < 0 || i+1 >= len(prices) {
+		return "OPEN", 0, false
+	}
+	result, pnlPct, _, ok = planOutcome(prices, i, stop, target)
+	return
+}

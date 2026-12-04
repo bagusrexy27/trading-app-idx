@@ -25,6 +25,9 @@ COPY data ./seed-data
 COPY research/rapor/*.json ./research/rapor/
 COPY research/rapor/sehat/*.json ./research/rapor/sehat/
 COPY research/portofolio/picks/ ./research/portofolio/picks/
+COPY research/frozen/ ./research/frozen/
+COPY research/forward/ ./research/forward/
+COPY research/portofolio/validate/ ./research/portofolio/validate/
 ENV DATA_DIR=/data SEED_DIR=/app/seed-data PORT=8080 TZ=Asia/Jakarta
 EXPOSE 8080
 CMD ["./stock-api"]
