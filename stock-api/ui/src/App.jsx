@@ -164,7 +164,7 @@ export default function App() {
           >
             Daftar pantau
           </button>
-          <div className="ml-auto">
+          <div className="ml-auto min-h-[34px] flex items-center">{/* = loaded IHSG badge height: loading badge is 30px and grew the header (CLS) */}
             <IHSGBadge />
           </div>
         </div>

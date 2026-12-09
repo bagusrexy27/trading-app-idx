@@ -68,7 +68,7 @@ function VerdictSummary({ summary, h }) {
     .map(sig => ({ signal: sig, calibration: summary[sig] }))
   if (!rows.length) return null
   return (
-    <div className="font-finsans bg-fin-grey text-fin-text rounded-2xl border border-tv-border shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 mb-4 space-y-3">
+    <div className="font-finsans text-tv-text rounded-2xl border border-tv-border p-4 mb-4 space-y-3">
       <div className="text-[11px] text-fin-label" title={tip('tumpang')}>Rekam jejak (tumpang tindih) per saran, setelah biaya</div>
       {rows.map(r => {
         const c = r.calibration, p = pickProj(c, h)
@@ -334,14 +334,14 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
 
       {/* Content */}
       {loading && !results.length ? (
-        <div className="flex items-center justify-center h-48 text-tv-muted">
+        <div key="spin" className="flex items-center justify-center h-48 text-tv-muted">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-tv-border border-t-tv-blue rounded-full animate-spin" />
             <span className="text-sm">Memindai semua saham</span>
           </div>
         </div>
       ) : results.length ? (
-        <div className={`grid gap-3 ${GRID[cols] ?? GRID[2]} transition-opacity ${loading ? 'opacity-50' : ''}`}>
+        <div key="grid" className={`grid gap-3 ${GRID[cols] ?? GRID[2]} transition-opacity ${loading ? 'opacity-50' : ''}`}>
           {results.map(r => <StockCard key={r.symbol} r={r} onSelect={onSelectStock} compact={cols >= 3} />)}
           {moreBusy && [0, 1].map(i => <div key={`sk${i}`} aria-hidden className="h-80 rounded-2xl bg-fin-grey/60 border border-tv-border animate-pulse" />)}
         </div>
@@ -357,16 +357,17 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
       )}
 
       <div ref={sentinelRef} aria-hidden className="h-px" />
-      <p className="text-[10px] text-tv-muted text-center pt-6 pb-24">
+      {/* only once data is in: before that it sat under the spinner and got pushed down (layout shift) */}
+      {data && <p className="text-[10px] text-tv-muted text-center pt-6 pb-24">
         Bukan ajakan beli/jual. Analisa probabilistik. Keputusan dan risikonya ada di tanganmu.
-      </p>
+      </p>}
 
       {/* Floating action bar: in-flow at the end + sticky bottom, so it floats over the cards while scrolling */}
       <div className="sticky bottom-4 z-30 mt-auto flex justify-center pointer-events-none">
         <div ref={barRef} className="relative pointer-events-auto font-finsans [color-scheme:dark] max-w-full">
           {barOpen && filterOpen && (
             <div role="dialog" aria-label="Filter saham"
-              className="fab-pop absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-[min(40rem,calc(100vw-2rem))] bg-fin-float/85 backdrop-blur-xl backdrop-saturate-150 border border-white/25 rounded-xl p-4 space-y-3 text-fin-text shadow-[0_16px_40px_rgba(0,0,0,0.7)]">
+              className="fab-pop absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-[min(40rem,calc(100vw-2rem))] bg-black/30 backdrop-blur-xl backdrop-saturate-150 border border-white/15 rounded-xl p-4 space-y-3 text-fin-text shadow-[0_16px_40px_rgba(0,0,0,0.7)]">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium">Filter</span>
                 <button onClick={() => setFilterOpen(false)} aria-label="Tutup filter" className="p-1 rounded-md text-fin-sub hover:text-fin-text"><IconX size={16} /></button>
@@ -396,7 +397,7 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
           )}
           {/* Shell is centred with overflow hidden: the fixed-width contents are revealed from the middle out as it grows */}
           <div ref={shellRef}
-            className={`flex justify-center overflow-hidden rounded-[26px] bg-fin-float/85 backdrop-blur-xl backdrop-saturate-150 ring-1 ring-inset ring-white/25 text-fin-text shadow-[0_16px_40px_rgba(0,0,0,0.7)] ${barOpen ? 'w-[min(52rem,calc(100vw-2rem))]' : 'w-[52px] h-[52px]'}`}>
+            className={`flex justify-center overflow-hidden rounded-[26px] bg-black/30 backdrop-blur-xl backdrop-saturate-150 ring-1 ring-inset ring-white/15 text-fin-text shadow-[0_16px_40px_rgba(0,0,0,0.7)] ${barOpen ? 'w-[min(52rem,calc(100vw-2rem))]' : 'w-[52px] h-[52px]'}`}>
             {barOpen ? (
               <div className="shrink-0 w-[min(52rem,calc(100vw-2rem))] flex flex-wrap sm:flex-nowrap items-center gap-2 p-2">
               <div role="group" aria-label="Saran" className="flex items-center gap-2">

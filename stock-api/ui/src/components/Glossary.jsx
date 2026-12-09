@@ -25,7 +25,7 @@ export default function Glossary() {
         return (
           <section key={cat} className="mb-6">
             <h2 className="text-[11px] font-medium text-tv-muted mb-2">{cat}</h2>
-            <dl className="bg-tv-card border border-tv-border rounded-2xl divide-y divide-tv-border/60">
+            <dl className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] divide-y divide-tv-border/60">
               {rows.map(([k, g]) => (
                 <div key={k} id={`kamus-${k}`} className="px-4 py-3">
                   <dt className="text-sm font-medium">{g.istilah}</dt>

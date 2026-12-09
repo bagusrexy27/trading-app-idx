@@ -8,8 +8,8 @@ export default {
           // unslop 2026-12-09: graphite ramp, cobalt accent (no violet). Green/red = price only.
           bg:     '#141415',
           deep:   '#0f0f10',
-          card:   '#26272B', // = fin.grey: one grey card surface in every view
-          hover:  '#2f3035', // one step above card
+          card:   '#19191b', // dark card surface (grey #26272B tried 2026-12-09, user preferred dark)
+          hover:  '#232325',
           border: 'rgba(237,237,237,0.08)',
           text:   '#ededed',
           sub:    '#a1a1a6',

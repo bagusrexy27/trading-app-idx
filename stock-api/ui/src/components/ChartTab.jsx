@@ -732,7 +732,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       )}
 
       {/* ── Chart card: candlestick + SMA + volume dalam satu canvas ── */}
-      <div className={`bg-tv-card border border-tv-border rounded-2xl overflow-hidden chart-scan p-2 sm:p-3 ${fs ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
+      <div className={`border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] overflow-hidden chart-scan p-2 sm:p-3 ${fs ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
         <div
           className={fs ? 'relative flex-1 min-h-0' : compact ? 'relative h-[200px] sm:h-[clamp(240px,34vh,380px)]' : 'relative'}
           style={fs ? undefined : {
@@ -808,7 +808,7 @@ const GLOSSARY = [
 function ChartGlossary() {
   const [open, setOpen] = useState(false)
   return (
-    <div className="bg-tv-card border border-tv-border rounded-2xl overflow-hidden">
+    <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] overflow-hidden">
       <button
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center gap-2 px-4 py-2.5 text-left hover:bg-tv-hover transition-colors"
@@ -916,7 +916,7 @@ function YesterdayCard({ yesterday: y, today: t }) {
   const cls = (up) => up ? 'text-tv-green' : 'text-tv-red'
   
   return (
-    <div className="bg-tv-card border border-tv-border rounded-2xl p-4">
+    <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-[10px] font-medium text-tv-muted">Perbandingan sesi</span>
         <span className="text-[10px] text-tv-muted/60">kemarin dan terbaru</span>
@@ -1041,7 +1041,7 @@ function KeyLevelList({ data }) {
     </div>
   )
   return (
-    <div className="bg-tv-card border border-tv-border rounded-2xl px-4 py-3">
+    <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-4 py-3">
       <div className="flex items-baseline gap-2 mb-1.5">
         <span className="text-xs font-semibold text-tv-text">Support / Resistance otomatis</span>
         <span className="text-[10px] text-tv-muted">data s/d {data.date} · ATR {fmt.price(data.atr)}</span>

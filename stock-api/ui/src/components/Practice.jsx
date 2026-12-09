@@ -232,7 +232,7 @@ export default function Practice({ stocks = [] }) {
           { label: 'Total R', val: fmtR(score.totalR), tone: score.totalR >= 0 ? 'text-tv-green' : 'text-tv-red', title: 'Jumlah untung/rugi dalam satuan risiko. +1R = untung sebesar jarak Entry→SL' },
           { label: 'Beruntun', val: `${score.streak}`, tone: 'text-tv-text', title: `Terbaik ${score.best}` },
         ].map(c => (
-          <div key={c.label} title={c.title} className="bg-tv-card border border-tv-border rounded-2xl px-3 py-2.5 text-center">
+          <div key={c.label} title={c.title} className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-3 py-2.5 text-center">
             <div className="text-[9px] text-tv-muted font-medium">{c.label}</div>
             <div className={`text-base font-medium tabular-nums ${c.tone}`}>{c.val}</div>
           </div>
@@ -263,7 +263,7 @@ export default function Practice({ stocks = [] }) {
       )}
 
       {!err && (
-        <div className="bg-tv-card border border-tv-border rounded-2xl p-4 animate-slide-up">
+        <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 animate-slide-up">
           {/* header misteri / reveal */}
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-medium text-tv-muted">

@@ -19,7 +19,7 @@ function StatusPanel({ picks }) {
     ['Kuartal menang', `${bt.quarters_won ?? '—'}/${bt.quarters_complete ?? '—'}`, 'vs pasar'],
   ] : []
   return (
-    <div className="font-finsans bg-fin-grey text-fin-text rounded-2xl border border-tv-border shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 space-y-3">
+    <div className="font-finsans text-tv-text rounded-2xl border border-tv-border p-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="flex items-center gap-2">
           <span className="rounded-md px-2 py-0.5 text-xs font-medium bg-fin-raised text-fin-sub">Belum terbukti</span>
@@ -55,7 +55,7 @@ function PickCard({ r, rank, q, onSelect }) {
   ]
   return (
     <button onClick={() => onSelect?.(r.symbol)}
-      className="text-left w-full min-w-0 font-finsans bg-fin-grey text-fin-text rounded-2xl border border-tv-border shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 flex flex-col space-y-3 hover:bg-fin-raised/60 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-fin-accent">
+      className="text-left w-full min-w-0 font-finsans text-tv-text rounded-2xl border border-tv-border p-4 flex flex-col space-y-3 hover:bg-white/[0.03] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-fin-accent">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <LogoTile symbol={r.symbol} />

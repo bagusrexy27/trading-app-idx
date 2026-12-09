@@ -53,7 +53,7 @@ export default function MarketHeatmap({ items, onSelectStock }) {
 
       <div className="flex flex-wrap gap-3">
         {groups.map(g => (
-          <section key={g.sector} className="bg-tv-card border border-tv-border rounded-2xl p-2"
+          <section key={g.sector} className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-2"
             style={{ flex: `${Math.max(g.items.length, 2)} 1 220px` }}>
             <div className="flex items-baseline justify-between gap-2 px-1 mb-1.5">
               <h3 className="text-[11px] font-medium text-tv-muted">{g.sector}</h3>

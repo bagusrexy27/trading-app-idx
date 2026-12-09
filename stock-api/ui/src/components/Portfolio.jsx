@@ -91,7 +91,7 @@ export default function Portfolio({ showToast }) {
             { label: 'Posisi',          value: `${positions.length} saham`, color: 'text-tv-text' },
           ].map((c, i) => (
             <div key={c.label}
-              className="bg-tv-card border border-tv-border rounded-2xl p-4 animate-slide-up"
+              className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 animate-slide-up"
               style={{ animationDelay: `${i * 0.07}s` }}
             >
               <div className="text-[10px] text-tv-muted font-medium mb-1.5">{c.label}</div>
@@ -118,7 +118,7 @@ export default function Portfolio({ showToast }) {
       {/* Best/Worst */}
       {best && worst && best.symbol !== worst.symbol && (
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-tv-card border border-tv-green/20 rounded-2xl p-3 flex items-center gap-3">
+          <div className="border border-tv-green/20 rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-3 flex items-center gap-3">
             <IconArrowUp size={18} className="text-tv-green" />
             <div>
               <div className="text-[10px] text-tv-muted">Kinerja terbaik</div>
@@ -126,7 +126,7 @@ export default function Portfolio({ showToast }) {
               <div className="text-xs text-tv-green font-semibold">{fmt.pct(best.pnlPct)}</div>
             </div>
           </div>
-          <div className="bg-tv-card border border-tv-red/20 rounded-2xl p-3 flex items-center gap-3">
+          <div className="border border-tv-red/20 rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-3 flex items-center gap-3">
             <IconArrowDown size={18} className="text-tv-red" />
             <div>
               <div className="text-[10px] text-tv-muted">Kinerja terburuk</div>
@@ -144,7 +144,7 @@ export default function Portfolio({ showToast }) {
           <p className="text-xs mt-1">Klik "Tambah posisi" untuk mulai mencatat portofolio</p>
         </div>
       ) : (
-        <div className="bg-tv-card border border-tv-border rounded-2xl overflow-hidden">
+        <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] overflow-hidden">
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-tv-border">
             <span className="text-[10px] font-medium text-tv-muted">Posisi ({positions.length})</span>
             <button onClick={refreshPrices} className="text-[10px] text-tv-muted hover:text-tv-blue transition-colors">Muat ulang harga</button>

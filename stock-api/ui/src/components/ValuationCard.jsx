@@ -34,7 +34,7 @@ export default function ValuationCard({ v }) {
     [0, 1, 'bg-tv-red/10'], [1, 2, 'bg-tv-red/25'], [2, 3, 'bg-tv-red/40'],
   ]
   return (
-    <div className={`bg-tv-card border rounded-2xl p-4 ${v.undervalue ? 'border-tv-green/40' : 'border-tv-border'}`}>
+    <div className={`border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4 ${v.undervalue ? 'border-tv-green/40' : 'border-tv-border'}`}>
       <div className="flex items-center justify-between mb-2">
         <div className="text-xs font-medium text-tv-muted">Valuasi · pita PBV 3 tahun</div>
         {v.undervalue && <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-tv-green/40 bg-tv-green/10 text-tv-green">Undervalue</span>}

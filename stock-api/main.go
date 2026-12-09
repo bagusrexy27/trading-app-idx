@@ -319,7 +319,18 @@ func main() {
 	api.HandleFunc("/broker/{symbol}/mock", br.Mock).Methods("POST")
 
 	// ── Serve React UI from ./static (production build) ───────────────────────
-	r.PathPrefix("/").Handler(http.FileServer(http.Dir("./static")))
+	// Vite puts a content hash in every /assets/ file name, so those never change: cache them for a year.
+	// Everything else (index.html) must revalidate, or a browser keeps an old index.html pointing at the
+	// previous build's JS after `npm run build` (no Cache-Control = heuristic caching).
+	static := http.FileServer(http.Dir("./static"))
+	r.PathPrefix("/").Handler(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if strings.HasPrefix(req.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		static.ServeHTTP(w, req)
+	}))
 
 	fmt.Println()
 	fmt.Println(cBold + cFgCyan + "  ╭──────────────────────────────────────────────────╮" + cReset)

@@ -168,7 +168,7 @@ function DividendRow({ d, price, qty, past, onSelect, onEdit, onDelete }) {
   const days = when ? daysUntil(when) : null
   const [badge, badgeCls] = BADGE[d.status] || BADGE.perkiraan
   return (
-    <div className={`bg-tv-card border rounded-2xl p-3 ${est ? 'border-dashed border-tv-border' : 'border-tv-border'}`}>
+    <div className={`border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-3 ${est ? 'border-dashed border-tv-border' : 'border-tv-border'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => onSelect(d.symbol)} className="text-sm font-medium hover:text-tv-blue">{d.symbol}</button>
         {qty > 0 && <span title="Ada di Portofolio" className="text-tv-sub"><IconStar size={14} /></span>}

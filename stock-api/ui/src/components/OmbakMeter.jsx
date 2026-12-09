@@ -86,7 +86,7 @@ export default function OmbakMeter({ regime = 'unknown', buy = 0, wait = 0, sell
   ]
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-tv-border bg-tv-card mb-6 animate-fade-in">
+    <section className="relative overflow-hidden rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] border border-tv-border mb-6 animate-fade-in">
       <Waves s={s} />
       <div className="relative flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5 min-h-[140px]">
         <div className="min-w-0 flex-1 basis-64">

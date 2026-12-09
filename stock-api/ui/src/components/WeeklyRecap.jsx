@@ -13,7 +13,7 @@ const SELLISH = new Set(['SELL', 'STRONG_SELL'])
 
 function Stat({ label, children }) {
   return (
-    <div className="bg-tv-card border border-tv-border rounded-2xl px-4 py-3">
+    <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-4 py-3">
       <div className="text-[10px] font-medium text-tv-muted">{label}</div>
       <div className="mt-1">{children}</div>
     </div>
@@ -22,7 +22,7 @@ function Stat({ label, children }) {
 
 function MoverList({ title, rows, onSelectStock }) {
   return (
-    <div className="bg-tv-card border border-tv-border rounded-2xl p-3">
+    <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-3">
       <h3 className="text-[11px] font-medium text-tv-muted mb-2 px-1">{title}</h3>
       {rows.map(r => (
         <button key={r.symbol} onClick={() => onSelectStock(r.symbol)}
@@ -76,7 +76,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-tv-card border border-tv-border rounded-2xl px-4 py-3">
+      <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] px-4 py-3">
         <div className="text-[10px] font-medium text-tv-muted">
           Rekap {DAYS} hari bursa{week ? ` · ${week[1].date.slice(5)} s/d ${week[DAYS].date.slice(5)}` : ''}
         </div>
@@ -121,7 +121,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
         <MoverList title={`Turun terdalam ${DAYS}H`} rows={losers} onSelectStock={onSelectStock} />
       </div>
 
-      <div className="bg-tv-card border border-tv-border rounded-2xl p-3">
+      <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-3">
         <h3 className="text-[11px] font-medium text-tv-muted mb-2 px-1">Semua sektor ({DAYS}H, rata-rata)</h3>
         <div className="space-y-1">
           {sectors.map(s => {

@@ -213,7 +213,7 @@ export default function Rapor() {
         </label>
       </div>
 
-      <div className="bg-tv-card border border-tv-border rounded-2xl overflow-x-auto">
+      <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-[10px] text-tv-muted border-b border-tv-border">
