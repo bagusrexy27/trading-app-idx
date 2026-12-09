@@ -428,3 +428,12 @@ func PlanOutcome(prices []models.StockPrice, i int, stop, target float64) (resul
 	result, pnlPct, _, ok = planOutcome(prices, i, stop, target)
 	return
 }
+
+// PlanOutcomeExit is PlanOutcome plus the exit bar index, for non-overlapping
+// replays outside the package (research/saransens), like BacktestDecision.
+func PlanOutcomeExit(prices []models.StockPrice, i int, stop, target float64) (result string, pnlPct float64, exit int, ok bool) {
+	if i < 0 || i+1 >= len(prices) {
+		return "OPEN", 0, len(prices) - 1, false
+	}
+	return planOutcome(prices, i, stop, target)
+}

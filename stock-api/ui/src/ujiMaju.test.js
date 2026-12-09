@@ -56,3 +56,22 @@ it('dihentikan and gagal go to the archive, not counted as used', () => {
   expect(usageNote('dihentikan')).toMatch(/tidak dipakai/)
   expect(statusInfo('dihentikan').hint).toMatch(/bukan gagal/)
 })
+
+it('interimRows saran: blok deskriptif per rezim + rentang 90%', () => {
+  const t = {
+    id: 'saran',
+    interim: { s1_buys_total: 3, s1_min: 30, n_buy_scored: 3, n_buy_open: 0, avg_pnl_pct: 1.5, n_base: 9, base_avg_pnl_pct: 0.5 },
+    descriptive: {
+      label: 'deskriptif — tidak mengubah vonis S1–S3',
+      by_regime: { up: { n_buy: 3, avg_pnl_pct: 1.5, n_base: 9, base_avg_pnl_pct: 0.5 } },
+      ci90: { avg_pnl_pct: [-0.5, 2.25], diff_vs_base_pct: [-1, 1.5], cohorts: 1 },
+      note: 'CI dari 1 kohort — sangat kasar',
+    },
+  }
+  const rows = Object.fromEntries(interimRows(t))
+  expect(rows['IHSG ≥ MA50']).toBe('Tren naik 1,50% (n = 3) vs acak 0,50% (n = 9)')
+  expect(rows['IHSG < MA50']).toBeUndefined()
+  expect(rows['Rentang 90% (deskriptif)']).toBe('-0,50 … 2,25%; selisih vs acak -1,00 … 1,50%')
+  expect(rows['Catatan']).toMatch(/sangat kasar/)
+  expect(interimRows({ ...t, descriptive: undefined })).toHaveLength(4)
+})

@@ -49,3 +49,7 @@ data/valuation/
 # `go run ./research/blindtest export` + research/panel.py. research/frozen/ IS committed.
 research/out/
 __pycache__/
+
+# Rapor reports built from intraday candles (DECISIONS 2026-11-23) — never commit
+research/rapor/2026-11-23.json
+research/rapor/sehat/2026-11-23.json

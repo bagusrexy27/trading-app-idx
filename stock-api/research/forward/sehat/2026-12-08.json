@@ -1,0 +1,456 @@
+{
+  "date": "2026-12-08",
+  "made_at": "2026-12-09T09:13:17+07:00",
+  "code": "14800de03013fb904054189737ed62c319f3138da9b86aabbb7f564d8c875ee3",
+  "prev": "0d0fd38767b9817a1ac5518e746adac2fe24973838ac8e2678da43dccb80f4da",
+  "stocks": 14,
+  "signals": {
+    "A/D line tembus rata-rata 20": [
+      "INDF"
+    ],
+    "Bollinger mantul band bawah": [
+      "AADI"
+    ],
+    "CMF tembus 0": [
+      "MEDC"
+    ],
+    "Candle Bullish Engulfing": [
+      "INDF",
+      "UNTR"
+    ],
+    "Engine: sinyal BUY baru": [
+      "BBCA"
+    ],
+    "Force Index (13) tembus 0": [
+      "TLKM"
+    ],
+    "Kekuatan relatif vs IHSG high 60 hari": [
+      "ADRO"
+    ],
+    "Key Levels: tembus resistance R1": [
+      "INDF",
+      "UNTR"
+    ],
+    "OBV tembus rata-rata 20": [
+      "ASII",
+      "UNTR"
+    ],
+    "Pivot harian tembus naik": [
+      "ADRO",
+      "BBCA",
+      "INDF",
+      "TLKM",
+      "UNTR"
+    ],
+    "RSI tembus 50": [
+      "TLKM"
+    ],
+    "Struktur HH + HL baru": [
+      "ANTM"
+    ],
+    "VWAP 20 hari tembus naik": [
+      "TLKM"
+    ],
+    "Volume spike 2× + candle hijau": [
+      "ADRO"
+    ]
+  },
+  "high": {
+    "ADX (14)": [
+      "JPFA",
+      "BBCA"
+    ],
+    "ATR % (volatilitas harian)": [
+      "MEDC",
+      "AADI"
+    ],
+    "Akrual": [
+      "ANTM",
+      "BBRI"
+    ],
+    "Altman Z-score": [
+      "ANTM",
+      "JPFA"
+    ],
+    "Beta 60 hari vs IHSG": [
+      "TLKM",
+      "ANTM"
+    ],
+    "Bollinger %B": [
+      "INDF",
+      "UNTR"
+    ],
+    "CMF (20)": [
+      "BMRI",
+      "ADRO"
+    ],
+    "Current ratio": [
+      "ADRO",
+      "ANTM"
+    ],
+    "DER (utang ÷ ekuitas)": [
+      "MEDC",
+      "INDF"
+    ],
+    "Dividend yield 12 bulan": [
+      "JPFA",
+      "BMRI"
+    ],
+    "EBITDA ÷ EV (kebalikan EV/EBITDA)": [
+      "TLKM",
+      "AADI"
+    ],
+    "Earnings yield (kebalikan PER)": [
+      "JPFA",
+      "AADI"
+    ],
+    "Iliquiditas Amihud": [
+      "JPFA",
+      "MEDC"
+    ],
+    "Jarak ke EMA200": [
+      "PTBA",
+      "ASII"
+    ],
+    "Jarak ke high 52 minggu": [
+      "INDF",
+      "ADRO"
+    ],
+    "Kapitalisasi pasar (ukuran)": [
+      "BBCA",
+      "BBRI"
+    ],
+    "Kekuatan relatif 60 hari vs IHSG": [
+      "ASII",
+      "PTBA"
+    ],
+    "Komponen engine: Candlestick": [
+      "INDF",
+      "UNTR"
+    ],
+    "Komponen engine: FVG Confluence": [
+      "ASII",
+      "INDF"
+    ],
+    "Komponen engine: Market Structure": [
+      "ADRO",
+      "ANTM"
+    ],
+    "Komponen engine: Momentum": [
+      "INDF",
+      "ADRO"
+    ],
+    "Komponen engine: Money Flow": [
+      "ADRO",
+      "BMRI"
+    ],
+    "Komponen engine: Risk/Reward": [
+      "ADRO",
+      "ASII"
+    ],
+    "Komponen engine: Support/Resistance": [
+      "ANTM",
+      "JPFA"
+    ],
+    "Komponen engine: Trend EMA": [
+      "ADRO",
+      "INDF"
+    ],
+    "Komponen engine: Trend Strength": [
+      "BBCA",
+      "ASII"
+    ],
+    "Komponen engine: Volume": [
+      "BBNI",
+      "JPFA"
+    ],
+    "MAX 20 hari (efek lotre)": [
+      "ADRO",
+      "PTBA"
+    ],
+    "MFI (14)": [
+      "BBCA",
+      "ADRO"
+    ],
+    "Momentum 12−1 bulan": [
+      "AADI",
+      "PTBA"
+    ],
+    "Momentum 6−1 bulan": [
+      "AADI",
+      "ASII"
+    ],
+    "Net margin": [
+      "BBCA",
+      "BMRI"
+    ],
+    "PBV (harga ÷ nilai buku)": [
+      "BBCA",
+      "ANTM"
+    ],
+    "Pertumbuhan laba (YoY)": [
+      "ANTM",
+      "JPFA"
+    ],
+    "Pertumbuhan pendapatan (YoY)": [
+      "ANTM",
+      "JPFA"
+    ],
+    "Piotroski F-score": [
+      "ANTM",
+      "JPFA"
+    ],
+    "ROA": [
+      "ANTM",
+      "AADI"
+    ],
+    "ROE": [
+      "AADI",
+      "JPFA"
+    ],
+    "RSI (14)": [
+      "INDF",
+      "ADRO"
+    ],
+    "Rasio volume": [
+      "ADRO",
+      "AADI"
+    ],
+    "Return 1 bulan": [
+      "BBCA",
+      "ADRO"
+    ],
+    "Return 1 minggu": [
+      "INDF",
+      "UNTR"
+    ],
+    "Sales yield (kebalikan PSR)": [
+      "JPFA",
+      "INDF"
+    ],
+    "Skor decision engine": [
+      "ADRO",
+      "ASII"
+    ],
+    "Turnover 20 hari (ukuran)": [
+      "BBCA",
+      "BBRI"
+    ],
+    "Volatilitas 60 hari": [
+      "TLKM",
+      "MEDC"
+    ]
+  },
+  "low": {
+    "ADX (14)": [
+      "UNTR",
+      "TLKM"
+    ],
+    "ATR % (volatilitas harian)": [
+      "BMRI",
+      "BBNI"
+    ],
+    "Akrual": [
+      "TLKM",
+      "MEDC"
+    ],
+    "Altman Z-score": [
+      "MEDC",
+      "INDF"
+    ],
+    "Beta 60 hari vs IHSG": [
+      "INDF",
+      "UNTR"
+    ],
+    "Bollinger %B": [
+      "JPFA",
+      "AADI"
+    ],
+    "CMF (20)": [
+      "AADI",
+      "JPFA"
+    ],
+    "Current ratio": [
+      "TLKM",
+      "PTBA"
+    ],
+    "DER (utang ÷ ekuitas)": [
+      "BBCA",
+      "ANTM"
+    ],
+    "Dividend yield 12 bulan": [
+      "MEDC",
+      "PTBA"
+    ],
+    "EBITDA ÷ EV (kebalikan EV/EBITDA)": [
+      "PTBA",
+      "MEDC"
+    ],
+    "Earnings yield (kebalikan PER)": [
+      "MEDC",
+      "BBCA"
+    ],
+    "Iliquiditas Amihud": [
+      "BMRI",
+      "BBCA"
+    ],
+    "Jarak ke EMA200": [
+      "JPFA",
+      "TLKM"
+    ],
+    "Jarak ke high 52 minggu": [
+      "JPFA",
+      "TLKM"
+    ],
+    "Kapitalisasi pasar (ukuran)": [
+      "MEDC",
+      "AADI"
+    ],
+    "Kekuatan relatif 60 hari vs IHSG": [
+      "JPFA",
+      "AADI"
+    ],
+    "Komponen engine: Candlestick": [
+      "ANTM",
+      "BBNI"
+    ],
+    "Komponen engine: FVG Confluence": [
+      "MEDC",
+      "UNTR"
+    ],
+    "Komponen engine: Market Structure": [
+      "JPFA",
+      "PTBA"
+    ],
+    "Komponen engine: Momentum": [
+      "AADI",
+      "BBRI"
+    ],
+    "Komponen engine: Money Flow": [
+      "JPFA",
+      "AADI"
+    ],
+    "Komponen engine: Risk/Reward": [
+      "AADI",
+      "UNTR"
+    ],
+    "Komponen engine: Support/Resistance": [
+      "AADI",
+      "UNTR"
+    ],
+    "Komponen engine: Trend EMA": [
+      "JPFA",
+      "ANTM"
+    ],
+    "Komponen engine: Trend Strength": [
+      "JPFA",
+      "AADI"
+    ],
+    "Komponen engine: Volume": [
+      "AADI",
+      "ADRO"
+    ],
+    "MAX 20 hari (efek lotre)": [
+      "BBNI",
+      "ANTM"
+    ],
+    "MFI (14)": [
+      "UNTR",
+      "MEDC"
+    ],
+    "Momentum 12−1 bulan": [
+      "TLKM",
+      "JPFA"
+    ],
+    "Momentum 6−1 bulan": [
+      "TLKM",
+      "JPFA"
+    ],
+    "Net margin": [
+      "MEDC",
+      "JPFA"
+    ],
+    "PBV (harga ÷ nilai buku)": [
+      "BBNI",
+      "MEDC"
+    ],
+    "Pertumbuhan laba (YoY)": [
+      "MEDC",
+      "ADRO"
+    ],
+    "Pertumbuhan pendapatan (YoY)": [
+      "ADRO",
+      "AADI"
+    ],
+    "Piotroski F-score": [
+      "ADRO",
+      "ASII"
+    ],
+    "ROA": [
+      "MEDC",
+      "BBNI"
+    ],
+    "ROE": [
+      "MEDC",
+      "ADRO"
+    ],
+    "RSI (14)": [
+      "JPFA",
+      "AADI"
+    ],
+    "Rasio volume": [
+      "ASII",
+      "BBCA"
+    ],
+    "Return 1 bulan": [
+      "JPFA",
+      "AADI"
+    ],
+    "Return 1 minggu": [
+      "AADI",
+      "JPFA"
+    ],
+    "Sales yield (kebalikan PSR)": [
+      "BBCA",
+      "BMRI"
+    ],
+    "Skor decision engine": [
+      "JPFA",
+      "AADI"
+    ],
+    "Turnover 20 hari (ukuran)": [
+      "JPFA",
+      "INDF"
+    ],
+    "Volatilitas 60 hari": [
+      "INDF",
+      "BBNI"
+    ]
+  },
+  "timing": {
+    "2 minggu sebelum Lebaran": false,
+    "3 hari bursa terakhir tiap bulan": false,
+    "Breadth lebar (\u003e 70% saham di atas EMA50)": false,
+    "Breadth sempit (\u003c 30% saham di atas EMA50)": false,
+    "Bulan Desember (window dressing)": true,
+    "Bulan Januari": false,
+    "Emas naik \u003e 5% dalam 20 hari": false,
+    "IHSG di atas MA50 (gate lama)": false,
+    "IHSG turun \u003e 10% dari puncak 1 tahun": true,
+    "IHSG turun \u003e 20% dari puncak 1 tahun": true,
+    "Minyak naik \u003e 10% dalam 20 hari": false,
+    "Rupiah melemah \u003e 2% dalam 20 hari": false,
+    "Rupiah menguat \u003e 2% dalam 20 hari": false,
+    "S\u0026P 500 di atas MA50": false,
+    "S\u0026P 500 turun \u003e 2% semalam": false,
+    "S\u0026P 500 turun \u003e 5% dalam 20 hari": false,
+    "Sinyal Jumat (beli Senin)": false,
+    "Sinyal Kamis (beli Jumat)": false,
+    "Suasana pasar: euforia (RSI IHSG \u003e 70)": false,
+    "Suasana pasar: optimis (RSI IHSG 60–70)": false,
+    "Suasana pasar: panik (RSI IHSG \u003c 40)": false,
+    "Suasana pasar: takut (RSI IHSG 40–50)": false,
+    "Suasana pasar: tenang (RSI IHSG 50–60)": true,
+    "VIX \u003e 25 (pasar global takut)": false
+  }
+}

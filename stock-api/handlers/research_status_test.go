@@ -230,3 +230,42 @@ func TestBigmoveStopped(t *testing.T) {
 		t.Fatalf("status = %v, verdict %v", s["status"], s["verdict"])
 	}
 }
+
+func TestBlockBootstrapCI(t *testing.T) {
+	buy := [][]float64{{1, 2}, {3}, {5, 7}}
+	base := [][]float64{{0}, {1}, {2}}
+	a1, a2, d1, d2, ok := blockBootstrapCI(buy, base, 2000, 1)
+	b1, b2, e1, e2, _ := blockBootstrapCI(buy, base, 2000, 1)
+	if !ok || a1 != b1 || a2 != b2 || d1 != e1 || d2 != e2 {
+		t.Fatal("not deterministic")
+	}
+	if m := avg([]float64{1, 2, 3, 5, 7}); a1 > m || a2 < m || a1 >= a2 {
+		t.Errorf("CI [%v,%v] should contain pooled mean %v", a1, a2, m)
+	}
+	lo, hi, _, _, ok := blockBootstrapCI([][]float64{{2, 4}}, [][]float64{{1}}, 100, 1)
+	if !ok || lo != 3 || hi != 3 {
+		t.Errorf("single cohort: got %v..%v want 3", lo, hi)
+	}
+	if _, _, _, _, ok := blockBootstrapCI([][]float64{{}}, [][]float64{{}}, 100, 1); ok {
+		t.Error("no buy trades should give ok=false")
+	}
+}
+
+// One cohort has no spread to resample: no ci90, only the note. Two cohorts
+// do get a range. Pooled per-regime numbers are always present.
+func TestSaranDescriptiveCohorts(t *testing.T) {
+	one := saranDescriptive([]string{"down"}, [][]float64{{-6, -7}}, [][]float64{{-5}})
+	if _, has := one["ci90"]; has {
+		t.Error("1 cohort must not report ci90")
+	}
+	if one["note"] != "rentang 90% muncul mulai 2 kohort" {
+		t.Errorf("note = %v", one["note"])
+	}
+	if _, has := one["by_regime"].(rStatus)["down"]; !has {
+		t.Error("by_regime.down missing")
+	}
+	two := saranDescriptive([]string{"down", "up"}, [][]float64{{-6}, {2}}, [][]float64{{-5}, {1}})
+	if _, has := two["ci90"]; !has {
+		t.Error("2 cohorts should report ci90")
+	}
+}

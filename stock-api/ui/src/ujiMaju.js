@@ -44,6 +44,24 @@ export function progressOf(t) {
   return out
 }
 
+// Blok deskriptif Saran (tidak mengubah vonis): per rezim IHSG + rentang 90%.
+function descriptiveRows(d) {
+  if (!d) return []
+  const out = []
+  for (const [k, name] of [['up', 'IHSG ≥ MA50'], ['down', 'IHSG < MA50']]) {
+    const r = d.by_regime?.[k]
+    if (r) out.push([name, `Tren naik ${dash(r.n_buy, r.avg_pnl_pct, 2, '%')} (n = ${r.n_buy}) vs acak ${dash(r.n_base, r.base_avg_pnl_pct, 2, '%')} (n = ${r.n_base})`])
+  }
+  const c = d.ci90
+  if (c) {
+    const rg = ([a, b]) => `${a.toFixed(2).replace('.', ',')} … ${b.toFixed(2).replace('.', ',')}%`
+    out.push(['Rentang 90% (deskriptif)', `${rg(c.avg_pnl_pct)}; selisih vs acak ${rg(c.diff_vs_base_pct)}`])
+  }
+  if (d.note) out.push(['Catatan', d.note])
+  if (d.label) out.push(['', d.label])
+  return out
+}
+
 // Baris interim: selalu menyertakan n.
 export function interimRows(t) {
   const i = t.interim
@@ -53,6 +71,7 @@ export function interimRows(t) {
     ['Sudah dinilai', `n = ${i.n_buy_scored}${i.n_buy_open ? `, ${i.n_buy_open} masih berjalan` : ''}`],
     ['Rata-rata hasil/trade', i.n_buy_scored ? `${dash(i.n_buy_scored, i.avg_pnl_pct, 2, '%')} (n = ${i.n_buy_scored})` : '–'],
     ['Pembanding (entry acak)', i.n_base ? `${dash(i.n_base, i.base_avg_pnl_pct, 2, '%')} (n = ${i.n_base})` : '–'],
+    ...descriptiveRows(t.descriptive),
   ]
   if (t.id === 'bigmove') return [
     ['Freeze selesai', `${i.freezes_done}`],

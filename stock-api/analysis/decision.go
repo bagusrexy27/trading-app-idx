@@ -122,6 +122,9 @@ func roundTick(p float64) float64 {
 	return math.Round(p/t) * t
 }
 
+// RoundTick snaps a price to the IDX tick (research callers, e.g. saransens).
+func RoundTick(p float64) float64 { return roundTick(p) }
+
 // ── swing detection (2-left 2-right fractal) ─────────────────────────────────
 
 type swingPt struct {

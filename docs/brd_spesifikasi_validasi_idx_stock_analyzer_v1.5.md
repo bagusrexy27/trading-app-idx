@@ -1,12 +1,12 @@
 # Business Requirements Document (BRD) & Spesifikasi Teknis Validasi
 
-## IDX Stock Analyzer (v1.5 — Riset Berbasis Bukti, Integritas Data & Transparansi Eksekusi)
+## IDX Stock Analyzer (v1.6 — Riset Berbasis Bukti, Integritas Data & Transparansi Eksekusi)
 
-**Status:** Acuan Pengembangan Pribadi — keputusan Fase 0 sudah diambil (2 Des 2026). Ambang Uji B wajib dicatat di `DECISIONS` dan dikunci **sebelum freeze 31 Des 2026**.
+**Status:** Acuan Pengembangan Pribadi — Fase 0 selesai (2 Des 2026); ambang Uji B (2 Des) dan Uji B′ (9 Des) dikunci di `DECISIONS` **sebelum freeze 31 Des 2026**. Nama file tetap `…v1.5.md` agar rujukan lama tidak putus.
 
 **Pemilik Produk & Pengguna Tunggal:** Bagus Rexy Wibowo
 
-**Tanggal revisi:** 2 Desember 2026
+**Tanggal revisi:** 9 Desember 2026
 
 **Cakupan:** *Engine* riset, integritas data (aksi korporasi, *sanity check*, dividen), *guardrail* eksekusi harian, metodologi validasi, gerbang kelulusan uji maju, *state* eksperimen, serta UX/UI (*Status Uji Maju* & *Harga Disesuaikan*).
 
@@ -20,6 +20,7 @@
 | v1.4 | Hasil audit: glosarium, pra-registrasi, gerbang berbasis CI, arsitektur data *raw immutable*, *sanity check* per tier ARA/ARB, *state machine*, NFR terukur, KPI, MoSCoW. |
 | v1.5 | Disesuaikan dengan kode & keputusan pemilik: (1) "freeze" = **kohort bulanan**; (2) dipisah menjadi **Uji A** (exit ATR, kriteria S1–S3 tetap) dan **Uji B** (exit +10%/−5%, kohort mulai 31 Des, dinilai berpasangan dengan A); (3) rubrik bertingkat dihapus → **status gerbang saja** dengan label app (*lulus / diperpanjang / gagal*); (4) *regime* = **peringatan (soft gate)**, tanpa histeresis; (5) Saran hanya dari close terakhir yang final; (6) jarak entri berbasis **EMA20 & ATR14 (k = 1,5)**; (7) penanda "rawan gerak besar" **dihentikan sebelum vonis**; (8) biaya uji 0,4% flat; (9) dividen neto 90%; (10) risiko per trade 0,5%, likuiditas ADTV20 ≥ Rp2 miliar; (11) notifikasi = banner app + popup Windows; (12) pra-registrasi memakai mekanisme yang sudah ada (`DECISIONS`, `research/frozen/*.json`, hash). |
 | v1.5.1 | Verifikasi ke kode (2 Des 2026): portofolio N = 5 (bukan 10); notifikasi/data basi/job gagal = keputusan, belum dibangun; grade Rapor sudah ada dari backtest; Rapor sudah memakai BH q = 5% (K-18 ditutup); big-move "dihentikan sebelum vonis" (bukan `gagal`); Saran pindah ke close hari ini saat candle final, tidak menunggu *job* 17:00. Rincian di **Lampiran B**. |
+| v1.6 | Review metodologi dengan skill `backtest-expert` (9 Des 2026): (1) **Uji B′** ditambahkan (§6.4b) — gerbang CI dihitung dari selisih terhadap semua saham likuid di tanggal yang sama, karena G2 Uji B (hasil mentah per kohort) praktis tidak bisa lulus (§4.3); (2) hasil **riset ketahanan Saran** dicatat di §1.3 (−0,52%/trade satu posisi per saham; backtest = ABANDON menurut kriteria skill); (3) §7.1: OOS Saran dinyatakan terkontaminasi; (4) status diperbarui: K-11 (§9.1), K-13 (§9.3), popup R6 (§8.3), arsip big-move (§6.6) sudah dibangun 4 Des; CI 90% Uji A tampil deskriptif di panel. |
 
 ---
 
@@ -58,12 +59,14 @@
 ### 1.3 Temuan & Batasan Saat Ini
 
 * **Arah harga jangka pendek sulit ditebak.** Mayoritas indikator teknikal kalah setelah biaya; pendekatan valuasi lebih menjanjikan; kekuatan utama sistem adalah deteksi *regime* dan pengelolaan risiko.
-* **Status uji maju (per 2 Des 2026):**
+* **Riset ketahanan Saran (9 Des 2026, `research/saransens`, deskriptif):** dengan satu posisi per saham (cara trader sungguhan), sinyal "Tren naik" + exit ATR menghasilkan **−0,52%/trade** setelah biaya (CI 90% −1,08 … +0,05; n 3.440, 2020–Des 2026, ADTV20 ≥ Rp2 M); IHSG ≥ MA50 ≈ 0 (−0,04%), < MA50 −1,65%; hanya 2 dari 7 tahun positif; semua varian parameter ±30% dan biaya 0,6–0,8% tetap negatif. Angka kalibrasi app lebih tinggi (+0,33% saat ≥ MA50) karena menghitung trade yang tumpang tindih. Menurut kriteria `backtest-expert` bukti backtest = **ABANDON**; ekspektasi realistis untuk Uji A/B/B′ adalah `gagal`. Vonis resmi tetap dari uji maju — aturan tidak diubah.
+* **Status uji maju (per 9 Des 2026):**
 
 | Uji | Isi | Status | Target vonis |
 | :--- | :--- | :--- | :--- |
 | **Uji A — Saran "Tren naik" (exit ATR)** | Entri §6.2, exit rencana ATR (`planOutcome`), kriteria S1–S3 di `research/frozen/2026-11-30.json` | `berjalan` — freeze 30 Nov sudah dibekukan | ±akhir Feb 2027 (freeze 30 Jan + 20 bar); `diperpanjang` per bulan bila S1 belum terpenuhi |
 | **Uji B — Saran "Tren naik" (exit %)** | Sinyal identik dengan Uji A, exit +10% / −5% / 20 bar, dinilai berpasangan per sinyal | `belum mulai` — kohort pertama 31 Des 2026 | ±akhir Mei 2027 bila ±7 trade/kohort (5 kohort Des–Apr + 20 bar) |
+| **Uji B′ — Saran "Tren naik" (exit %, vs pasar)** | Sinyal & exit = Uji B; gerbang CI dari selisih terhadap semua saham likuid di tanggal yang sama (§6.4b) | `belum mulai` — kohort pertama 31 Des 2026 | Sama dengan Uji B (G1′ N ≥ 30); maks 12 kohort |
 | **Penanda "rawan gerak besar"** | Label "bergerak besar atau tidak" setelah 20 bar | **`dihentikan` sebelum vonis (2 Des 2026)** — baru 1 dari 3 freeze dinilai (0/8 pada freeze 2 Nov). Aturan terkunci memvonis dari gabungan 3 freeze, jadi ini **bukan** `gagal`; pemilik memutuskan berhenti. Freeze Des/Jan tidak dibuat | — |
 | **Portofolio "murah + sehat"** | **5 posisi** (N = 5, bobot sama, buffer 10; user melihat daftar rekomendasi 10 besar), rebalance kuartalan, stop-loss 12,5%, dividen neto 90% `[KODE]`, aturan inti dikunci `APPROVED_CORE_SHA256` (`DECISIONS` 2026-11-30) | `belum mulai` — mulai Januari 2027 | Setelah 4 kuartal (±Jan 2028), atau `diperpanjang` hingga 8 kuartal |
 | **Indikator Rapor** | Grade A–F sudah ada dari backtest 2020–2026; sinyal juga dicatat setiap hari bursa pukul 17:00 (log uji maju, tanpa freeze) | `berjalan` (mengumpulkan log) | Konfirmasi uji maju per indikator: ≥ 3 bulan **dan** ≥ 30 sinyal, arah sama dengan backtest (`DECISIONS` 2026-11-23) |
@@ -256,6 +259,7 @@ $$\text{Expectancy} = \frac{1}{N}\sum_{i=1}^{N} r_i = (W \times \bar{r}_{\text{w
 * **Expectancy per hari pegang:** $\sum r_i / \sum h_i$ ($h_i$ = jumlah bar trade ke-$i$), ditampilkan berdampingan agar horizon berbeda dapat dibandingkan.
 * **Profit Factor bersih:** $\sum_{r_i>0} r_i \,/\, \sum_{r_i<0} |r_i|$.
 * **CI 90%:** *block bootstrap* dengan **blok = kohort freeze** (trade dalam satu kohort masuk di tanggal yang sama sehingga hasilnya berkorelasi). Konsekuensi yang harus dipahami: dengan 3–5 kohort, CI akan sangat lebar; jumlah sampel independen ≈ jumlah kohort, bukan jumlah trade.
+* **Kekuatan uji (v1.6):** hasil mentah satu kohort didominasi gerak pasar bulan itu (kohort 30 Nov: Tren naik −6,49% vs acak −6,52%). Sebaran rata-rata per bulan ±3% (riset `saransens`), sehingga dengan 12 kohort batas bawah CI 90% hasil mentah baru > 0 bila rata-rata ≥ ±+1,4%/trade — jauh di atas backtest terbaik (≈ 0). Karena itu G2 Uji B hampir pasti berakhir "tidak terbukti" apa pun mutu sinyalnya. Uji B′ (§6.4b) memakai selisih terhadap semua saham likuid di tanggal yang sama, yang menghapus gerak pasar.
 * **Perbandingan berpasangan Uji B vs Uji A:** untuk tiap sinyal $j$, $d_j = r_j^{B} - r_j^{A}$; laporkan rata-rata $\bar{d}$ dan CI 90% (*block bootstrap* per kohort).
 * **Streak rugi:** ditampilkan, **bukan gerbang**.
 
@@ -336,6 +340,23 @@ Dengan 120+ indikator, sekitar 5% akan tampak bagus murni karena kebetulan. Suda
 * **Batas perpanjangan:** maksimal **12 kohort** total (K-19, dikunci); bila setelah itu G2 belum memenuhi → `gagal` dengan alasan "tidak terbukti".
 * **Keputusan memakai exit B di aplikasi** (menggantikan exit A) hanya bila Uji B `lulus` **dan** rata-rata selisih berpasangan $\bar{d} > 0$ (K-20, dikunci).
 * Semua ambang di atas **sudah dikunci di `DECISIONS` 2026-12-02**, sebelum freeze 31 Des 2026. Mengubahnya = uji baru.
+* **Catatan v1.6:** G2 hampir tidak bisa dicapai dengan 12 kohort (§4.3). Uji B tetap berjalan dan dilaporkan apa adanya; Uji B′ ditambahkan sebagai uji terpisah.
+
+### 6.4b Uji B′ — Saran "Tren naik" dengan Exit Persentase, Dinilai terhadap Pasar
+
+Dikunci di `DECISIONS` 2026-12-09, sebelum kohort Uji B pertama terlihat.
+
+* **Sinyal & exit:** identik dengan Uji B (freeze yang sama, kohort mulai 31 Des 2026; stop close × 0,95, target close × 1,10, timeout 20 bar, biaya 0,4%, `analysis.PlanOutcome`).
+* **Ukuran utama:** per sinyal $e_j = r_j - \bar{r}^{\text{pasar}}_{k}$, dengan $\bar{r}^{\text{pasar}}_{k}$ = rata-rata hasil exit yang sama pada semua saham ADTV20 ≥ Rp2 miliar di tanggal freeze kohort $k$.
+
+| # | Syarat | Ambang |
+| :--- | :--- | :--- |
+| G1′ | Sampel | N trade selesai ≥ 30; kurang → `diperpanjang`. |
+| G2′ | Keunggulan vs pasar | Batas bawah CI 90% rata-rata $e$ (*block bootstrap*, blok = kohort, seed tetap) > 0 → memenuhi; rata-rata $e$ > 0 tetapi batas bawah ≤ 0 → `diperpanjang`; rata-rata $e$ ≤ 0 setelah N ≥ 30 → `gagal`. |
+| G3′ | Untung absolut | Rata-rata hasil mentah setelah biaya > 0 (*point estimate*). |
+
+* **LULUS** = G1′ + G2′ + G3′. Maksimal **12 kohort**; bila G2′ belum memenuhi → `gagal` ("tidak terbukti"). Hasil per *regime* dilaporkan terpisah (deskriptif). Trade yang belum selesai pada tanggal vonis tidak dihitung.
+* Satu exit saja (tanpa varian ATR "A′") untuk membatasi jumlah uji. Mengubah ambang = uji baru.
 
 ### 6.5 Portofolio "murah + sehat"
 
@@ -346,7 +367,7 @@ Dengan 120+ indikator, sekitar 5% akan tampak bagus murni karena kebetulan. Suda
 
 * **Status: `dihentikan` sebelum vonis (2 Des 2026).** Aturan yang dikunci (`DECISIONS` 2026-11-03) memvonis dari gabungan 3 freeze (Nov, Des, Jan) dan menyatakan satu freeze terlalu kecil untuk diputuskan. Baru freeze 2 Nov yang dinilai (0/8 vs 1,2% semua saham). Karena itu status yang jujur adalah **dihentikan oleh pemilik**, bukan `gagal`. Alasan berhenti: replay historis label vol250 lulus 23% vs daftar acak 25%, dan metrik lamanya tidak cocok untuk penanda volatilitas.
 * Tidak pernah tampil di Saran/Screener. Freeze 2 Nov dan 30 Nov tetap disimpan sebagai arsip; freeze Des/Jan tidak dibuat.
-* **Perlu dicatat di `DECISIONS`** (belum) dan kartunya dipindah ke Arsip di tab Status uji maju (belum).
+* Sudah dicatat di `DECISIONS` 2026-12-02 dan kartunya ada di bagian "Arsip Uji" tab Status uji maju (4 Des).
 * Desain ulang hanya sebagai uji baru dengan metrik *precision*, *recall*, dan *lift* terhadap *base rate*.
 
 ### 6.7 Tindakan setelah `gagal`
@@ -364,6 +385,8 @@ Status `gagal`, sinyal disembunyikan dari Saran & Screener, tetap tersimpan di A
 | *In-sample* 2020–2023 | Perumusan aturan & ambang. | Bebas *tuning*. |
 | *Out-of-sample* 2024 – tanggal lock | Uji buta dengan parameter terkunci. | Dilarang *tuning*; bila diubah, OOS dinyatakan terkontaminasi. |
 | *Forward test* setelah lock | Uji maju berbasis freeze. | Gerbang §6. |
+
+> **Catatan v1.6 — OOS Saran terkontaminasi:** pola "Tren naik" (§6.2) disusun 20 Nov 2026 setelah seluruh periode, termasuk TEST Des 2025+, sudah dilihat berkali-kali. Angka OOS/TEST di riset 20 Nov karena itu bukan bukti di luar sampel; satu-satunya bukti bersih untuk Saran adalah uji maju (Uji A, B, B′).
 
 ### 7.2 Fundamental & Valuasi (sejak 2022)
 
@@ -417,7 +440,7 @@ Tabel hari bursa (termasuk libur nasional & cuti bersama) dipakai untuk "hari bu
 | **R3 — Fraksi harga** | Harga terbaru bukan kelipatan fraksi tier. | Catat anomali (untuk data historis yang disesuaikan split, beri toleransi). |
 | **R4 — OHLC** | $L_t \le \min(O_t,C_t)$, $H_t \ge \max(O_t,C_t)$, harga > 0, volume ≥ 0. | Tolak bar. |
 | **R5 — Missing / volume nol** | Hari bursa tanpa bar atau volume = 0. | Bedakan suspensi resmi vs glitch; tidak boleh *forward-fill* untuk sinyal. |
-| **R6 — Data basi** | Setelah 16:15 WIB, bar terbaru < sesi ^JKSE terakhir (logika finalitas `[KODE]` di `handlers/autoupdate.go`). | Banner "Data tertunda"; popup Windows dari *job* harian (belum dibangun). |
+| **R6 — Data basi** | Setelah 16:15 WIB, bar terbaru < sesi ^JKSE terakhir (logika finalitas `[KODE]` di `handlers/autoupdate.go`). | Banner "Data tertunda" (`SystemBanner`, `/api/system-status`) + popup Windows `msg *` dari *job* harian — sudah dibangun 4 Des. |
 | **R7 — Verifikasi ulang** | Bar harian T diambil ulang pada T+1 pagi `[ASUMSI]`; bila close beda > 0,5% atau volume beda > 5%. | Catat revisi; hitung ulang sinyal/log T yang terdampak. |
 
 `[ASUMSI]` Batas ARA/ARB dan fraksi harga wajib diverifikasi ke aturan BEI terbaru dan disimpan sebagai konfigurasi berlaku-sejak (§13 K-15).
@@ -468,7 +491,7 @@ Karena `close` Yahoo umumnya sudah disesuaikan split, faktor aplikasi hanya dite
 * **Candle final** = tanggalnya sesi ^JKSE terakhir **dan** file saham ditulis setelah 16:15 WIB (aturan yang sama dengan auto-update, `handlers/autoupdate.go`). Pergantian Saran **tidak menunggu *job* harian 17:00**, karena *job* itu terbukti bisa tidak jalan atau macet (30 Nov, 1 Des); kalau terikat ke *job*, Saran akan tertahan di close kemarin.
 * Label Saran menyebut tanggal close-nya (mis. "Saran dari close Selasa 1 Des").
 * Grafik tetap diperbarui tiap 15 menit; label Saran tidak berubah sepanjang sesi.
-* Status: **belum dibangun** (`decide()` sekarang memakai bar terakhir, termasuk candle intraday). Perubahan cukup di `decide()` (`handlers/valuation.go`), dipakai `/decision`, screener, `/ai`, overview, dan session.
+* Status: **sudah dibangun 4 Des** — `finalPrices` di `decide()` (`handlers/valuation.go`), `Decision.AsOf` → label "Saran per close …" di tab Saran, papan Today, dan Screener.
 
 ### 9.2 *Regime* IHSG (Peringatan, *Soft Gate*) `[KODE]`
 
@@ -488,7 +511,7 @@ $$\text{Risiko per lembar} = (P_{\text{entry}} - P_{\text{stop}}) + \text{biaya 
 $$\text{Lot} = \left\lfloor \frac{E \times \rho}{\text{Risiko per lembar} \times 100} \right\rfloor$$
 
 * $\rho$ = **0,5%** dari ekuitas per trade (default). Dengan stop −5% (Uji B), nilai posisi ±9–10% ekuitas. Untuk Uji A, stop = 1,5 × ATR14, jadi jarak stop dan ukuran posisi berbeda per saham.
-* Status: default kalkulator risiko di kode masih **2%** (`ui/src/components/RiskCalc.jsx:12`) → diubah ke 0,5% (belum).
+* Status: **sudah 0,5%** sejak 4 Des; risiko = jarak stop + biaya beli 0,15% + jual 0,25% (`ui/src/money.js`).
 * **Risiko stres:** kerugian bila keluar setelah 2 hari ARB beruntun; lot diturunkan bila risiko stres > $2 \times E \times \rho$ `[ASUMSI]`.
 * Nilai posisi ≤ 1% ADTV20 `[ASUMSI]`. Contoh: modal Rp100 juta → posisi ±Rp9 juta ≈ 0,5% transaksi harian saham Rp2 miliar.
 
@@ -564,7 +587,7 @@ gagal ──▶ (hanya melalui uji baru dengan entri DECISIONS baru)
 
 **Jadwal evaluasi:**
 
-* **31 Des 2026:** freeze kedua Uji A sekaligus kohort pertama Uji B.
+* **31 Des 2026:** freeze kedua Uji A sekaligus kohort pertama Uji B dan Uji B′. Penilaian Uji B/B′ (exit %, selisih vs pasar, *block bootstrap* per kohort, Baseline A/B) harus sudah dibangun sebelum kohort itu dinilai (±akhir Jan 2027).
 * **Januari 2027:** mulai uji maju Portofolio "murah + sehat".
 * **±Akhir Februari 2027:** vonis Uji A bila S1 terpenuhi (freeze 30 Jan + 20 bar); bila ±7 trade/freeze → total ±21 → `diperpanjang` per bulan.
 * **±Akhir Mei 2027:** perkiraan Uji B mencapai N ≥ 30 (5 kohort). Karena CI dihitung per kohort, hasil paling mungkin adalah `diperpanjang` sampai kohort cukup banyak.
@@ -600,6 +623,7 @@ gagal ──▶ (hanya melalui uji baru dengan entri DECISIONS baru)
 | K-16 | *Yield* dividen untuk IHSG *total return* (Baseline A) | 2,5% per tahun |
 | K-19 | Batas perpanjangan Uji B | Maksimal 12 kohort, lalu `gagal` ("tidak terbukti") bila G2 belum memenuhi |
 | K-20 | Syarat mengganti exit A dengan exit B | Uji B `lulus` dan $\bar{d} > 0$ |
+| K-23 | Uji B′ (9 Des 2026) | Exit Uji B; LULUS = N ≥ 30 + batas bawah CI 90% selisih vs pasar tanggal sama > 0 + rata-rata mentah > 0; maks 12 kohort |
 | K-21 | G5 stabilitas Uji B | Maksimal 1 kohort dengan expectancy < −1% |
 
 K-16, K-19, K-20, K-21 dikunci di `DECISIONS` 2026-12-02 (entri Uji B), sebelum kohort pertama.

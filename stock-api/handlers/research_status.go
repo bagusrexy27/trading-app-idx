@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -106,8 +107,77 @@ type frozenRow struct {
 
 type saranFrozen struct {
 	Cutoff   string      `json:"cutoff"`
+	Regime   string      `json:"regime"` // "up" | "down" (IHSG vs MA50 at freeze)
 	Rows     []frozenRow `json:"rows"`
 	Criteria []string    `json:"criteria"`
+}
+
+// blockBootstrapCI resamples whole cohorts (blocks) with replacement, pools the
+// chosen cohorts' trades and returns the 5th/95th percentile of mean(buy) and
+// mean(buy)-mean(base). Resamples without any buy trade are skipped; ok=false
+// when none remain. Deterministic for a given seed. buy[i] and base[i] belong
+// to cohort i (equal length).
+func blockBootstrapCI(buy, base [][]float64, resamples int, seed uint64) (avgLo, avgHi, diffLo, diffHi float64, ok bool) {
+	k := len(buy)
+	if k == 0 || len(base) != k {
+		return
+	}
+	rng := rand.New(rand.NewPCG(seed, 0))
+	var avgs, diffs []float64
+	for n := 0; n < resamples; n++ {
+		var b, c []float64
+		for j := 0; j < k; j++ {
+			i := rng.IntN(k)
+			b = append(b, buy[i]...)
+			c = append(c, base[i]...)
+		}
+		if len(b) == 0 {
+			continue
+		}
+		avgs = append(avgs, avg(b))
+		diffs = append(diffs, avg(b)-avg(c))
+	}
+	if len(avgs) == 0 {
+		return
+	}
+	sort.Float64s(avgs)
+	sort.Float64s(diffs)
+	q := func(s []float64, p float64) float64 { return s[int(p*float64(len(s)-1)+0.5)] }
+	return q(avgs, 0.05), q(avgs, 0.95), q(diffs, 0.05), q(diffs, 0.95), true
+}
+
+// saranDescriptive is the pre-registered descriptive block (DECISIONS 2026-12-09):
+// never feeds status/verdict.
+func saranDescriptive(regimes []string, cohortBuy, cohortBase [][]float64) rStatus {
+	d := rStatus{"label": "deskriptif — tidak mengubah vonis S1–S3"}
+	byRegime := rStatus{}
+	for _, reg := range []string{"up", "down"} {
+		var b, c []float64
+		seen := false
+		for i, r := range regimes {
+			if r == reg {
+				seen = true
+				b = append(b, cohortBuy[i]...)
+				c = append(c, cohortBase[i]...)
+			}
+		}
+		if seen {
+			byRegime[reg] = rStatus{"n_buy": len(b), "avg_pnl_pct": r2(avg(b)), "n_base": len(c), "base_avg_pnl_pct": r2(avg(c))}
+		}
+	}
+	d["by_regime"] = byRegime
+	// One cohort = one block: no spread to resample, the "range" would collapse
+	// to a point and read as certainty.
+	if len(cohortBuy) < 2 {
+		d["note"] = "rentang 90% muncul mulai 2 kohort"
+	} else if aLo, aHi, dLo, dHi, ok := blockBootstrapCI(cohortBuy, cohortBase, 5000, 20261209); ok {
+		d["ci90"] = rStatus{"avg_pnl_pct": []float64{r2(aLo), r2(aHi)}, "diff_vs_base_pct": []float64{r2(dLo), r2(dHi)},
+			"cohorts": len(cohortBuy), "resamples": 5000, "method": "block bootstrap, blok = kohort freeze"}
+		if len(cohortBuy) < 5 {
+			d["note"] = "CI dari " + strconv.Itoa(len(cohortBuy)) + " kohort — sangat kasar"
+		}
+	}
+	return d
 }
 
 func saranStatus(jk []models.StockPrice) rStatus {
@@ -127,10 +197,13 @@ func saranStatus(jk []models.StockPrice) rStatus {
 	t["planned"] = planned
 	freezes := []rStatus{}
 	var pnl, base []float64
+	var regimes []string
+	var cohortBuy, cohortBase [][]float64
 	buysTotal, open, allDone := 0, 0, len(dates) > 0
 	for _, d := range dates {
 		var fz saranFrozen
 		readJSON(filepath.Join(frozenDir, d+".json"), &fz)
+		var cBuy, cBase []float64
 		buys, fOpen := 0, 0
 		for _, r := range fz.Rows {
 			p := loadPx(r.Symbol)
@@ -142,6 +215,7 @@ func saranStatus(jk []models.StockPrice) rStatus {
 			if r.BaseStop > 0 {
 				if res, v, ok := analysis.PlanOutcome(p, i, r.BaseStop, r.BaseTarget); ok && res != "" {
 					base = append(base, v)
+					cBase = append(cBase, v)
 				}
 			}
 			if r.Signal != "BUY" {
@@ -151,10 +225,14 @@ func saranStatus(jk []models.StockPrice) rStatus {
 			res, v, ok := analysis.PlanOutcome(p, i, r.Stop, r.Target)
 			if ok && res != "" {
 				pnl = append(pnl, v)
+				cBuy = append(cBuy, v)
 			} else if res == "OPEN" {
 				fOpen++
 			}
 		}
+		regimes = append(regimes, fz.Regime)
+		cohortBuy = append(cohortBuy, cBuy)
+		cohortBase = append(cohortBase, cBase)
 		open += fOpen
 		buysTotal += buys
 		allDone = allDone && fOpen == 0
@@ -175,6 +253,7 @@ func saranStatus(jk []models.StockPrice) rStatus {
 	t["interim"] = rStatus{"label": interimLabel, "n_buy_scored": len(pnl), "n_buy_open": open,
 		"avg_pnl_pct": r2(avg(pnl)), "base_avg_pnl_pct": r2(avg(base)), "n_base": len(base),
 		"s1_buys_total": buysTotal, "s1_min": 30}
+	t["descriptive"] = saranDescriptive(regimes, cohortBuy, cohortBase)
 	switch {
 	case len(planned) > 0:
 		t["status"] = "berjalan"
