@@ -57,6 +57,10 @@ export const api = {
     if (opts.syariah) p.set('syariah', 'true')
     if (opts.index) p.set('index', opts.index)
     if (opts.undervalue) p.set('undervalue', 'true')
+    // server-side filter/sort/paging (Hari ini infinite scroll); no limit = every row
+    for (const [k, v] of [['q', opts.q], ['max_price', opts.maxPrice], ['trend', opts.trend], ['sort', opts.sort], ['h', opts.h], ['offset', opts.offset], ['limit', opts.limit]]) {
+      if (v) p.set(k, String(v))
+    }
     return req(`/advisor/screen?${p}`)
   },
   session:  () => req('/session'),

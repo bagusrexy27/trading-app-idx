@@ -29,7 +29,7 @@ function Pill({ label, value, tone = 'text-tv-text' }) {
 function CalibCard({ c }) {
   const good = c.avg_pnl_pct > 0
   return (
-    <div className={`bg-tv-card border rounded-xl p-4 ${good ? 'border-tv-border' : 'border-tv-red/40'}`}>
+    <div className={`bg-tv-card border rounded-2xl p-4 ${good ? 'border-tv-border' : 'border-tv-red/40'}`}>
       <div className="text-xs font-medium text-tv-muted mb-2">Rekam jejak historis</div>
       <p className="text-sm leading-relaxed">
         Saran "{signalLabel(c.signal)}" saat {REGIME_LABEL[c.regime]}: kalau masuk rata-rata hasilnya <b className={good ? 'text-tv-green' : 'text-tv-red'}>{fmt.pct(c.avg_pnl_pct)}</b> per trade{' '}
@@ -108,7 +108,7 @@ export default function Advisor({ symbol, decisionData }) {
         </div>
       </div>
 
-      <div className="bg-tv-card border border-tv-border rounded-xl p-4">
+      <div className="bg-tv-card border border-tv-border rounded-2xl p-4">
         <div className="text-xs font-medium text-tv-muted mb-3">Syarat tren naik</div>
         <div className="space-y-1.5">
           {dec.components?.map((c, i) => (
@@ -126,7 +126,7 @@ export default function Advisor({ symbol, decisionData }) {
 
       {dec.calibration?.samples > 0 && <CalibCard c={dec.calibration} />}
 
-      <div className="bg-tv-card border border-tv-border rounded-xl p-4">
+      <div className="bg-tv-card border border-tv-border rounded-2xl p-4">
         <div className="text-xs font-medium text-tv-muted mb-3">Kalau masuk (rencana ATR)</div>
         {hasPlan ? (
           <div className="text-[12px] text-tv-muted">Acuan, stop, target, dan R:R ada di baris atas halaman.</div>
@@ -147,7 +147,7 @@ export default function Advisor({ symbol, decisionData }) {
         <p className="text-[10px] text-tv-muted mt-2">Hitung jumlah lot dari modal & batas rugi di tab Risk.</p>
       </div>
 
-      <div className="bg-tv-card border border-tv-border rounded-xl p-4">
+      <div className="bg-tv-card border border-tv-border rounded-2xl p-4">
         <div className="text-xs font-medium text-tv-muted mb-3">Backtest saran di saham ini</div>
         {btLoading ? (
           <div className="text-sm text-tv-muted">Menghitung kinerja historis…</div>

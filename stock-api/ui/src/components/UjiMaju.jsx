@@ -8,7 +8,7 @@ function Card({ t }) {
   const rows = interimRows(t)
   const note = usageNote(t.status)
   return (
-    <div className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-3 text-xs">
+    <div className="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-3 text-xs">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-sm font-medium">{t.name}</h2>
         <span title={st.hint} className={`px-2 py-0.5 rounded-md border font-semibold whitespace-nowrap ${st.cls}`}>{t.status}</span>

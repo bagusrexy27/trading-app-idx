@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { fmt } from '../utils'
+import { fmt, colorOf } from '../utils'
 import {
   IconToday, IconMarket, IconPortfolio, IconPractice, IconBook, IconCoin, IconRapor,
-  IconAlerts, IconPlus, IconChevronLeft, IconChevronRight, IconWatchlist,
+  IconAlerts, IconPlus, IconChevronLeft, IconChevronRight, IconWatchlist, IconSearch,
 } from './icons'
 
 const PANEL_KEY = 'idx-panel-open'
@@ -44,7 +44,7 @@ export default function Sidebar({
         {/* ── Icon rail (selalu 60px) ─────────────────────────────── */}
         <div className="w-[60px] flex-shrink-0 flex flex-col border-r border-tv-border">
           <div className="h-12 flex items-center justify-center border-b border-tv-border">
-            <span className="text-[10px] font-medium text-tv-blue">IDX</span>
+            <span className="text-[10px] font-medium text-fin-accent">IDX</span>
           </div>
 
           <nav className="flex-1 py-2 flex flex-col gap-0.5">
@@ -66,7 +66,7 @@ export default function Sidebar({
                 onPanelOpenChange?.(!panelOpen)
               }}
               title={open ? 'Sembunyikan daftar' : 'Tampilkan daftar'}
-              className="w-10 h-10 flex flex-col items-center justify-center rounded-lg text-tv-muted hover:text-tv-text hover:bg-tv-hover transition-colors"
+              className="w-10 h-10 flex flex-col items-center justify-center rounded-lg text-tv-muted hover:text-tv-text hover:bg-fin-grey transition-colors"
             >
               {open ? <IconChevronLeft /> : <IconChevronRight />}
               <span className="text-[8px] mt-0.5 leading-none">Daftar</span>
@@ -87,13 +87,18 @@ export default function Sidebar({
             </div>
 
             <div className="px-3 py-2 border-b border-tv-border">
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Cari"
-                className="w-full bg-tv-input border border-tv-border rounded-lg px-2.5 py-1.5 text-xs
-                  text-tv-text placeholder-tv-muted outline-none focus:border-tv-accent transition-colors"
-              />
+              {/* same field as "Cari kode" in the Hari ini floating bar */}
+              <div className="relative">
+                <IconSearch size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fin-sub pointer-events-none" />
+                <input
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Cari"
+                  aria-label="Cari saham di daftar pantau"
+                  className="w-full h-9 bg-black/25 border border-white/35 rounded-lg pl-8 pr-2.5 text-xs
+                    text-fin-text caret-fin-text placeholder:text-fin-sub outline-none focus:border-fin-accent transition-colors"
+                />
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto py-1">
@@ -106,23 +111,22 @@ export default function Sidebar({
               ) : (
                 filtered.map(s => {
                   const pct = s.change_pct
-                  const pos = (pct ?? 0) >= 0
                   const active = selected === s.symbol && activeView === 'stock'
                   return (
                     <button
                       key={s.symbol}
                       onClick={() => { onSelect(s.symbol); onCloseMobile?.() }}
                       className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-colors
-                        ${active ? 'bg-tv-accent/10 border-l-2 border-l-tv-accent' : 'border-l-2 border-l-transparent hover:bg-tv-hover'}`}
+                        ${active ? 'bg-fin-grey border-l-2 border-l-fin-accent' : 'border-l-2 border-l-transparent hover:bg-fin-grey/60'}`}
                     >
                       <div className="min-w-0 flex-1">
-                        <div className={`text-xs font-medium truncate ${active ? 'text-tv-blue' : 'text-tv-text'}`}>{s.symbol}</div>
+                        <div className={`text-xs font-medium truncate ${active ? 'text-white' : 'text-tv-text'}`}>{s.symbol}</div>
                         <div className="text-[10px] text-tv-muted tabular-nums truncate">
                           {s.last_close != null ? fmt.price(s.last_close) : '—'}
                         </div>
                       </div>
                       {pct != null && (
-                        <span className={`text-[10px] font-semibold tabular-nums ${pos ? 'text-tv-green' : 'text-tv-red'}`}>
+                        <span className={`text-[10px] font-semibold tabular-nums ${colorOf(pct)}`}>
                           {fmt.pct(pct, 1)}
                         </span>
                       )}
@@ -157,8 +161,8 @@ function RailBtn({ icon, label, active, onClick }) {
       title={label}
       className={`mx-1 w-[52px] py-2 flex flex-col items-center gap-0.5 rounded-lg transition-colors
         ${active
-          ? 'bg-tv-accent/15 text-tv-blue'
-          : 'text-tv-muted hover:text-tv-text hover:bg-tv-hover'}`}
+          ? 'bg-fin-accent text-white'
+          : 'text-tv-muted hover:text-tv-text hover:bg-fin-grey'}`}
     >
       <span className="flex items-center justify-center">{icon}</span>
       <span className="text-[8px] font-semibold leading-none">{label}</span>

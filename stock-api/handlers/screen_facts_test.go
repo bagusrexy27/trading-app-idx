@@ -36,6 +36,13 @@ func TestComputeScreenFacts(t *testing.T) {
 	if f.ExtATR <= 0 || f.RSI <= 50 || f.ATRPct <= 0 {
 		t.Fatalf("facts %+v", f)
 	}
+	if len(f.Spark) != 60 || f.Spark[59] != 1600 || f.Spark[58] != 1516 || f.Spark[0] != 1000+200*2 {
+		t.Fatalf("spark %v", f.Spark)
+	}
+	// last 250 bars = idx 10..259: lowest low is bar 10 (1020-5), highest high is the edited last bar
+	if f.Low52 != 1015 || f.High52 != 1610 {
+		t.Fatalf("low52/high52 %v %v", f.Low52, f.High52)
+	}
 	m := f.MA
 	if !m.Above20 || !m.Above50 || !m.Has200 || !m.Above200 || m.Slope50 != "naik" {
 		t.Fatalf("ma %+v", m)
@@ -48,6 +55,9 @@ func TestComputeScreenFactsShortHistory(t *testing.T) {
 		if f.MA.Has200 || f.MA.Above50 || f.VolRatio != 0 || f.MA.Slope50 != "datar" {
 			t.Fatalf("n=%d %+v", n, f)
 		}
+	}
+	if f := computeScreenFacts(synthBars(5)); len(f.Spark) != 5 || f.Spark[0] != 1000 || f.Low52 != 995 || f.High52 != 1013 {
+		t.Fatalf("short %+v", f)
 	}
 	_ = screenChecks(analysis.Decision{})
 }

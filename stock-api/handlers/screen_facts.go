@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"stock-api/analysis"
 	"stock-api/models"
 )
@@ -30,6 +31,9 @@ type screenFacts struct {
 	ATRPct    float64
 	High52Pct float64
 	MA        screenMA
+	Spark     []float64 // last 60 closes, oldest first, rounded to whole rupiah
+	Low52     float64   // min low of last 250 bars
+	High52    float64   // max high of last 250 bars
 }
 
 func lastPt(p []analysis.Point) (float64, bool) {
@@ -44,6 +48,16 @@ func computeScreenFacts(p []models.StockPrice) screenFacts {
 	var f screenFacts
 	n := len(p)
 	f.MA.Slope50 = "datar"
+	for _, b := range p[max(0, n-60):] {
+		f.Spark = append(f.Spark, math.Round(b.Close))
+	}
+	if n > 0 {
+		f.Low52 = p[max(0, n-250)].Low
+		for _, b := range p[max(0, n-250):] {
+			f.Low52 = math.Min(f.Low52, b.Low)
+			f.High52 = math.Max(f.High52, b.High)
+		}
+	}
 	if n < 2 {
 		return f
 	}

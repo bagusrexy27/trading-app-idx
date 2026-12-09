@@ -1,7 +1,10 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -26,6 +29,22 @@ var calibCache struct {
 	c        *analysis.Calibration
 	regime   string // current IHSG regime: up | down | unknown
 	building bool
+	stamp    string // file stat stamp when key was last confirmed: same stamp = no file changed, skip parsing 127 files
+}
+
+// statStamp fingerprints the data dir by stat only (newest mtime + count): ~ms vs ~0.4 s for loading every file.
+func statStamp() string {
+	symbols, err := storage.List()
+	if err != nil {
+		return ""
+	}
+	var newest int64
+	for _, sym := range symbols {
+		if fi, err := os.Stat(filepath.Join(storage.DataDir, sym+".json")); err == nil && fi.ModTime().UnixNano() > newest {
+			newest = fi.ModTime().UnixNano()
+		}
+	}
+	return fmt.Sprintf("%d|%d", newest, len(symbols))
 }
 
 // calibBuild serialises rebuilds so concurrent first callers build once.
@@ -33,6 +52,15 @@ var calibBuild sync.Mutex
 
 // currentCalibration returns the table plus the current market regime.
 func currentCalibration() (*analysis.Calibration, string) {
+	stamp := statStamp()
+	calibCache.mu.Lock()
+	if calibCache.c != nil && stamp != "" && calibCache.stamp == stamp { // no file touched since the last check
+		c, r := calibCache.c, calibCache.regime
+		calibCache.mu.Unlock()
+		return c, r
+	}
+	calibCache.mu.Unlock()
+
 	series, key, err := calibrationSeries()
 	if err != nil {
 		return nil, "unknown"
@@ -40,6 +68,9 @@ func currentCalibration() (*analysis.Calibration, string) {
 
 	calibCache.mu.Lock()
 	if calibCache.c != nil && (calibCache.key == key || calibCache.building) {
+		if calibCache.key == key {
+			calibCache.stamp = stamp
+		}
 		c, r := calibCache.c, calibCache.regime
 		calibCache.mu.Unlock()
 		return c, r

@@ -77,8 +77,9 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 | `handlers/autoupdate.go` | `StartAutoUpdate` (called from `main`): boot refresh of stale stocks only + 15-min refresh in market hours |
 | `handlers/analysis.go` | All `/api/analysis/*` endpoints (calls `analysis.*`) |
 | `handlers/advisor.go` | `/decision` and `/decision-backtest` for one symbol (file name is historical) |
-| `handlers/advisor_screen.go` | `GET /api/advisor/screen` — runs `decide()` (Saran) across all stocks; fact filters, sorted by turnover, no score ranking (`?mode=buy` = Tren naik only, `&min_turnover=&syariah=true&index=&undervalue=true`); each row carries `valuation`. Each row also carries card facts from `screen_facts.go` (final candles, so they match `as_of`; `change_pct` follows the live close): `rsi`, `ext_atr`, `vol_ratio`, `atr_pct`, `high52_pct`, `ma{above20,above50,has200,above200,slope50}`, `checks` (the 4 Saran Components); response adds `breadth{total,uptrend,above50}` (rows passing `min_turnover`, before other filters) |
-| `handlers/calibration.go` | In-memory calibration cache (rebuilt when newest stored bar or stock count changes; `^JKSE` via `jkseBars` for regime). Attached as `calibration` (lookup by verdict + regime) to `/decision` and every screen row; screen also returns `regime` |
+| `handlers/advisor_screen.go` | `GET /api/advisor/screen` — runs `decide()` (Saran) across all stocks; fact filters, sorted by turnover, no score ranking (`?mode=buy` = Tren naik only, `&min_turnover=&syariah=true&index=&undervalue=true`); each row carries `valuation`. Each row also carries card facts from `screen_facts.go` (final candles, so they match `as_of`; `change_pct` follows the live close): `rsi`, `ext_atr`, `vol_ratio`, `atr_pct`, `high52_pct`, `ma{above20,above50,has200,above200,slope50}`, `checks` (the 4 Saran Components), `spark` (last 60 final closes), `low52`/`high52`; response adds `breadth{total,uptrend,above50}` (rows passing `min_turnover`, before other filters). Server-side filter/sort/paging for the Hari ini infinite scroll: `&q=&max_price=&trend=&sort=proj&h=5|10|20&offset=&limit=` (no `limit` = every row, used by LongTermList); `matched` = count after all filters, `summary{BUY,WAIT,SELL}` = calibration of the first filtered row per verdict (before paging). Rows come from `screenCache` (`screenEntries`): one row per stock keyed by file mtime + regime + calibration build + 15-min bucket, cold misses computed in parallel |
+| `handlers/calibration.go` | In-memory calibration cache (rebuilt when newest stored bar or stock count changes; `^JKSE` via `jkseBars` for regime). Attached as `calibration` (lookup by verdict + regime) to `/decision` and every screen row; screen also returns `regime`. Fast path: `statStamp()` (newest data-file mtime + count, stat only) unchanged since the key was last confirmed → cached table without parsing all files |
+| `handlers/logo.go` | `GET /api/logo/{symbol}` — company logo proxied from FMP (`{SYM}.JK.png`, no key), cached in `DATA_DIR/logos/` (7-day browser cache). A `.none` marker (30-day TTL) only on a definite miss (404 / non-image / oversize); network errors and other statuses retry next time |
 | `handlers/syariah.go` | Syariah set = OJK DES Periode II 2026 Lampiran I (KEP-31/PM.01/2026, 639 stocks, `isSyariah`); `syariahValidUntil` drives `syariah_stale` in the screen response + UI warning. Replace from the next DES PDF (±1 Dec / ±1 Jun) |
 | `handlers/indices.go` | IDX30/LQ45 sets + `indexValidUntil` (BEI re-evaluates quarterly, announced ~late Jan/Apr/Jul/Oct) |
 | `handlers/indices.go` | Hardcoded IDX30/LQ45 constituent sets (`isIDX30`/`isLQ45`) → `idx30`/`lq45` on stock list + screen rows; screen filter `?index=idx30\|lq45`. BEI re-evaluates quarterly (Feb/May/Aug/Nov) — edit manually |
@@ -107,7 +108,7 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 - Fundamental: `GET/POST /api/stocks/{symbol}/fundamental`
 - Analysis (`/api/analysis/{symbol}/*`): `summary`, `indicators`, `sma`, `ema`, `rsi`, `macd`, `bollinger`, `stochastic`, `atr`, `obv`, `adx`, `vwap`, `sar`, `ichimoku`, `fibonacci`, `fvg`, `levels`, `avwap`, `pivots`, `amd`, `adline`, `cmf`, `mfi`, `decision`, `decision-backtest`, `ai`
 - Dividends: `GET /api/dividends` (`?refresh=1` re-fetches Yahoo), `POST /api/dividends` (replaces manual entries)
-- Market: `GET /api/overview`, `GET /api/advisor/screen`, `GET /api/calibration`, `GET /api/session`, `GET /api/ihsg`
+- Market: `GET /api/overview`, `GET /api/advisor/screen`, `GET /api/logo/{symbol}`, `GET /api/calibration`, `GET /api/session`, `GET /api/ihsg`
 - System: `GET /api/system-status` (K-17 banner: job harian gagal = sesi tanpa `done` di `research/out/forward_daily.log` dalam 5 sesi terakhir; saham basi tanpa candle final)
 - Research: `GET /api/research/rapor`, `GET /api/research/portofolio`, `GET /api/research/status`
 - Broker: `GET/DELETE /api/broker/{symbol}`, `GET /api/broker/{symbol}/summary`, `POST /api/broker/{symbol}/mock`
@@ -125,11 +126,13 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 Views (in `App.jsx`): `today` (AdvisorScreen, default) | `stock` (StockPanel) | `overview` (Pasar) | `portfolio` | `dividends` | `practice` | `kamus` | `rapor` (Rapor.jsx — indicator report card, helpers in `rapor.js`/`rapor.test.js`; third tab "Status uji maju" = `UjiMaju.jsx` + `ujiMaju.js`/`ujiMaju.test.js`). All views except StockPanel are code-split via `React.lazy` + `Suspense`; ChartTab is also lazy. View is mirrored into `history.state`; `migrateView` maps legacy names `watchlist`/`advisor` → `today`, `session` → `overview`, `home` → `stock`.
 
 **Look (unslop 2026-12-09)** — graphite `tv-*` ramp + one cobalt accent (`tv-accent`, `tv-blue`), `tv-sub` secondary / `tv-muted` meta text; green/red only for price up/down and pass/fail. No emoji (line icons from `components/icons.jsx`, 16px, stroke 1.5, `size` prop), no glows/gradients/looping motion, sentence case, weights 400/500 (600 for one key figure), `tabular-nums`. Signature: quiet mono stamp `per close 8 Des` / `n = …` next to decision numbers. UI copy fully Indonesian.
+Surfaces (2026-12-09 card pass): every view sits on `.page-gradient` (index.css, on App's scroll area: graphite + cobalt fields); one grey card surface everywhere (`tv-card` = `fin-grey` #26272B, `border-tv-border`, `rounded-2xl`); sidebar/header stay dark `glass`. `fin-*` tokens (Fira Sans/Code via `font-finsans`/`font-finmono`) style the Hari ini cards, floating bar and sidebar active states (`fin-accent` solid + check = picked). `body` (not `*`) sets Inter so containers can switch font; `:root { color-scheme: dark }` keeps native selects/inputs dark.
 
 ```
 App.jsx                       ← global state (stocks[], selected, view, toast); mounts useAlertChecker + IHSGBadge
-├── Sidebar.jsx               ← slim nav hub: stock list + search + "Perbarui semua" + rail (Hari ini, Pasar, Portofolio, Dividen, Latihan, Rapor, Kamus, Alarm, Tambah)
-├── AdvisorScreen.jsx         ← (view=today, DEFAULT) "Hari ini": regime banner once, per-verdict summary once (rekam jejak tumpang tindih + projection), "Lebar pasar" breadth line, filters (default Semua, sorted by liquidity), stock cards (price + change, verdict + 4 Saran checks, MA20/50/200 + slope, RSI, jarak EMA20 in ATR, volume ×, dari high 52m, ATR%, plan + per-close stamp); "Jangka pendek | Jangka panjang" switcher — panjang = LongTermList.jsx (murah+sehat top 10 from `api.portofolio()`)
+├── Sidebar.jsx               ← slim nav hub: stock list + search + "Perbarui semua" + rail (Hari ini, Pasar, Portofolio, Dividen, Latihan, Rapor, Kamus, Alarm, Tambah); change shows 0,0% grey when flat (`change_pct` is a pointer in the stock summary)
+├── AdvisorScreen.jsx         ← (view=today, DEFAULT) "Hari ini": regime banner once, per-verdict summary once (rekam jejak tumpang tindih + projection, from the response `summary`), "Lebar pasar" breadth line, cards-per-row picker (1–4, localStorage `hari-ini-cols`), infinite scroll (24 rows per page, next page fetched while the end is ~2400px below the fold; module-level `screenMem` restores the first page on return). Filters live in a floating bar at the bottom: a round icon that morphs into the bar with GSAP Flip (`gsap` dep, only here; Esc/outside click/× collapse) + a filter popover; all filters/sort are sent to the server. "Jangka pendek | Jangka panjang" switcher — panjang = LongTermList.jsx (ranked murah+sehat top 10 from `api.portofolio()`, price + sparkline from the screen)
+│   └── StockCard.jsx         ← memoised Hari ini card: logo tile (`/api/logo`), price + change, sparkline (`sparkline.js`, tested), verdict badge + 4 Saran checks, meters (dari puncak 52m, RSI zone 50–65, volume ×), MA20/50/200 + slope, plan Acuan/Stop/Target/R:R + per-close stamp
 ├── StockPanel.jsx            ← (view=stock) header (verdict, Acuan/Stop/Target/R:R + per-close stamp, regime warning once) + chart + tabs Saran/Risiko/Laporan
 │   ├── ChartTab.jsx          ← lightweight-charts candlestick + SMA + volume, S/R Auto, Proyeksi; TradingView-style: fullscreen (F/Esc), shortcuts (←/→, +/−, Alt+R, D/W/M, "?" popover), magnet crosshair, drawings (horizontal + trend line, select/Delete, saved per symbol in localStorage `chart-drawings:<SYM>` via `chart/drawings.js` + `TrendLinePrimitive.js`; trend lines daily-only); "Harga disesuaikan" badge + daily markers from the stock's `adjustments` (`describeAdjustment` in `ujiMaju.js`)
 │   ├── Advisor.jsx           ← "Saran" tab: verdict + checklist + evidence (calibration, backtest); plan figures live in the header
@@ -144,7 +147,7 @@ App.jsx                       ← global state (stocks[], selected, view, toast)
 └── AddStockModal.jsx         ← POST /api/stocks (symbol + optional from-date)
 ```
 
-**`api.js`** — fetch wrapper; throws on `success: false`; namespaces: `api.stocks.*`, `api.analysis.*`, `api.dividends.*`, plus top-level `api.overview()`, `api.advisorScreen()`, `api.session()`, `api.ihsg()`, `api.calibration()`. Only endpoints the UI calls have wrappers.
+**`api.js`** — fetch wrapper; throws on `success: false`; namespaces: `api.stocks.*`, `api.analysis.*`, `api.dividends.*`, plus top-level `api.overview()`, `api.advisorScreen()` (filters + `offset`/`limit`), `api.session()`, `api.ihsg()`, `api.calibration()`. Only endpoints the UI calls have wrappers.
 
 **`money.js`** — pure money math (`positionSize`, `averagePrice`, `positionPnL`, `portfolioTotals`) used by RiskCalc + Portfolio; tested in `money.test.js`.
 
@@ -158,6 +161,7 @@ App.jsx                       ← global state (stocks[], selected, view, toast)
 |---|---|
 | `./data/{SYMBOL}.json` | OHLCV time series — `StockData` struct, `prices` always sorted by date string (lex-sort is correct for `YYYY-MM-DD`) |
 | `./data/valuation/` | Weekly PBV-band cache per stock (gitignored; rebuilt in the background on a fresh volume) |
+| `./data/logos/` | Logo cache for `/api/logo` (`{SYM}.png` or `{SYM}.none`); gitignored + dockerignored |
 | `./data/dividends/` | `yahoo.json` (auto cache) + `calendar.json` (manual announcements). Subdir on purpose: `storage.List` treats every `data/*.json` as a stock |
 | `./data/fundamentals/{SYMBOL}.json` | Fundamental analysis JSON — written by the Claude Code terminal spawned on PDF upload; Laporan tab only reads it |
 | `./data/reports/{SYMBOL}/{timestamp}_{filename}.pdf` | Uploaded PDF research reports; AI handler reads text from these |
@@ -167,7 +171,7 @@ No database. Concurrent writes to OHLCV files are protected by `sync.RWMutex` in
 
 ### Tailwind custom colors
 
-Defined in `ui/tailwind.config.js` under the `tv` namespace: `tv-bg` (#131722), `tv-card` (#1e222d), `tv-hover`, `tv-border`, `tv-text`, `tv-muted`, `tv-green`, `tv-red`, `tv-blue`, `tv-yellow`, `tv-purple`, `tv-input`.
+Defined in `ui/tailwind.config.js`. `tv` namespace (app-wide): `tv-bg` (#141415), `tv-deep`, `tv-card` (#26272B, the one card grey), `tv-hover` (#2f3035), `tv-border` (white 8%), `tv-text`, `tv-sub`, `tv-muted`, `tv-green`/`tv-red`/`tv-yellow` (the only up/down/warn colours; `fin-up`/`fin-down`/`fin-warn` alias them), `tv-blue`, `tv-accent`, `tv-input`. `fin` namespace (Hari ini cards, floating bar, sidebar states): `fin-grey` (= tv-card), `fin-float` (#3A3B41 bar/panel), `fin-accent` (#3B82F6 picked state), `fin-text`/`fin-sub`/`fin-label`, `fin-raised`, `fin-border`.
 
 ## Deployment (Fly.io)
 

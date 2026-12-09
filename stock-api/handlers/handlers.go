@@ -68,7 +68,7 @@ func (h *Handler) ListStocks(w http.ResponseWriter, r *http.Request) {
 		OldestDate  string    `json:"oldest_date,omitempty"`
 		NewestDate  string    `json:"newest_date,omitempty"`
 		LastClose   float64   `json:"last_close,omitempty"`
-		ChangePct   float64   `json:"change_pct,omitempty"`
+		ChangePct   *float64  `json:"change_pct,omitempty"` // nil = no previous close; 0 = flat (must still be sent)
 		Sparkline   []float64 `json:"sparkline,omitempty"`
 		Syariah     bool      `json:"syariah"`
 		IDX30       bool      `json:"idx30"`
@@ -98,7 +98,8 @@ func (h *Handler) ListStocks(w http.ResponseWriter, r *http.Request) {
 		if len(d.Prices) >= 2 {
 			prev := d.Prices[len(d.Prices)-2].Close
 			if prev > 0 {
-				s.ChangePct = (s.LastClose - prev) / prev * 100
+				chg := (s.LastClose - prev) / prev * 100
+				s.ChangePct = &chg
 			}
 			n := 20
 			if len(d.Prices) < n {

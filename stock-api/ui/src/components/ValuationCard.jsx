@@ -19,7 +19,7 @@ export function ValuationChip({ v }) {
   if (!v) return null
   const tone = v.undervalue ? 'text-tv-green border-tv-green/40 bg-tv-green/10' : 'text-tv-muted border-tv-border bg-tv-bg'
   return (
-    <span title={valuationTitle(v)} className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${tone}`}>
+    <span title={valuationTitle(v)} className={`px-2 py-0.5 rounded-md border text-[10px] font-medium whitespace-nowrap ${tone}`}>
       {v.undervalue ? 'Undervalue' : 'PBV'} {x2(v.pbv)}x · {v.zone}
     </span>
   )
@@ -34,7 +34,7 @@ export default function ValuationCard({ v }) {
     [0, 1, 'bg-tv-red/10'], [1, 2, 'bg-tv-red/25'], [2, 3, 'bg-tv-red/40'],
   ]
   return (
-    <div className={`bg-tv-card border rounded-xl p-4 ${v.undervalue ? 'border-tv-green/40' : 'border-tv-border'}`}>
+    <div className={`bg-tv-card border rounded-2xl p-4 ${v.undervalue ? 'border-tv-green/40' : 'border-tv-border'}`}>
       <div className="flex items-center justify-between mb-2">
         <div className="text-xs font-medium text-tv-muted">Valuasi · pita PBV 3 tahun</div>
         {v.undervalue && <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-tv-green/40 bg-tv-green/10 text-tv-green">Undervalue</span>}

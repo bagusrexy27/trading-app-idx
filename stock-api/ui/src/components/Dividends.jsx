@@ -168,7 +168,7 @@ function DividendRow({ d, price, qty, past, onSelect, onEdit, onDelete }) {
   const days = when ? daysUntil(when) : null
   const [badge, badgeCls] = BADGE[d.status] || BADGE.perkiraan
   return (
-    <div className={`bg-tv-card border rounded-xl p-3 ${est ? 'border-dashed border-tv-border' : 'border-tv-border'}`}>
+    <div className={`bg-tv-card border rounded-2xl p-3 ${est ? 'border-dashed border-tv-border' : 'border-tv-border'}`}>
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => onSelect(d.symbol)} className="text-sm font-medium hover:text-tv-blue">{d.symbol}</button>
         {qty > 0 && <span title="Ada di Portofolio" className="text-tv-sub"><IconStar size={14} /></span>}
@@ -229,7 +229,7 @@ function DividendForm({ form, setForm, onSubmit, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <form onSubmit={onSubmit} onClick={e => e.stopPropagation()}
-        className="w-full max-w-md bg-tv-card border border-tv-border rounded-xl p-5 space-y-3 max-h-[90vh] overflow-auto">
+        className="w-full max-w-md bg-tv-card border border-tv-border rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-auto">
         <h3 className="text-sm font-medium">{form.id ? 'Ubah' : 'Catat'} pengumuman dividen</h3>
         <p className="text-[11px] text-tv-muted">Opsional — riwayat & perkiraan sudah otomatis. Pakai ini kalau emiten sudah mengumumkan jadwal resmi.</p>
         <div className="grid grid-cols-2 gap-3">

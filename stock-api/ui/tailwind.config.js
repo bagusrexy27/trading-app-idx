@@ -8,8 +8,8 @@ export default {
           // unslop 2026-12-09: graphite ramp, cobalt accent (no violet). Green/red = price only.
           bg:     '#141415',
           deep:   '#0f0f10',
-          card:   '#19191b',
-          hover:  '#232325',
+          card:   '#26272B', // = fin.grey: one grey card surface in every view
+          hover:  '#2f3035', // one step above card
           border: 'rgba(237,237,237,0.08)',
           text:   '#ededed',
           sub:    '#a1a1a6',
@@ -23,6 +23,26 @@ export default {
           accent: '#2f6fde',
           paper:  '#ededed',
         },
+        // kartu saham saja (ui-ux-pro-max "Financial Dashboard"); sisanya tetap tv-*
+        fin: {
+          bg:     '#020617',
+          card:   '#0E1223',
+          raised: '#1A1E2F',
+          border: '#334155',
+          text:   '#F8FAFC',
+          sub:    '#94A3B8',
+          up:     '#2ebd85', // = tv.green: one green/red/yellow app-wide
+          down:   '#f6465d', // = tv.red
+          accent: '#3B82F6',
+          warn:   '#e5b454', // = tv.yellow; Tunggu / di luar zona
+          grey:   '#26272B', // Hari ini cards: neutral grey on the graphite page
+          float:  '#3A3B41', // floating bar/panel: solid neutral grey, clearly above the navy cards
+          label:  '#7FA4D8', // label kecil di kartu (biru lembut)
+        },
+      },
+      fontFamily: {
+        finsans: ['"Fira Sans"', 'Inter', 'sans-serif'],
+        finmono: ['"Fira Code"', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
         xl:  '0.75rem',

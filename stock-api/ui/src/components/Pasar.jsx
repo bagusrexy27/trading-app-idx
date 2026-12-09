@@ -189,7 +189,7 @@ export default function Pasar({ onSelectStock, showToast }) {
           Belum ada data saham.
         </div>
       ) : (
-        <div className="bg-tv-card border border-tv-border rounded-xl overflow-hidden">
+        <div className="bg-tv-card border border-tv-border rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -338,7 +338,7 @@ function SessionRow({ item, isLast, onClick }) {
 // ── Stat Card ─────────────────────────────────────────────────────────────────
 function StatCard({ value, label, valueClass }) {
   return (
-    <div className="bg-tv-card border border-tv-border rounded-xl px-4 py-3 text-center">
+    <div className="bg-tv-card border border-tv-border rounded-2xl px-4 py-3 text-center">
       <div className={`text-2xl font-medium ${valueClass}`}>{value}</div>
       <div className="text-[11px] text-tv-muted mt-0.5">{label}</div>
     </div>

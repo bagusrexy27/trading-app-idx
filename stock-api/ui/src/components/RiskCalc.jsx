@@ -40,7 +40,7 @@ export default function RiskCalc({ data }) {
       </div>
 
       {/* Inputs */}
-      <div className="bg-tv-card border border-tv-border rounded-xl p-4 grid grid-cols-3 gap-4">
+      <div className="bg-tv-card border border-tv-border rounded-2xl p-4 grid grid-cols-3 gap-4">
         <div>
           <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Modal (Rp)</label>
           <MoneyInput value={modal} onChange={setModal} className={inputCls} />
@@ -69,7 +69,7 @@ export default function RiskCalc({ data }) {
               { label: '1,5× ATR Stop (rencana saran)', key: 1, sl: calc.sl1x, lots: calc.lots1x, shares: calc.shares1, actualRisk: calc.actualRisk1 },
               { label: '2× ATR Stop', key: 2, sl: calc.sl2x, lots: calc.lots2x, shares: calc.shares2, actualRisk: calc.actualRisk2 },
             ].map(sc => (
-              <div key={sc.label} className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-3">
+              <div key={sc.label} className="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-3">
                 <div className="text-[10px] font-medium text-tv-muted">{sc.label}</div>
                 <Row label="Stop Loss"     value={fmt.price(sc.sl)}       color="text-tv-red" />
                 <Row label="Lot"           value={`${sc.lots} lot`}        color="text-tv-blue" />
@@ -126,7 +126,7 @@ function AvgCalc({ lastClose, inputCls }) {
   const plTone = (v) => v >= 0 ? 'text-tv-green' : 'text-tv-red'
 
   return (
-    <div className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-4">
+    <div className="bg-tv-card border border-tv-border rounded-2xl p-4 space-y-4">
       <div>
         <h2 className="text-sm font-medium">Kalkulator harga rata-rata</h2>
         <p className="text-xs text-tv-muted mt-0.5">Hitung harga rata-rata baru kalau nambah beli (average up/down)</p>

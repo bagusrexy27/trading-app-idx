@@ -249,3 +249,28 @@ export function IconTrendLine(props) {
     </svg>
   )
 }
+
+export function IconSearch(props) {
+  return (
+    <svg {...svg(props)}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </svg>
+  )
+}
+
+export function IconChevronDown(props) {
+  return (
+    <svg {...svg(props)}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
+}
+
+export function IconFilter(props) {
+  return (
+    <svg {...svg(props)}>
+      <path d="M4 6h16M7 12h10M10 18h4" />
+    </svg>
+  )
+}

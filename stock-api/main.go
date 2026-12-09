@@ -263,6 +263,7 @@ func main() {
 	api.HandleFunc("/stocks/backfill", h.BackfillStocks).Methods("POST")
 	api.HandleFunc("/stocks/{symbol}", h.GetStock).Methods("GET")
 	api.HandleFunc("/stocks/{symbol}", h.DeleteStock).Methods("DELETE")
+	api.HandleFunc("/logo/{symbol}", handlers.Logo).Methods("GET")
 	api.HandleFunc("/stocks/{symbol}/latest", h.GetLatest).Methods("GET")
 	api.HandleFunc("/stocks/{symbol}/update", h.UpdateStock).Methods("POST")
 	api.HandleFunc("/stocks/{symbol}/export.csv", h.ExportCSV).Methods("GET")

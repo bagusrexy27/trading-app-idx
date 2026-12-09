@@ -16,3 +16,5 @@ data/broker/
 
 # Research scratch is ~70 MB and never needed by the server.
 research/out/
+
+data/logos/

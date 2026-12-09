@@ -169,7 +169,7 @@ export default function App() {
           </div>
         </div>
         <SystemBanner />
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto page-gradient">
           <Suspense fallback={<ViewLoading />}>
             {view === 'overview' ? (
               <Pasar onSelectStock={handleSelectStock} showToast={showToast} />

@@ -54,7 +54,7 @@ export function ProjectionCard({ calibration, close }) {
   if (!calibration?.projection?.length) return null
 
   return (
-    <div className="bg-tv-card border border-tv-border rounded-xl p-4">
+    <div className="bg-tv-card border border-tv-border rounded-2xl p-4">
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="text-xs font-medium text-tv-muted">Proyeksi skenario</div>
         <HorizonToggle value={h} onChange={setH} />

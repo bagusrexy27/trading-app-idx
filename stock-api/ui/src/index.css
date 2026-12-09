@@ -7,7 +7,9 @@
    surface steps and hairlines; no glows, blobs, gradients or looping motion.
    Figures are tabular everywhere so columns line up. */
 
-* { font-family: 'Inter', sans-serif; }
+/* inherited from body (not `*`), so a container's font-finsans/finmono reaches its children */
+:root { color-scheme: dark; } /* native dropdown lists, inputs and scrollbars render dark, not white-on-white */
+body { font-family: 'Inter', sans-serif; }
 
 body {
   background: #141415;
@@ -76,3 +78,19 @@ body {
 .stagger-3 { animation-delay: 0.14s; }
 .stagger-4 { animation-delay: 0.19s; }
 .stagger-5 { animation-delay: 0.24s; }
+
+/* Page backdrop (every view, App scroll area): graphite ramp + cobalt fields from the app palette, fixed so it doesn't scroll */
+.page-gradient {
+  background-color: #141415; /* tv.bg */
+  background-image:
+    radial-gradient(70rem 45rem at 0% 0%, rgba(47, 111, 222, 0.30), transparent 65%),   /* tv.accent */
+    radial-gradient(60rem 45rem at 100% 100%, rgba(122, 162, 247, 0.14), transparent 65%), /* tv.blue */
+    linear-gradient(180deg, #19191b 0%, #0f0f10 100%);                                     /* graphite -> tv.deep */
+  background-attachment: fixed;
+}
+
+/* Spring curve (CSS linear()) for the Hari ini filter panel pop; the bar morph itself is GSAP Flip (AdvisorScreen) */
+:root { --spring: linear(0, 0.0195, 0.0692, 0.1382, 0.2183, 0.3031, 0.3881, 0.4702, 0.5471, 0.6177, 0.6812, 0.7374, 0.7864, 0.8286, 0.8644, 0.8945, 0.9195, 0.9399, 0.9564, 0.9696, 0.9800, 0.9880, 0.9940, 0.9984, 1.0016, 1.0038, 1.0052, 1.0059, 1.0063, 1.0063, 1.0060, 1.0056, 1.0052, 1.0046, 1.0041, 1.0036, 1.0031, 1.0026, 1.0022, 1.0018, 1); }
+.fab-pop { animation: fab-pop 700ms var(--spring); transform-origin: 50% 100%; }
+@keyframes fab-pop { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .fab-pop { animation: none; } }
