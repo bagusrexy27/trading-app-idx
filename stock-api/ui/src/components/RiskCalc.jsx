@@ -35,22 +35,22 @@ export default function RiskCalc({ data }) {
   return (
     <div className="p-5 space-y-5 animate-fade-in">
       <div>
-        <h2 className="text-sm font-bold">Risk Calculator</h2>
+        <h2 className="text-sm font-medium">Risk Calculator</h2>
         <p className="text-xs text-tv-muted mt-0.5">Position sizing berdasarkan ATR dan risk per trade</p>
       </div>
 
       {/* Inputs */}
       <div className="bg-tv-card border border-tv-border rounded-xl p-4 grid grid-cols-3 gap-4">
         <div>
-          <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Modal (Rp)</label>
+          <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Modal (Rp)</label>
           <MoneyInput value={modal} onChange={setModal} className={inputCls} />
         </div>
         <div>
-          <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Risk / Trade %</label>
+          <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Risiko per trade (%)</label>
           <input type="number" step="0.1" min="0.1" max="10" value={riskPct} onChange={e => setRiskPct(e.target.value)} className={inputCls} />
         </div>
         <div>
-          <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Harga Entry</label>
+          <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Harga entry</label>
           <MoneyInput value={entry} onChange={setEntry} className={inputCls} />
         </div>
       </div>
@@ -70,16 +70,16 @@ export default function RiskCalc({ data }) {
               { label: '2× ATR Stop', key: 2, sl: calc.sl2x, lots: calc.lots2x, shares: calc.shares2, actualRisk: calc.actualRisk2 },
             ].map(sc => (
               <div key={sc.label} className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-3">
-                <div className="text-[10px] font-bold uppercase text-tv-muted">{sc.label}</div>
+                <div className="text-[10px] font-medium text-tv-muted">{sc.label}</div>
                 <Row label="Stop Loss"     value={fmt.price(sc.sl)}       color="text-tv-red" />
                 <Row label="Lot"           value={`${sc.lots} lot`}        color="text-tv-blue" />
-                <Row label="Lembar"        value={`${sc.shares.toLocaleString()} lbr`} />
+                <Row label="Lembar"        value={`${sc.shares.toLocaleString('id-ID')} lbr`} />
                 <Row label="Modal Pakai"   value={fmt.price(parseFloat(entry || lastClose) * sc.shares)} />
                 <Row label="Actual Risk (+biaya)" value={fmt.price(sc.actualRisk)} color="text-tv-red" />
 
                 {/* R:R targets */}
                 <div className="pt-2 border-t border-tv-border space-y-1.5">
-                  <div className="text-[9px] text-tv-muted uppercase font-bold mb-1">R:R Targets</div>
+                  <div className="text-[9px] text-tv-muted font-medium mb-1">Target R:R</div>
                   {calc.targets.map(t => (
                     <div key={t.r} className="flex justify-between items-center text-[11px]">
                       <span className="text-tv-muted">{t.r}R Target{sc.key === 1 && t.r === 2 ? ' (+3 ATR)' : ''}</span>
@@ -95,7 +95,6 @@ export default function RiskCalc({ data }) {
         </>
       ) : (
         <div className="text-center py-12 text-tv-muted text-sm">
-          <div className="text-3xl mb-2">⚖️</div>
           Data ATR belum tersedia untuk {entry ? 'saham ini' : 'kalkulasi'}
         </div>
       )}
@@ -129,18 +128,18 @@ function AvgCalc({ lastClose, inputCls }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-4">
       <div>
-        <h2 className="text-sm font-bold">🧮 Kalkulator Average Harga</h2>
+        <h2 className="text-sm font-medium">Kalkulator harga rata-rata</h2>
         <p className="text-xs text-tv-muted mt-0.5">Hitung harga rata-rata baru kalau nambah beli (average up/down)</p>
       </div>
 
       {/* Posisi sekarang */}
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Lot Sekarang</label>
+          <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Lot sekarang</label>
           <input type="number" value={curLot} onChange={e => setCurLot(e.target.value)} placeholder="cth: 9" className={inputCls} />
         </div>
         <div>
-          <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Harga Avg Sekarang</label>
+          <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Harga rata-rata sekarang</label>
           <MoneyInput decimals value={curAvg} onChange={setCurAvg} placeholder="cth: 487,17" className={inputCls} />
         </div>
       </div>
@@ -149,11 +148,11 @@ function AvgCalc({ lastClose, inputCls }) {
       {buys.map((b, i) => (
         <div key={i} className="grid grid-cols-2 gap-4">
           <div>
-            <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Lot Beli {buys.length > 1 ? `#${i + 1}` : 'Baru'}</label>
+            <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Lot beli {buys.length > 1 ? `#${i + 1}` : 'baru'}</label>
             <input type="number" value={b.lot} onChange={e => setBuy(i, 'lot', e.target.value)} placeholder="lot" className={inputCls} />
           </div>
           <div>
-            <label className="text-[10px] text-tv-muted uppercase font-bold block mb-1.5">Harga Beli {buys.length > 1 ? `#${i + 1}` : 'Baru'}</label>
+            <label className="text-[10px] text-tv-muted font-medium block mb-1.5">Harga beli {buys.length > 1 ? `#${i + 1}` : 'baru'}</label>
             <MoneyInput value={b.price} onChange={v => setBuy(i, 'price', v)} placeholder="harga" className={inputCls} />
           </div>
         </div>
@@ -175,11 +174,11 @@ function AvgCalc({ lastClose, inputCls }) {
       {c.totLot > 0 && (
         <div className="pt-3 border-t border-tv-border space-y-2">
           <Row label="Harga Average Baru" value={fmt.price(c.avg)} color="text-tv-blue" />
-          <Row label="Total Lot" value={`${c.totLot} lot (${(c.totLot * 100).toLocaleString('id-ID')} lbr)`} />
-          <Row label="Total Modal" value={fmt.price(c.totModal)} />
+          <Row label="Total lot" value={`${c.totLot} lot (${(c.totLot * 100).toLocaleString('id-ID')} lbr)`} />
+          <Row label="Total modal" value={fmt.price(c.totModal)} />
           {c.plNew != null && (
             <Row label={`P/L di harga pasar (${fmt.price(lastClose)})`}
-              value={`${c.plNew >= 0 ? '+' : ''}${c.plNew.toFixed(2)}%${c.plOld != null ? ` (sebelumnya ${c.plOld >= 0 ? '+' : ''}${c.plOld.toFixed(2)}%)` : ''}`}
+              value={`${fmt.pct(c.plNew)}${c.plOld != null ? ` (sebelumnya ${fmt.pct(c.plOld)})` : ''}`}
               color={plTone(c.plNew)} />
           )}
         </div>

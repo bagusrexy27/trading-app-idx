@@ -41,14 +41,14 @@ export default function LongTermList({ onSelectStock }) {
       <div className="overflow-x-auto bg-tv-card border border-tv-border rounded-xl">
         <table className="w-full text-xs tabular-nums">
           <thead>
-            <tr className="text-tv-muted text-[10px] uppercase border-b border-tv-border">
+            <tr className="text-tv-muted text-[10px] border-b border-tv-border">
               {COLS.map((c, i) => <th key={c} className={`px-3 py-2 font-semibold ${i === 0 ? 'text-left' : 'text-right'}`}>{c}</th>)}
             </tr>
           </thead>
           <tbody>
             {(picks.top10 ?? []).map(r => (
               <tr key={r.symbol} className="border-b border-tv-border/50 last:border-0 hover:bg-tv-hover">
-                <td className="px-3 py-2 font-bold">
+                <td className="px-3 py-2 font-medium">
                   <button onClick={() => onSelectStock?.(r.symbol)} className="hover:text-tv-blue transition-colors">{r.symbol}</button>
                 </td>
                 <td className="px-3 py-2 text-right font-semibold">{fmtScore(r.score)}</td>

@@ -14,7 +14,7 @@ const SELLISH = new Set(['SELL', 'STRONG_SELL'])
 function Stat({ label, children }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl px-4 py-3">
-      <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted">{label}</div>
+      <div className="text-[10px] font-medium text-tv-muted">{label}</div>
       <div className="mt-1">{children}</div>
     </div>
   )
@@ -23,11 +23,11 @@ function Stat({ label, children }) {
 function MoverList({ title, rows, onSelectStock }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl p-3">
-      <h3 className="text-[11px] font-bold uppercase tracking-wider text-tv-muted mb-2 px-1">{title}</h3>
+      <h3 className="text-[11px] font-medium text-tv-muted mb-2 px-1">{title}</h3>
       {rows.map(r => (
         <button key={r.symbol} onClick={() => onSelectStock(r.symbol)}
           className="w-full flex items-center justify-between px-1 py-1.5 rounded hover:bg-tv-hover text-sm">
-          <span className="font-bold">{r.symbol}</span>
+          <span className="font-medium">{r.symbol}</span>
           <span className="flex items-baseline gap-3 tabular-nums">
             <span className="text-xs text-tv-muted">{fmt.price(r.close)}</span>
             <span className={`text-xs font-semibold w-16 text-right ${colorOf(r.pct_5d)}`}>{fmt.pct(r.pct_5d)}</span>
@@ -77,7 +77,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
   return (
     <div className="space-y-4">
       <div className="bg-tv-card border border-tv-border rounded-xl px-4 py-3">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted">
+        <div className="text-[10px] font-medium text-tv-muted">
           Rekap {DAYS} hari bursa{week ? ` · ${week[1].date.slice(5)} s/d ${week[DAYS].date.slice(5)}` : ''}
         </div>
         <p className="text-sm mt-1 leading-relaxed">{summary}</p>
@@ -87,7 +87,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
         <Stat label={<Term k="ihsg">IHSG</Term>}>
           {week ? (
             <>
-              <div className={`text-xl font-bold tabular-nums ${colorOf(ihsgPct)}`}>{fmt.pct(ihsgPct)}</div>
+              <div className={`text-xl font-medium tabular-nums ${colorOf(ihsgPct)}`}>{fmt.pct(ihsgPct)}</div>
               <div className="text-[11px] text-tv-muted tabular-nums">
                 {fmt.price(Math.round(week[DAYS].close))} · rentang {fmt.price(Math.round(lo))}–{fmt.price(Math.round(hi))}
               </div>
@@ -95,7 +95,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
           ) : <div className="text-sm text-tv-muted">{hist ? 'data kurang' : '…'}</div>}
         </Stat>
         <Stat label="Naik vs turun">
-          <div className="text-xl font-bold tabular-nums">
+          <div className="text-xl font-medium tabular-nums">
             <span className="text-tv-green">{up}</span> <span className="text-tv-muted text-sm">vs</span> <span className="text-tv-red">{down}</span>
           </div>
           <div className="text-[11px] text-tv-muted">dari {items.length} saham dipantau</div>
@@ -109,7 +109,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
           )}
         </Stat>
         <Stat label={<Term k="sinyal">Sinyal sekarang</Term>}>
-          <div className="text-xl font-bold tabular-nums">
+          <div className="text-xl font-medium tabular-nums">
             <span className="text-tv-green">{nBuy}</span> <span className="text-tv-muted text-sm">tren naik ·</span> <span className="text-tv-red">{nSell}</span> <span className="text-tv-muted text-sm">tren turun</span>
           </div>
           <div className="text-[11px] text-tv-muted">sisanya {items.length - nBuy - nSell} tunggu</div>
@@ -122,7 +122,7 @@ export default function WeeklyRecap({ items, onSelectStock }) {
       </div>
 
       <div className="bg-tv-card border border-tv-border rounded-xl p-3">
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-tv-muted mb-2 px-1">Semua sektor ({DAYS}H, rata-rata)</h3>
+        <h3 className="text-[11px] font-medium text-tv-muted mb-2 px-1">Semua sektor ({DAYS}H, rata-rata)</h3>
         <div className="space-y-1">
           {sectors.map(s => {
             const w = Math.min(Math.abs(s.pct) * 8, 50) // 6,25% = setengah lebar

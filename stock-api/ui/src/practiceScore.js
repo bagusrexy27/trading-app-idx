@@ -13,10 +13,10 @@ export const DEFAULT_SCORE = {
 }
 
 export const BADGES = [
-  { id: 'pemula',     emoji: '🐣', nama: 'Pemula',          syarat: 'Main 10 ronde',                          ok: s => s.total >= 10 },
-  { id: 'rajin',      emoji: '📅', nama: 'Rajin',           syarat: `Capai target ${DAILY_GOAL} ronde/hari 7 hari beruntun`, ok: s => s.bestDayStreak >= 7 },
-  { id: 'konsisten',  emoji: '🎯', nama: 'Konsisten',       syarat: 'Minimal 30 trade dengan total R positif', ok: s => s.total >= 30 && s.totalR > 0 },
-  { id: 'konfluensi', emoji: '🧭', nama: 'Baca Konfluensi', syarat: '10× entry saat mayoritas sinyal bilang naik', ok: s => s.followed >= 10 },
+  { id: 'pemula',     nama: 'Pemula',          syarat: 'Main 10 ronde',                          ok: s => s.total >= 10 },
+  { id: 'rajin',      nama: 'Rajin',           syarat: `Capai target ${DAILY_GOAL} ronde/hari 7 hari beruntun`, ok: s => s.bestDayStreak >= 7 },
+  { id: 'konsisten',  nama: 'Konsisten',       syarat: 'Minimal 30 trade dengan total R positif', ok: s => s.total >= 30 && s.totalR > 0 },
+  { id: 'konfluensi', nama: 'Baca Konfluensi', syarat: '10× entry saat mayoritas sinyal bilang naik', ok: s => s.followed >= 10 },
 ]
 
 // Simulasi trade beli (long) di bar-bar masa depan.

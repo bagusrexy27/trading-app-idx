@@ -18,6 +18,7 @@
 reports/
 static/
 data/portfolio.json
+data/archive/
 data/broker/
 
 # ── Air (live-reload) ────────────────────────────────────────────────────────

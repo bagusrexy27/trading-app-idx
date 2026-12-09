@@ -67,7 +67,7 @@ export function interimRows(t) {
   const i = t.interim
   if (!i) return []
   if (t.id === 'saran') return [
-    ['Jumlah Tren naik dibekukan', `${i.s1_buys_total} (syarat ≥ ${i.s1_min})`],
+    ['Jumlah tren naik dibekukan', `${i.s1_buys_total} (syarat ≥ ${i.s1_min})`],
     ['Sudah dinilai', `n = ${i.n_buy_scored}${i.n_buy_open ? `, ${i.n_buy_open} masih berjalan` : ''}`],
     ['Rata-rata hasil/trade', i.n_buy_scored ? `${dash(i.n_buy_scored, i.avg_pnl_pct, 2, '%')} (n = ${i.n_buy_scored})` : '–'],
     ['Pembanding (entry acak)', i.n_base ? `${dash(i.n_base, i.base_avg_pnl_pct, 2, '%')} (n = ${i.n_base})` : '–'],

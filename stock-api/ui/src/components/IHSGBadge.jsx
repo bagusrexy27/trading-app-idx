@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { IconWarning, IconArrowUp, IconArrowDown } from './icons'
+import { useEffect, useState, useCallback } from 'react'
 import { api } from '../api'
 import { fmt, colorOf } from '../utils'
 
@@ -9,18 +10,11 @@ export default function IHSGBadge() {
   const [error, setError]     = useState(null)
   const [refreshing, setRefreshing] = useState(false)
   const [lastTick, setLastTick] = useState(null)
-  const [pulse, setPulse]     = useState(false)
-  const prevLastRef = useRef(null)
 
   const load = useCallback(async () => {
     setRefreshing(true)
     try {
       const d = await api.ihsg()
-      if (prevLastRef.current != null && d.last !== prevLastRef.current) {
-        setPulse(true)
-        setTimeout(() => setPulse(false), 900)
-      }
-      prevLastRef.current = d.last
       setData(d)
       setError(null)
       setLastTick(new Date())
@@ -40,8 +34,8 @@ export default function IHSGBadge() {
   if (error) {
     return (
       <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-tv-red/10 border border-tv-red/30 text-tv-red text-xs">
-        <span>⚠️ IHSG: {error}</span>
-        <button onClick={load} className="underline hover:no-underline">retry</button>
+        <span className="flex items-center gap-1.5"><IconWarning size={14} />IHSG: {error}</span>
+        <button onClick={load} className="underline hover:no-underline">coba lagi</button>
       </div>
     )
   }
@@ -61,17 +55,17 @@ export default function IHSGBadge() {
 
   return (
     <div
-      className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 rounded-lg border ${bg} transition-colors ${pulse ? 'ihsg-pulse' : ''}`}
-      title={`Open ${fmt.price(data.open)} • High ${fmt.price(data.high)} • Low ${fmt.price(data.low)} • Update: ${lastTick?.toLocaleTimeString('id-ID')}`}
+      className={`flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1.5 rounded-lg border ${bg} transition-colors`}
+      title={`Buka ${fmt.price(data.open)} • Tinggi ${fmt.price(data.high)} • Rendah ${fmt.price(data.low)} • Diperbarui: ${lastTick?.toLocaleTimeString('id-ID')}`}
     >
-      <span className="text-[10px] font-bold text-tv-muted tracking-wider">IHSG</span>
+      <span className="text-[10px] font-medium text-tv-muted">IHSG</span>
 
-      <span className="text-sm font-bold tabular-nums text-tv-text">
-        {data.last.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      <span className="text-sm font-medium tabular-nums text-tv-text">
+        {fmt.num(data.last, 2)}
       </span>
 
       <span className={`text-xs font-semibold tabular-nums ${color}`}>
-        {up ? '▲' : '▼'} {Math.abs(data.change).toFixed(2)}
+        {up ? <IconArrowUp size={12} className="inline" /> : <IconArrowDown size={12} className="inline" />} {fmt.num(Math.abs(data.change), 2)}
       </span>
 
       <span className={`text-xs font-semibold tabular-nums ${color}`}>
@@ -88,7 +82,7 @@ export default function IHSGBadge() {
         onClick={load}
         disabled={refreshing}
         className="text-tv-muted hover:text-tv-text transition-colors text-[11px] ml-1 disabled:opacity-40"
-        title="Refresh IHSG"
+        title="Muat ulang IHSG"
       >
         <span className={refreshing ? 'inline-block animate-spin' : 'inline-block'}>↻</span>
       </button>

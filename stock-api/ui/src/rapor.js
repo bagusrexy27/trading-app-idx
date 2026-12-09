@@ -1,4 +1,5 @@
 // Pure helpers for the Rapor (indicator report card) view — tested in rapor.test.js.
+import { fmt } from './utils'
 
 export const GRADES = {
   A: { label: 'Valid',            cls: 'bg-tv-green/20 text-tv-green border-tv-green/40',
@@ -34,8 +35,8 @@ export function isGood(r, v) {
 // value indicators are rank correlations (IC); signals & timing are % returns.
 export function fmtMetric(r, v) {
   if (v == null || Number.isNaN(v)) return '–'
-  if (r.kind === 'value') return v.toFixed(3)
-  return `${v > 0 ? '+' : ''}${v.toFixed(2)}%`
+  if (r.kind === 'value') return fmt.num(v, 3)
+  return fmt.pct(v)
 }
 
 export function directionText(r) {

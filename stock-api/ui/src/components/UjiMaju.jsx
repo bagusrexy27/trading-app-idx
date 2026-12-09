@@ -10,7 +10,7 @@ function Card({ t }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl p-4 space-y-3 text-xs">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-bold">{t.name}</h2>
+        <h2 className="text-sm font-medium">{t.name}</h2>
         <span title={st.hint} className={`px-2 py-0.5 rounded-md border font-semibold whitespace-nowrap ${st.cls}`}>{t.status}</span>
       </div>
       <p className="text-tv-text/85 leading-relaxed">{t.rule}</p>
@@ -23,7 +23,7 @@ function Card({ t }) {
       {t.status === 'belum mulai' && <p className="text-tv-muted">{st.hint}</p>}
       {rows.length > 0 && (
         <div className="bg-tv-bg border border-tv-border rounded-md px-3 py-2">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-yellow mb-1">{t.interim.label || 'sementara — belum vonis'}</div>
+          <div className="text-[10px] font-medium text-tv-yellow mb-1">{t.interim.label || 'sementara — belum vonis'}</div>
           {rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3"><span className="text-tv-muted">{k}</span><span className="tabular-nums text-right">{v}</span></div>
           ))}

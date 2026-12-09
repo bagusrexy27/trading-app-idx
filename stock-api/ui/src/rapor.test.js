@@ -21,9 +21,9 @@ describe('isGood', () => {
 
 describe('fmtMetric', () => {
   it('IC for values, % for the rest', () => {
-    expect(fmtMetric({ kind: 'value' }, 0.0456)).toBe('0.046')
-    expect(fmtMetric({ kind: 'signal' }, 1.5)).toBe('+1.50%')
-    expect(fmtMetric({ kind: 'timing' }, -2)).toBe('-2.00%')
+    expect(fmtMetric({ kind: 'value' }, 0.0456)).toBe('0,046')
+    expect(fmtMetric({ kind: 'signal' }, 1.5)).toBe('+1,50%')
+    expect(fmtMetric({ kind: 'timing' }, -2)).toBe('−2,00%')
   })
 })
 
@@ -43,7 +43,7 @@ describe('filterRows', () => {
 describe('pctView', () => {
   it('value-indicator cells are direction-adjusted %: positive is good even for "rendah" (PBV)', () => {
     const pbv = { kind: 'value', direction: 'rendah' }
-    expect(fmtMetric(pctView(pbv), 1.2)).toBe('+1.20%')
+    expect(fmtMetric(pctView(pbv), 1.2)).toBe('+1,20%')
     expect(isGood(pctView(pbv), 1.2)).toBe(true)
   })
   it('timing cells keep their own direction', () => {

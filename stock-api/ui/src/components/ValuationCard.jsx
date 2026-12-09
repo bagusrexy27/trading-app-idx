@@ -1,15 +1,16 @@
+import { IconCheck, IconX } from './icons'
 import { fmt } from '../utils'
 
 // Pita PBV 3 tahun (teknik laporan Astronacci "5 Undervalued Stock"):
 // PBV hari ini dibanding rata-ratanya sendiri ±1/±2 standar deviasi.
 // "Undervalue" = di bawah rata-rata DAN lolos 4 saringan kualitas.
 
-const x2 = v => v?.toFixed(2)
+const x2 = v => fmt.num(v, 2)
 
 export function valuationTitle(v) {
   return [
-    `PBV ${x2(v.pbv)}x · rata-rata 3 tahun ${x2(v.mean)}x (${v.z > 0 ? '+' : ''}${v.z.toFixed(1)} SD, ${v.zone})`,
-    ...v.checks.map(c => `${c.pass ? '✓' : '✗'} ${c.name}: ${c.note}`),
+    `PBV ${x2(v.pbv)}× · rata-rata 3 tahun ${x2(v.mean)}× (${fmt.pct(v.z, 1).slice(0, -1)} SD, ${v.zone})`,
+    ...v.checks.map(c => `${c.pass ? 'lolos' : 'gagal'} ${c.name}: ${c.note}`),
   ].join('\n')
 }
 
@@ -19,7 +20,7 @@ export function ValuationChip({ v }) {
   const tone = v.undervalue ? 'text-tv-green border-tv-green/40 bg-tv-green/10' : 'text-tv-muted border-tv-border bg-tv-bg'
   return (
     <span title={valuationTitle(v)} className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${tone}`}>
-      {v.undervalue ? '💎 Undervalue' : 'PBV'} {x2(v.pbv)}x · {v.zone}
+      {v.undervalue ? 'Undervalue' : 'PBV'} {x2(v.pbv)}x · {v.zone}
     </span>
   )
 }
@@ -35,13 +36,13 @@ export default function ValuationCard({ v }) {
   return (
     <div className={`bg-tv-card border rounded-xl p-4 ${v.undervalue ? 'border-tv-green/40' : 'border-tv-border'}`}>
       <div className="flex items-center justify-between mb-2">
-        <div className="text-xs font-bold text-tv-muted uppercase">Valuasi · pita PBV 3 tahun</div>
-        {v.undervalue && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-tv-green/40 bg-tv-green/10 text-tv-green">💎 UNDERVALUE</span>}
+        <div className="text-xs font-medium text-tv-muted">Valuasi · pita PBV 3 tahun</div>
+        {v.undervalue && <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-tv-green/40 bg-tv-green/10 text-tv-green">Undervalue</span>}
       </div>
 
       <p className="text-sm leading-relaxed">
         PBV (harga ÷ nilai buku per saham) sekarang <b>{x2(v.pbv)}x</b>, rata-rata 3 tahunnya <b>{x2(v.mean)}x</b> —
-        posisi <b className={v.z < 0 ? 'text-tv-green' : 'text-tv-red'}>{v.z > 0 ? '+' : ''}{v.z.toFixed(1)} standar deviasi ({v.zone})</b>.
+        posisi <b className={v.z < 0 ? 'text-tv-green' : 'text-tv-red'}>{fmt.pct(v.z, 1).slice(0, -1)} standar deviasi ({v.zone})</b>.
       </p>
 
       <div className="relative mt-4 mb-9">
@@ -57,11 +58,11 @@ export default function ValuationCard({ v }) {
         <div className="absolute -top-1 -translate-x-1/2 w-3 h-5 rounded-sm bg-tv-blue border-2 border-tv-card" style={{ left: pos(v.z) }} title={`Sekarang ${x2(v.pbv)}x`} />
       </div>
 
-      <div className="text-[10px] font-bold text-tv-muted uppercase mb-1.5">Saringan kualitas (wajib lolos semua)</div>
+      <div className="text-[10px] font-medium text-tv-muted mb-1.5">Saringan kualitas (wajib lolos semua)</div>
       <div className="grid sm:grid-cols-2 gap-1.5">
         {v.checks.map(c => (
           <div key={c.name} className="flex items-start gap-2 text-[12px]">
-            <span className={c.pass ? 'text-tv-green' : 'text-tv-red'}>{c.pass ? '✓' : '✗'}</span>
+            <span className={c.pass ? 'text-tv-green' : 'text-tv-red'}>{c.pass ? <IconCheck size={14} /> : <IconX size={14} />}</span>
             <span><span className="font-semibold">{c.name}</span> <span className="text-tv-muted">— {c.note}</span></span>
           </div>
         ))}

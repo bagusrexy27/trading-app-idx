@@ -1,13 +1,14 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react'
 import { createChart, CandlestickSeries, LineSeries, HistogramSeries, LineStyle, CrosshairMode, PriceScaleMode, createSeriesMarkers } from 'lightweight-charts'
 import { api } from '../api'
 import { fmt, signalLabel } from '../utils'
-import { FVGZonesPrimitive } from './chart/FVGZonesPrimitive'
-import { FibZonesPrimitive } from './chart/FibZonesPrimitive'
 import { KeyLevelsPrimitive, levelColor, levelText } from './chart/KeyLevelsPrimitive'
 import { HorizonToggle, pickProj } from './Projection'
 import { describeAdjustment, ADJ_EXPLAIN } from '../ujiMaju'
 import { resample, sma, rsi, macd } from './chart/bars'
+import { TrendLinePrimitive, DRAW_COLOR, DRAW_SELECTED } from './chart/TrendLinePrimitive'
+import { loadDrawings, saveDrawings, addH, addT, removeAt, emptyDrawings, snapToOHLC, hitTest } from './chart/drawings'
+import { IconFullscreen, IconExitFullscreen, IconMagnet, IconReset, IconHLine, IconTrendLine, IconTrash } from './icons'
 
 // Batas atas proyeksi, dalam hari bursa. Panjang sebenarnya dihitung per saham
 // dari jarak target dibagi ATR — kalau dipatok tetap, semua saham tampil dengan
@@ -29,39 +30,49 @@ const futureDates = (lastDate, n) => {
   return out
 }
 
-// Fibonacci retracement levels: key in API response, label, line color
-const FIB_STYLE = [
-  ['l0',   '0%',    '#8a8f98'],
-  ['l236', '23.6%', '#7c8aff'],
-  ['l382', '38.2%', '#2ebd85'],
-  ['l500', '50%',   '#f5b950'],
-  ['l618', '61.8%', '#f6465d'],
-  ['l786', '78.6%', '#a78bfa'],
-  ['l100', '100%',  '#8a8f98'],
-]
-
 const RANGES = ['1W', '1M', '3M', '6M', '1Y', '3Y', 'All']
 const RANGE_DAYS = { '1W': 5, '1M': 22, '3M': 66, '6M': 132, '1Y': 252, '3Y': 756, 'All': 9999 }
 
 // Timeframe: candle harian dirangkum di browser jadi mingguan / bulanan.
 const TFS = [['D', 'D', 1], ['W', 'W', 5], ['M', 'M', 21]] // [key, label, hari bursa per bar]
 const PANE_H = 110 // tinggi panel RSI / MACD
-const FVG_MAX = 12 // zona FVG/iFVG aktif terdekat yang digambar
 
 const UP = '#26a69a', DOWN = '#ef5350'
-const AVWAP_COLOR = '#29b6f6'
 
 // param.time bisa berupa string 'YYYY-MM-DD' atau BusinessDay {year,month,day}
 const timeToDate = t => typeof t === 'string'
   ? t
   : `${t.year}-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`
 
+const SHORTCUTS = [
+  ['F', 'Layar penuh'],
+  ['← →', 'Geser 10 bar'],
+  ['+  −', 'Perbesar / perkecil'],
+  ['Alt R', 'Reset tampilan'],
+  ['D W M', 'Timeframe harian / mingguan / bulanan'],
+  ['Del', 'Hapus gambar terpilih'],
+  ['Esc', 'Batalkan alat / keluar layar penuh'],
+]
+
+const isTyping = t => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)
+
+function Kbd({ children }) {
+  return <kbd className="px-1.5 py-0.5 rounded-[4px] border border-tv-border bg-tv-bg font-mono text-[10px] leading-none text-tv-text whitespace-nowrap">{children}</kbd>
+}
+
+function IconBtn({ title, active, onClick, disabled, className = '', children }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} title={title} aria-label={title}
+      aria-pressed={active == null ? undefined : !!active}
+      className={`w-8 h-8 inline-flex items-center justify-center rounded-md border transition-colors disabled:opacity-30 disabled:pointer-events-none ${className}
+        ${active ? 'bg-tv-hover text-tv-text border-tv-border' : 'border-transparent text-tv-muted hover:text-tv-text hover:bg-tv-hover'}`}>
+      {children}
+    </button>
+  )
+}
+
 export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const [range, setRange] = useState('3M')
-  const [showFib, setShowFib] = useState(false)
-  const [fib, setFib] = useState(null)          // FibLevels dari API (lookback 100 bar)
-  const [showFvg, setShowFvg] = useState(false)
-  const [fvgZones, setFvgZones] = useState(null) // 3 zona FVG/iFVG terdekat dari API
   const [showLevels, setShowLevels] = useState(false)
   const [levels, setLevels] = useState(null)     // respons /levels: { date, close, atr, levels[] }
   const [showProj, setShowProj] = useState(false)
@@ -71,9 +82,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const [showSma20, setShowSma20] = useState(true)
   const [showSma50, setShowSma50] = useState(true)
   const [showVol,   setShowVol]   = useState(true)
-  // AVWAP: toggle on = klik candle untuk anchor; preset Low/High/Vol tersedia
-  const [avwapOn, setAvwapOn]         = useState(false)
-  const [avwapAnchor, setAvwapAnchor] = useState(null)  // date string
   const [tf, setTf]           = useState('D')
   const [showRsi, setShowRsi] = useState(false)
   const [showMacd, setShowMacd] = useState(false)
@@ -82,26 +90,31 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const adjustments = data.adjustments
   const [showAdj, setShowAdj] = useState(false)
   const markersRef = useRef(null)
-  // Bar yang digambar (D/W/M) + SMA-nya. FVG, AVWAP, dan Proyeksi berbasis
+
+  // ── Navigasi + alat gambar ──────────────────────────────────────────
+  const wrapRef = useRef(null)                  // blok yang masuk layar penuh
+  const [fs, setFs] = useState(false)
+  const [magnet, setMagnet] = useState(true)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [tool, setTool] = useState(null)        // null | 'h' | 't'
+  const [dr, setDr] = useState(() => loadDrawings(symbol))
+  const [sel, setSel] = useState(null)          // { kind: 'h'|'t', i }
+  const trendRef = useRef(null)                 // TrendLinePrimitive
+  const hLinesRef = useRef([])                  // price line garis horizontal
+  const pendRef = useRef(null)                  // titik pertama garis tren {t, p}
+  const live = useRef({})                       // state terbaru untuk handler chart yang dipasang sekali
+  live.current = { tool, dr, sel, magnet, daily: tf === 'D', symbol }
+  // Bar yang digambar (D/W/M) + SMA-nya. Proyeksi berbasis
   // tanggal harian, jadi hanya aktif di timeframe harian.
   const bars  = useMemo(() => resample(prices, tf), [prices, tf])
   const sma20 = useMemo(() => sma(bars, 20), [bars])
   const sma50 = useMemo(() => sma(bars, 50), [bars])
   const daily = tf === 'D'
-  useEffect(() => { if (!daily) { setShowFvg(false); setAvwapOn(false); setShowProj(false) } }, [daily])
+  useEffect(() => { if (!daily) setShowProj(false) }, [daily])
 
-  // Fetch level fibonacci saat toggle pertama dinyalakan
-  useEffect(() => {
-    if (!showFib || fib || !symbol) return
-    let alive = true
-    api.analysis.fibonacci(symbol)
-      .then(r => { if (alive) setFib(r.levels) })
-      .catch(() => { if (alive) setShowFib(false) })
-    return () => { alive = false }
-  }, [showFib, fib, symbol])
-  useEffect(() => { setFib(null); setShowFib(false); setAvwapAnchor(null); setAvwapOn(false); setFvgZones(null); setShowFvg(false); setProj(null); setShowProj(false); setLevels(null); setShowLevels(false) }, [symbol])
+  useEffect(() => { setProj(null); setShowProj(false); setLevels(null); setShowLevels(false) }, [symbol])
 
-  // Rencana trade untuk proyeksi — sumbernya Decision Engine, sama dengan tab Saran
+  // Rencana trade untuk proyeksi — sumbernya Saran, sama dengan tab Saran
   useEffect(() => {
     if (!showProj || proj || !symbol) return
     let alive = true
@@ -135,47 +148,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     return () => { alive = false }
   }, [showLevels, levels, symbol, lastDate, showToast])
 
-  // Fetch zona FVG saat toggle pertama dinyalakan — zona aktif (FVG + iFVG)
-  // dari ±1 tahun terakhir, FVG_MAX terdekat ke harga sekarang
-  useEffect(() => {
-    if (!showFvg || fvgZones || !symbol) return
-    let alive = true
-    api.analysis.fvg(symbol, 250)
-      .then(r => { if (alive) setFvgZones(r.active?.slice(0, FVG_MAX) ?? []) })
-      .catch(() => { if (alive) setShowFvg(false) })
-    return () => { alive = false }
-  }, [showFvg, fvgZones, symbol])
-
-  // gambar/hapus garis AVWAP saat anchor berubah (via backend)
-  useEffect(() => {
-    const s = avwapRef.current
-    if (!s) return
-    if (!avwapOn || !avwapAnchor) {
-      s.setData([])
-      return
-    }
-    let alive = true
-    api.analysis.avwap(symbol, avwapAnchor)
-      .then(r => {
-        if (!alive) return
-        s.setData((r.data || []).map(p => ({ time: p.date, value: p.value })))
-      })
-      .catch(() => { if (alive) s.setData([]) })
-    return () => { alive = false }
-  }, [avwapOn, avwapAnchor, symbol, prices])
-
-  // preset anchor: swing low / swing high / volume tertinggi di window range aktif
-  const presetAnchor = (kind) => {
-    if (!sliced.length) return
-    let pick = sliced[0]
-    for (const p of sliced) {
-      if (kind === 'low'  && p.low    < pick.low)    pick = p
-      if (kind === 'high' && p.high   > pick.high)   pick = p
-      if (kind === 'vol'  && p.volume > pick.volume) pick = p
-    }
-    setAvwapAnchor(pick.date)
-  }
-
   // sliced hanya untuk RangeStats + bar count — chart memuat SEMUA data,
   // range selector cuma menggeser visible window (bisa pan mundur ke histori)
   const sliced = useMemo(() => prices.slice(-RANGE_DAYS[range]), [prices, range])
@@ -190,9 +162,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const sma50Ref     = useRef(null)
   const volRef       = useRef(null)
   const barMapRef    = useRef({})     // date → bar (untuk legend)
-  const fibLinesRef  = useRef([])
-  const fvgPrimRef   = useRef(null)
-  const fibPrimRef   = useRef(null)
   const lvlPrimRef   = useRef(null)
   const lvlLinesRef  = useRef([])
   const planRef      = useRef(null)   // garis rencana: close → entry → TP1 → TP2
@@ -202,9 +171,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const coneInLoRef  = useRef(null)
   const coneMidRef   = useRef(null)   // median
   const stopLineRef  = useRef(null)
-  const avwapRef     = useRef(null)
-  const avwapOnRef   = useRef(false)  // dibaca handler klik (dibuat sekali di init)
-  useEffect(() => { avwapOnRef.current = avwapOn }, [avwapOn])
 
   // ── Create chart once ────────────────────────────────────────────────
   useEffect(() => {
@@ -221,15 +187,15 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       },
       grid: {
         vertLines: { visible: false },
-        horzLines: { color: '#2a2e3950', style: LineStyle.Dashed },
+        horzLines: { color: '#ededed10', style: LineStyle.Dashed },
       },
       crosshair: {
-        mode: CrosshairMode.Normal,
-        vertLine: { color: '#787b86', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#2a2e39' },
-        horzLine: { color: '#787b86', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#2a2e39' },
+        mode: CrosshairMode.Magnet,
+        vertLine: { color: '#787b86', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#232325' },
+        horzLine: { color: '#787b86', width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#232325' },
       },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.05, bottom: 0.28 } },
-      // rightOffset: ruang kosong di kanan candle terakhir, tempat zona FVG memanjang
+      // rightOffset: ruang kosong di kanan candle terakhir, tempat kerucut proyeksi memanjang
       timeScale: { borderVisible: false, rightOffset: 12, minBarSpacing: 0.5 },
       // The compact chart sits inside the page's scroll flow, so it must not
       // swallow the wheel or a vertical swipe — that would trap the user's
@@ -257,7 +223,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: idr,
     })
     const s50 = chart.addSeries(LineSeries, {
-      color: '#9c6bff', lineWidth: 2, lineStyle: LineStyle.Dashed,
+      color: '#7aa2f7', lineWidth: 2, lineStyle: LineStyle.Dashed,
       priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: idr,
     })
     const vol = chart.addSeries(HistogramSeries, {
@@ -267,17 +233,12 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     })
     chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false })
 
-    const fvgPrim = new FVGZonesPrimitive()
-    candle.attachPrimitive(fvgPrim)
-    fvgPrimRef.current = fvgPrim
-
-    const fibPrim = new FibZonesPrimitive()
-    candle.attachPrimitive(fibPrim)
-    fibPrimRef.current = fibPrim
-
     const lvlPrim = new KeyLevelsPrimitive()
     candle.attachPrimitive(lvlPrim)
     lvlPrimRef.current = lvlPrim
+    const trendPrim = new TrendLinePrimitive()
+    candle.attachPrimitive(trendPrim)
+    trendRef.current = trendPrim
 
     // Proyeksi ke depan. Seri ini memakai tanggal setelah bar terakhir, jadi
     // sumbu waktu ikut memanjang ke kanan dengan sendirinya.
@@ -304,18 +265,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     coneInLoRef.current = coneLine('c0', LineStyle.Solid)
     coneMidRef.current  = coneLine('ff', LineStyle.LargeDashed)
 
-    const avwap = chart.addSeries(LineSeries, {
-      color: AVWAP_COLOR, lineWidth: 2,
-      priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false, priceFormat: idr,
-    })
-
-    // klik candle = set anchor AVWAP (hanya saat toggle aktif)
-    const onClick = (param) => {
-      if (!avwapOnRef.current || !param.time) return
-      setAvwapAnchor(timeToDate(param.time))
-    }
-    chart.subscribeClick(onClick)
-
     // ── Legend OHLC kiri atas: bar di bawah kursor, atau bar terakhir ──
     const onMove = (param) => {
       const d = (param.time && barMapRef.current[timeToDate(param.time)]) || legendCtxRef.current.last
@@ -323,20 +272,60 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     }
     chart.subscribeCrosshairMove(onMove)
 
+    // Preview garis tren: dari titik pertama ke kursor
+    const onPreview = (param) => {
+      const pend = pendRef.current
+      if (!pend) return
+      const pv = { t1: pend.t, p1: pend.p }
+      if (param.time && param.point) { pv.t2 = timeToDate(param.time); pv.p2 = candle.coordinateToPrice(param.point.y) }
+      trendPrim.setPreview(pv)
+    }
+    chart.subscribeCrosshairMove(onPreview)
+
+    // Klik: pasang gambar (alat aktif) atau pilih gambar terdekat (tanpa alat)
+    const onClick = (param) => {
+      const L = live.current
+      if (!param.point) return
+      const price0 = candle.coordinateToPrice(param.point.y)
+      if (price0 == null) return
+      const date = param.time ? timeToDate(param.time) : null
+      const snap = () => L.magnet ? snapToOHLC(price0, barMapRef.current[date]) : price0
+      if (L.tool === 'h') {
+        editRef.current(d => addH(d, Math.round(snap())))
+        setTool(null)
+      } else if (L.tool === 't') {
+        if (!date || !L.daily) return
+        const p = Math.round(snap())
+        const pend = pendRef.current
+        if (!pend) { pendRef.current = { t: date, p }; trendPrim.setPreview({ t1: date, p1: p }); return }
+        if (pend.t === date) return
+        editRef.current(d => addT(d, pend.t, pend.p, date, p))
+        pendRef.current = null; trendPrim.setPreview(null)
+        setTool(null)
+      } else {
+        const ts = chart.timeScale()
+        setSel(hitTest(L.dr, param.point.x, param.point.y, { x: t => ts.timeToCoordinate(t), y: p => candle.priceToCoordinate(p) }, L.daily))
+      }
+    }
+    chart.subscribeClick(onClick)
+    // lightweight-charts reports a quick 2nd click as a double click (no click event) — finish the trend line with it
+    const onDbl = (param) => { if (live.current.tool === 't') onClick(param) }
+    chart.subscribeDblClick(onDbl)
+
     chartRef.current  = chart
     candleRef.current = candle
     sma20Ref.current  = s20
     sma50Ref.current  = s50
     volRef.current    = vol
-    avwapRef.current  = avwap
     return () => {
       chart.unsubscribeCrosshairMove(onMove)
+      chart.unsubscribeCrosshairMove(onPreview)
       chart.unsubscribeClick(onClick)
-      candle.detachPrimitive(fvgPrim)
-      candle.detachPrimitive(fibPrim)
+      chart.unsubscribeDblClick(onDbl)
+      candle.detachPrimitive(trendPrim)
+      trendRef.current = null
+      hLinesRef.current = []
       candle.detachPrimitive(lvlPrim)
-      fvgPrimRef.current = null
-      fibPrimRef.current = null
       lvlPrimRef.current = null
       lvlLinesRef.current = []
       markersRef.current = null
@@ -344,6 +333,103 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       chartRef.current = null
     }
   }, [])
+
+  // ── Gambar: simpan per saham, pulihkan saat ganti saham ──────────────
+  const editRef = useRef(null)
+  editRef.current = fn => {
+    const next = fn(live.current.dr)
+    live.current.dr = next
+    setDr(next)
+    saveDrawings(symbol, next)
+  }
+  const firstSym = useRef(symbol)
+  useEffect(() => {
+    if (firstSym.current === symbol) return // render pertama sudah memuat
+    firstSym.current = symbol
+    setDr(loadDrawings(symbol)); setSel(null); setTool(null)
+  }, [symbol])
+
+  // Gambar → chart. Garis horizontal = price line; garis tren hanya di timeframe harian
+  // (koordinatnya tanggal harian).
+  useEffect(() => {
+    const candle = candleRef.current, trend = trendRef.current
+    if (!candle || !trend) return
+    hLinesRef.current.forEach(l => candle.removePriceLine(l))
+    hLinesRef.current = dr.h.map((l, i) => {
+      const on = sel?.kind === 'h' && sel.i === i
+      return candle.createPriceLine({
+        price: l.price, color: on ? DRAW_SELECTED : DRAW_COLOR, lineWidth: on ? 2 : 1,
+        lineStyle: LineStyle.Solid, axisLabelVisible: true, title: fmt.price(l.price),
+      })
+    })
+    trend.setLines(daily ? dr.t : [], sel?.kind === 't' ? sel.i : null)
+  }, [dr, sel, daily])
+
+  // Ganti alat → batalkan garis tren yang setengah jadi, lepas pilihan
+  useEffect(() => {
+    pendRef.current = null
+    trendRef.current?.setPreview(null)
+    if (tool) setSel(null)
+  }, [tool, tf])
+
+  // Magnet
+  useEffect(() => {
+    chartRef.current?.applyOptions({ crosshair: { mode: magnet ? CrosshairMode.Magnet : CrosshairMode.Normal } })
+  }, [magnet])
+
+  // Layar penuh: state mengikuti fullscreenchange; ukuran chart diukur sinkron
+  // (di sebagian browser embedded rAF/ResizeObserver tidak jalan).
+  useEffect(() => {
+    const on = () => setFs(document.fullscreenElement === wrapRef.current)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
+  useLayoutEffect(() => {
+    const c = chartRef.current, el = containerRef.current
+    if (c && el) c.resize(el.clientWidth, el.clientHeight)
+  }, [fs])
+
+  // Popover "?" tutup kalau klik di luar
+  useEffect(() => {
+    if (!helpOpen) return
+    const close = e => { if (!e.target.closest?.('[data-help]')) setHelpOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [helpOpen])
+
+  const toggleFs = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else wrapRef.current?.requestFullscreen?.().catch(() => {})
+  }
+  const resetView = () => {
+    chartRef.current?.priceScale('right').applyOptions({ autoScale: true })
+    applyRange(range)
+  }
+  const shiftRange = (barsDx, zoom = 1) => {
+    const ts = chartRef.current?.timeScale(), r = ts?.getVisibleLogicalRange()
+    if (!r) return
+    const w = Math.max((r.to - r.from) * zoom, 5)
+    ts.setVisibleLogicalRange({ from: r.to - w + barsDx, to: r.to + barsDx })
+  }
+  const removeSel = () => { if (sel) { editRef.current(d => removeAt(d, sel.kind, sel.i)); setSel(null) } }
+  const onKeyDown = e => {
+    if (isTyping(e.target) || e.ctrlKey || e.metaKey) return
+    const k = e.key
+    let used = true
+    if (e.altKey) { if (e.code === 'KeyR') resetView(); else used = false }
+    else if (k === 'ArrowLeft') shiftRange(-10)
+    else if (k === 'ArrowRight') shiftRange(10)
+    else if (k === '+' || k === '=') shiftRange(0, 0.8)
+    else if (k === '-' || k === '_') shiftRange(0, 1.25)
+    else if (k === 'f' || k === 'F') toggleFs()
+    else if (k === 'd' || k === 'D') setTf('D')
+    else if (k === 'w' || k === 'W') setTf('W')
+    else if (k === 'm' || k === 'M') setTf('M')
+    else if (k === 'Delete' || k === 'Backspace') removeSel()
+    else if (k === 'Escape') { setTool(null); setSel(null); setHelpOpen(false) }
+    else used = false
+    if (used) e.preventDefault()
+  }
 
   // ── Visible window mengikuti range selector ──────────────────────────
   const perBar = TFS.find(t => t[0] === tf)[2]
@@ -390,11 +476,11 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     while (chart.panes().length > 1) chart.removePane(chart.panes().length - 1)
     const quiet = { priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false }
     // formatter sendiri: localization.priceFormatter (Rupiah) membulatkan & memberi titik ribuan
-    const fmt1 = { type: 'custom', minMove: 0.01, formatter: v => v.toFixed(1) }
+    const fmt1 = { type: 'custom', minMove: 0.01, formatter: v => fmt.num(v, 1) }
     let pane = 0
     if (showRsi) {
       pane++
-      const r = chart.addSeries(LineSeries, { ...quiet, color: '#9c6bff', lineWidth: 1.5, priceFormat: fmt1 }, pane)
+      const r = chart.addSeries(LineSeries, { ...quiet, color: '#7aa2f7', lineWidth: 1.5, priceFormat: fmt1 }, pane)
       r.setData(rsi(bars))
       r.createPriceLine({ price: 70, color: '#ef535080', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: '70' })
       r.createPriceLine({ price: 30, color: '#26a69a80', lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: false, title: '30' })
@@ -426,24 +512,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   useEffect(() => { sma50Ref.current?.applyOptions({ visible: showSma50 }) }, [showSma50])
   useEffect(() => { volRef.current?.applyOptions({ visible: showVol }) },     [showVol])
 
-  // ── Fibonacci retracement — horizontal price lines ───────────────────
-  useEffect(() => {
-    const candle = candleRef.current
-    if (!candle) return
-    fibLinesRef.current.forEach(l => candle.removePriceLine(l))
-    fibLinesRef.current = []
-    if (showFib && fib) {
-      fibLinesRef.current = FIB_STYLE.map(([key, lbl, color]) => candle.createPriceLine({
-        price: fib[key],
-        color: color + '80',
-        lineWidth: 1,
-        lineStyle: LineStyle.Dashed,
-        axisLabelVisible: true,
-        title: lbl,
-      }))
-    }
-  }, [showFib, fib])
-
   // ── Garis S/R otomatis: price line (label di sumbu) + zona/teks (primitive) ──
   useEffect(() => {
     const candle = candleRef.current
@@ -463,16 +531,6 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     }
     lvlPrimRef.current?.updateLevels(list)
   }, [showLevels, levels])
-
-  // ── FVG/iFVG zone boxes — custom primitive ───────────────────────────
-  useEffect(() => {
-    fvgPrimRef.current?.updateZones(showFvg && fvgZones ? fvgZones : [])
-  }, [showFvg, fvgZones])
-
-  // ── Arsiran discount/premium Fibonacci ───────────────────────────────
-  useEffect(() => {
-    fibPrimRef.current?.updateFib(showFib && fib ? fib : null)
-  }, [showFib, fib])
 
   // ── Proyeksi: jalur rencana + kerucut ATR ────────────────────────────
   useEffect(() => {
@@ -542,20 +600,20 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     const { symbol: sym, tf: t } = legendCtxRef.current
     const clr = d.close >= d.open ? UP : DOWN
     const chg = d.close - d.open
-    const pct = d.open ? (chg / d.open * 100).toFixed(2) : '0.00'
+    const pct = d.open ? fmt.pct(chg / d.open * 100) : '0,00%'
     const kv = (k, v, c = clr) => `<span style="color:#787b86">${k}</span><b style="color:${c}">${v}</b>`
     el.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px">' +
         `<b style="color:#d1d4dc;font-size:12px">${sym ?? ''}</b>` +
         `<span style="color:#787b86">${TFS.find(x => x[0] === t)?.[1] ?? ''} · ${d.date}</span>` +
         kv('O', fmt.price(d.open)) + kv('H', fmt.price(d.high)) + kv('L', fmt.price(d.low)) + kv('C', fmt.price(d.close)) +
-        `<b style="color:${clr}">${fmt.chg(chg)} (${chg >= 0 ? '+' : ''}${pct}%)</b>` +
+        `<b style="color:${clr}">${fmt.chg(chg)} (${pct})</b>` +
         kv('Vol', fmt.vol(d.volume), '#d1d4dc') +
       '</div>' +
       ((s20v != null || s50v != null)
         ? '<div style="display:flex;gap:10px;margin-top:2px">' +
             (s20v != null ? `<span style="color:#ffc107">SMA20 <b>${fmt.price(Math.round(s20v))}</b></span>` : '') +
-            (s50v != null ? `<span style="color:#9c6bff">SMA50 <b>${fmt.price(Math.round(s50v))}</b></span>` : '') +
+            (s50v != null ? `<span style="color:#7aa2f7">SMA50 <b>${fmt.price(Math.round(s50v))}</b></span>` : '') +
           '</div>'
         : '')
   }
@@ -566,13 +624,16 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
 
   return (
     <div className={compact ? 'px-3 sm:px-5 py-3 space-y-2' : 'p-4 space-y-3'}>
+      {/* Blok chart (toolbar + legend + panel) — ini yang masuk layar penuh */}
+      <div ref={wrapRef} tabIndex={-1} onKeyDown={onKeyDown}
+        className={`outline-none ${compact ? 'space-y-2' : 'space-y-3'} ${fs ? 'bg-tv-bg p-3 h-screen flex flex-col overflow-auto' : ''}`}>
 
       {/* ── Range selector + SMA legend ───────────────────────────── */}
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="flex rounded-md border border-tv-border overflow-hidden mr-1" title="Timeframe candle: D = harian, W = mingguan, M = bulanan">
           {TFS.map(([k, lbl]) => (
             <button key={k} onClick={() => setTf(k)}
-              className={`px-2 py-1 text-xs font-bold transition-colors ${tf === k ? 'bg-tv-purple/20 text-tv-purple' : 'text-tv-muted bg-tv-card hover:text-tv-text'}`}>
+              className={`px-2 py-1 text-xs font-medium transition-colors ${tf === k ? 'bg-tv-hover text-tv-text' : 'text-tv-muted bg-tv-card hover:text-tv-text'}`}>
               {lbl}
             </button>
           ))}
@@ -590,57 +651,25 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
           </button>
         ))}
         <button
-          onClick={() => setShowFib(v => !v)}
-          title="Fibonacci retracement (swing high–low 100 bar terakhir)"
-          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition-all
-            ${showFib
-              ? 'bg-tv-yellow/15 text-tv-yellow border border-tv-yellow/40 shadow-[0_0_12px_rgba(245,185,80,0.25)]'
-              : 'text-tv-muted bg-tv-card border border-tv-border hover:text-tv-text'}`}
-        >
-          𝜑 Fib
-        </button>
-        <button
-          onClick={() => setAvwapOn(v => !v)}
-          disabled={!daily}
-          title="Anchored VWAP — aktifkan lalu klik candle untuk set anchor, atau pakai preset"
-          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition-all disabled:opacity-30 disabled:pointer-events-none
-            ${avwapOn
-              ? 'bg-tv-blue/15 text-tv-blue border border-tv-blue/40 shadow-[0_0_12px_rgba(41,182,246,0.25)]'
-              : 'text-tv-muted bg-tv-card border border-tv-border hover:text-tv-text'}`}
-        >
-          ⚓ AVWAP
-        </button>
-        <button
-          onClick={() => setShowFvg(v => !v)}
-          disabled={!daily}
-          title="Fair Value Gap zones — gap 3-candle; kotak amber = iFVG (inverted)"
-          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition-all disabled:opacity-30 disabled:pointer-events-none
-            ${showFvg
-              ? 'bg-tv-purple/15 text-tv-purple border border-tv-purple/40 shadow-[0_0_12px_rgba(167,139,250,0.25)]'
-              : 'text-tv-muted bg-tv-card border border-tv-border hover:text-tv-text'}`}
-        >
-          ▦ FVG
-        </button>
-        <button
           onClick={() => setShowLevels(v => !v)}
           title="Garis support/resistance otomatis: trigger, konsolidasi, gap, low terbaru, basis harga, low 52 minggu"
-          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition-all
+          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition
             ${showLevels
-              ? 'bg-tv-red/15 text-tv-red border border-tv-red/40 shadow-[0_0_12px_rgba(239,83,80,0.25)]'
+              ? 'bg-tv-red/15 text-tv-red border border-tv-red/40'
               : 'text-tv-muted bg-tv-card border border-tv-border hover:text-tv-text'}`}
         >
-          ☰ S/R Auto
+          S/R Auto
         </button>
         <button
           onClick={() => setShowProj(v => !v)}
           disabled={!daily}
-          title="Proyeksi: jalur rencana Decision Engine (entry → TP) + kerucut terukur dari kasus historis serupa. Skenario, bukan ramalan harga."
-          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition-all disabled:opacity-30 disabled:pointer-events-none
+          title="Proyeksi: jalur rencana Saran (entry → TP) + kerucut terukur dari kasus historis serupa. Skenario, bukan ramalan harga."
+          className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-md transition disabled:opacity-30 disabled:pointer-events-none
             ${showProj
-              ? 'bg-tv-green/15 text-tv-green border border-tv-green/40 shadow-[0_0_12px_rgba(38,166,154,0.25)]'
+              ? 'bg-tv-green/15 text-tv-green border border-tv-green/40'
               : 'text-tv-muted bg-tv-card border border-tv-border hover:text-tv-text'}`}
         >
-          ⤳ Projection
+          Proyeksi
         </button>
         {showProj && <HorizonToggle value={projH} onChange={setProjH} />}
         {showProj && proj && proj.signal !== 'BUY' && proj.take_profit?.length > 0 && (
@@ -648,30 +677,49 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
             Saran {signalLabel(proj.signal)} — jalur hanya ukuran risiko kalau tetap masuk, bukan ajakan beli
           </span>
         )}
-        {avwapOn && (
-          <span className="flex items-center gap-1 text-[10px]">
-            {[['low', 'Low'], ['high', 'High'], ['vol', 'Vol×']].map(([k, lbl]) => (
-              <button key={k} onClick={() => presetAnchor(k)}
-                className="px-2 py-0.5 rounded border border-tv-border text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition-colors">
-                {lbl}
-              </button>
-            ))}
-            <span className="text-tv-muted ml-1">
-              {avwapAnchor ? <>⚓ <span style={{ color: AVWAP_COLOR }}>{avwapAnchor}</span></> : 'click candle'}
-            </span>
-          </span>
-        )}
         <div className="ml-auto flex items-center gap-2">
           <IndicatorToggle color="#ffc107" label="SMA20" dashed={false} active={showSma20} onClick={() => setShowSma20(v => !v)} />
-          <IndicatorToggle color="#9c6bff" label="SMA50" dashed={true}  active={showSma50} onClick={() => setShowSma50(v => !v)} />
+          <IndicatorToggle color="#7aa2f7" label="SMA50" dashed={true}  active={showSma50} onClick={() => setShowSma50(v => !v)} />
           <IndicatorToggle color="#8a8f98" label="Vol"   dashed={false} active={showVol}   onClick={() => setShowVol(v => !v)} />
-          <IndicatorToggle color="#9c6bff" label="RSI"   dashed={false} active={showRsi}   onClick={() => setShowRsi(v => !v)} />
+          <IndicatorToggle color="#7aa2f7" label="RSI"   dashed={false} active={showRsi}   onClick={() => setShowRsi(v => !v)} />
           <IndicatorToggle color="#2196f3" label="MACD"  dashed={false} active={showMacd}  onClick={() => setShowMacd(v => !v)} />
           <button onClick={() => setLogScale(v => !v)} title="Skala logaritmik — jarak % yang sama terlihat sama tinggi (berguna untuk rentang bertahun-tahun)"
-            className={`px-2 py-1 rounded-md border text-[10px] font-bold transition-all ${logScale ? 'border-tv-border bg-tv-card text-tv-text' : 'border-transparent text-tv-muted opacity-60 hover:opacity-90'}`}>
+            className={`px-2 py-1 rounded-md border text-[10px] font-medium transition ${logScale ? 'border-tv-border bg-tv-card text-tv-text' : 'border-transparent text-tv-muted opacity-60 hover:opacity-90'}`}>
             LOG
           </button>
           <span className="text-[10px] text-tv-muted tabular-nums ml-2">{sliced.length} hari</span>
+        </div>
+
+        {/* ── Navigasi + alat gambar ── */}
+        <div className="flex items-center gap-1 pl-2 ml-1 border-l border-tv-border relative" data-help>
+          {document.fullscreenEnabled && (
+            <IconBtn title={fs ? 'Keluar layar penuh' : 'Layar penuh'} active={fs} onClick={toggleFs}>
+              {fs ? <IconExitFullscreen /> : <IconFullscreen />}
+            </IconBtn>
+          )}
+          <IconBtn title="Magnet" active={magnet} onClick={() => setMagnet(v => !v)}><IconMagnet /></IconBtn>
+          <IconBtn title="Reset zoom (Alt+R)" onClick={resetView}><IconReset /></IconBtn>
+          <div className="hidden sm:flex items-center gap-1">
+            <IconBtn title="Garis horizontal" active={tool === 'h'} onClick={() => setTool(t => t === 'h' ? null : 'h')}><IconHLine /></IconBtn>
+            <IconBtn title={daily ? 'Garis tren' : 'Garis tren hanya di timeframe harian'} active={tool === 't'} disabled={!daily}
+              onClick={() => setTool(t => t === 't' ? null : 't')}><IconTrendLine /></IconBtn>
+            <IconBtn title="Hapus semua gambar" disabled={!dr.h.length && !dr.t.length}
+              onClick={() => { editRef.current(() => emptyDrawings()); setSel(null) }}><IconTrash /></IconBtn>
+          </div>
+          <IconBtn title="Pintasan keyboard" active={helpOpen} onClick={() => setHelpOpen(v => !v)}>
+            <span className="font-mono text-xs leading-none">?</span>
+          </IconBtn>
+          {helpOpen && (
+            <div className="absolute right-0 top-full mt-1 z-40 w-72 bg-tv-card border border-tv-border rounded-lg p-3 space-y-1.5">
+              <div className="text-[11px] font-medium text-tv-text mb-1">Pintasan keyboard</div>
+              {SHORTCUTS.map(([k, d]) => (
+                <div key={k} className="flex items-center justify-between gap-3 text-[11px] text-tv-muted">
+                  <span>{d}</span><Kbd>{k}</Kbd>
+                </div>
+              ))}
+              <p className="text-[10px] text-tv-muted pt-1.5 border-t border-tv-border">Aktif saat chart difokus (klik chart) atau layar penuh. Garis tren hanya tampil di timeframe harian.</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -679,27 +727,27 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       <RangeStats range={range} sliced={sliced} />
 
       {/* ── Yesterday session card (visible only on 1W range) ─────── */}
-      {!compact && range === '1W' && yesterday && today && (
+      {!compact && !fs && range === '1W' && yesterday && today && (
         <YesterdayCard yesterday={yesterday} today={today} />
       )}
 
       {/* ── Chart card: candlestick + SMA + volume dalam satu canvas ── */}
-      <div className="bg-tv-card border border-tv-border rounded-xl overflow-hidden chart-scan p-2 sm:p-3">
+      <div className={`bg-tv-card border border-tv-border rounded-xl overflow-hidden chart-scan p-2 sm:p-3 ${fs ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
         <div
-          className={compact ? 'relative h-[200px] sm:h-[clamp(240px,34vh,380px)]' : 'relative'}
-          style={{
+          className={fs ? 'relative flex-1 min-h-0' : compact ? 'relative h-[200px] sm:h-[clamp(240px,34vh,380px)]' : 'relative'}
+          style={fs ? undefined : {
             ...(compact ? {} : { height: 500 }),
             // panel RSI/MACD menambah tinggi, bukan memeras chart harga
             ...(panes ? { height: `calc(${compact ? 'clamp(240px,34vh,380px)' : '500px'} + ${panes * PANE_H}px)` } : {}),
           }}
         >
-          <div ref={containerRef} className="absolute inset-0" />
+          <div ref={containerRef} className="absolute inset-0" style={tool ? { cursor: 'crosshair' } : undefined} />
           <div
             ref={legendRef}
             style={{
               position: 'absolute', top: 4, left: 6, right: 70, zIndex: 20, pointerEvents: 'none',
               fontSize: 11, fontFamily: 'Inter, sans-serif', lineHeight: 1.5, color: '#d1d4dc',
-              textShadow: '0 0 4px #131722',
+              textShadow: '0 0 4px #141415',
             }}
           />
           {adjustments?.length > 0 && (
@@ -727,6 +775,8 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
         </div>
       </div>
 
+      </div>
+
       {showLevels && levels && <KeyLevelList data={levels} />}
 
       {!compact && <ChartGlossary />}
@@ -739,52 +789,17 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
 // instruksi beli/jual — indikator memberi konteks, bukan keputusan.
 const GLOSSARY = [
   {
-    icon: '𝜑', color: 'text-tv-yellow', term: 'Fibonacci Retracement',
-    what: 'Garis-garis mendatar antara titik tertinggi dan terendah dalam 100 hari terakhir, dibagi pada rasio 23,6% · 38,2% · 50% · 61,8% · 78,6%.',
-    how: 'Setelah harga bergerak jauh, biasanya ia mundur dulu sebagian sebelum lanjut. Level-level ini adalah tempat harga sering berhenti mundur.',
-  },
-  {
-    icon: '▬', color: 'text-tv-green', term: 'Discount (arsiran hijau)',
-    what: 'Area di bawah level 50% — harga sedang berada di paruh bawah rentangnya.',
-    how: 'Dianggap "relatif murah" dibanding pergerakan terakhir. Bukan berarti pasti naik — saham yang jatuh terus juga selalu terlihat murah.',
-  },
-  {
-    icon: '▬', color: 'text-tv-red', term: 'Premium (arsiran merah)',
-    what: 'Area di atas level 50% — harga di paruh atas rentangnya.',
-    how: 'Dianggap "relatif mahal". Pembeli yang masuk di sini menanggung risiko lebih besar karena jarak ke titik tertinggi makin dekat.',
-  },
-  {
-    icon: '▬', color: 'text-tv-yellow', term: 'Golden Pocket (61,8–78,6%)',
-    what: 'Pita kuning pekat di dalam area discount.',
-    how: 'Bagian yang paling banyak diperhatikan trader. Karena banyak yang menaruh order di situ, harga sering bereaksi di area ini.',
-  },
-  {
-    icon: '⚓', color: 'text-tv-blue', term: 'AVWAP (Anchored VWAP)',
-    what: 'Harga rata-rata sejak satu tanggal yang kamu pilih, dibobot volume — jadi hari bervolume besar lebih berpengaruh.',
-    how: 'Kira-kira "rata-rata modal" orang yang masuk sejak tanggal itu. Harga di atas garis = mayoritas mereka untung; di bawah = mayoritas rugi.',
-  },
-  {
-    icon: '▦', color: 'text-tv-purple', term: 'FVG (Fair Value Gap)',
-    what: 'Celah harga dari tiga candle berurutan yang melompat tanpa transaksi bertemu di tengahnya. Ditampilkan zona yang masih aktif dari ±1 tahun terakhir (maksimal 12 terdekat), memanjang ke kanan sampai area kosong setelah candle terakhir.',
-    how: 'Menandai lompatan yang terlalu cepat. Harga cukup sering kembali "mengisi" celah ini sebelum melanjutkan arah.',
-  },
-  {
-    icon: '▦', color: 'text-tv-yellow', term: 'iFVG (inverted FVG)',
-    what: 'Kotak amber — FVG yang sudah ditembus harga (ditutup melewatinya). Kotaknya dimulai dari candle yang menembus, karena sejak saat itulah perannya berbalik.',
-    how: 'Setelah ditembus, celah itu berganti peran: yang tadinya menahan dari bawah kini menekan dari atas, dan sebaliknya.',
-  },
-  {
-    icon: '☰', color: 'text-tv-red', term: 'S/R Auto',
+    term: 'S/R Auto',
     what: 'Garis support (hijau) dan resistance (merah) yang dihitung otomatis: trigger konfirmasi (oranye, close yang berulang di atas harga), area konsolidasi, gap yang belum tertutup, low terbaru, basis harga lama, dan low 52 minggu (biru).',
     how: 'Peta tempat harga dulu berhenti atau berbalik — bukan sinyal beli/jual. Close di atas trigger = tanda pertama penurunan berhenti; close di bawah support terdekat = penurunan berlanjut.',
   },
   {
-    icon: '⤳', color: 'text-tv-green', term: 'Proyeksi',
-    what: 'Garis hijau putus-putus: harga sekarang → area entry → target 1 → target 2, memakai rencana dari Decision Engine. Garis merah = stop loss.',
+    term: 'Proyeksi',
+    what: 'Garis hijau putus-putus: harga sekarang → area entry → target 1 → target 2, memakai rencana dari Saran. Garis merah = stop loss.',
     how: 'Ini skenario, BUKAN ramalan. Artinya "kalau rencana ini berjalan, jalurnya kira-kira begini" — bukan "harga akan ke sini".',
   },
   {
-    icon: '⋯', color: 'text-tv-muted', term: 'Kerucut proyeksi',
+    term: 'Kerucut proyeksi',
     what: 'Garis abu-abu yang melebar ke kanan, diukur dari kasus historis dengan skor & kondisi IHSG serupa. Titik-titik luar = 8 dari 10 kasus berakhir di dalamnya, garis dalam = separuh kasus, putus-putus tengah = nilai tengah.',
     how: 'Menunjukkan ke mana harga biasanya bergerak dalam 5/10/20 hari bursa — bukan ke mana harga PASTI pergi. Kalau nilai tengahnya miring ke bawah, kasus serupa dulu lebih sering turun.',
   },
@@ -798,7 +813,7 @@ function ChartGlossary() {
         onClick={() => setOpen(v => !v)}
         className="w-full flex items-center gap-2 px-4 py-2.5 text-left hover:bg-tv-hover transition-colors"
       >
-        <span className="text-xs font-bold text-tv-text">📖 Arti Istilah di Chart</span>
+        <span className="text-xs font-medium text-tv-text">Arti istilah di chart</span>
         <span className="text-[10px] text-tv-muted">untuk yang baru mulai</span>
         <span className={`ml-auto text-tv-muted text-xs transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
       </button>
@@ -808,10 +823,9 @@ function ChartGlossary() {
           {GLOSSARY.map(g => (
             <div key={g.term} className="px-4 py-3">
               <div className="flex items-center gap-2 mb-1">
-                <span className={`${g.color} text-sm w-4 text-center`}>{g.icon}</span>
-                <span className="text-xs font-bold text-tv-text">{g.term}</span>
+                <span className="text-xs font-medium text-tv-text">{g.term}</span>
               </div>
-              <div className="pl-6 space-y-1">
+              <div className="space-y-1">
                 <p className="text-[11px] text-tv-muted leading-relaxed">{g.what}</p>
                 <p className="text-[11px] text-tv-text/80 leading-relaxed">
                   <span className="text-tv-muted">Cara baca: </span>{g.how}
@@ -848,7 +862,7 @@ function RangeStats({ range, sliced }) {
   }
   const avgVol = totalVol / sliced.length
 
-  const RANGE_LABELS = { '1W': '1 Week', '1M': '1 Month', '3M': '3 Months', '6M': '6 Months', '1Y': '1 Year', '3Y': '3 Years', 'All': 'All data' }
+  const RANGE_LABELS = { '1W': '1 Minggu', '1M': '1 Bulan', '3M': '3 Bulan', '6M': '6 Bulan', '1Y': '1 Tahun', '3Y': '3 Tahun', 'All': 'Semua data' }
 
   return (
     <div key={range} className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-2.5 bg-tv-card border border-tv-border rounded-lg text-xs animate-slide-down">
@@ -858,25 +872,25 @@ function RangeStats({ range, sliced }) {
 
       {/* Perubahan harga */}
       <div className="flex items-center gap-1.5">
-        <span className="text-tv-muted">Change</span>
-        <span className={`font-bold tabular-nums ${pos ? 'text-tv-green' : 'text-tv-red'}`}>
-          {pos ? '+' : ''}{fmt.price(chg)} ({pos ? '+' : ''}{pct.toFixed(2)}%)
+        <span className="text-tv-muted">Perubahan</span>
+        <span className={`font-medium tabular-nums ${pos ? 'text-tv-green' : 'text-tv-red'}`}>
+          {fmt.chg(chg)} ({fmt.pct(pct)})
         </span>
       </div>
 
       {/* Range harga */}
       <div className="flex items-center gap-1.5">
-        <span className="text-tv-muted">High</span>
+        <span className="text-tv-muted">Tertinggi</span>
         <span className="font-semibold tabular-nums text-tv-green">{fmt.price(hi)}</span>
       </div>
       <div className="flex items-center gap-1.5">
-        <span className="text-tv-muted">Low</span>
+        <span className="text-tv-muted">Terendah</span>
         <span className="font-semibold tabular-nums text-tv-red">{fmt.price(lo)}</span>
       </div>
 
       {/* Avg volume */}
       <div className="flex items-center gap-1.5">
-        <span className="text-tv-muted">Avg Vol</span>
+        <span className="text-tv-muted">Rata-rata vol</span>
         <span className="font-semibold tabular-nums text-tv-text">{fmt.vol(avgVol)}</span>
       </div>
 
@@ -900,29 +914,28 @@ function YesterdayCard({ yesterday: y, today: t }) {
   const gapPct = y.close ? (gap / y.close * 100) : 0
 
   const cls = (up) => up ? 'text-tv-green' : 'text-tv-red'
-  const sign = (v) => v > 0 ? '+' : ''
-
+  
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-[10px] font-bold text-tv-muted uppercase tracking-wider">Session Comparison</span>
-        <span className="text-[10px] text-tv-muted/60">yesterday vs latest</span>
+        <span className="text-[10px] font-medium text-tv-muted">Perbandingan sesi</span>
+        <span className="text-[10px] text-tv-muted/60">kemarin dan terbaru</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         {/* Yesterday */}
         <div className="bg-tv-bg rounded-lg p-3 border border-tv-border/50">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] text-tv-muted">Yesterday</span>
+            <span className="text-[10px] text-tv-muted">Kemarin</span>
             <span className="text-[10px] text-tv-muted">{y.date}</span>
           </div>
           {/* Mini candle visual */}
           <div className="flex items-center gap-2 mb-2">
             <CandleVisual p={y} />
             <div>
-              <div className={`text-base font-bold tabular-nums ${cls(yUp)}`}>{fmt.price(y.close)}</div>
+              <div className={`text-base font-medium tabular-nums ${cls(yUp)}`}>{fmt.price(y.close)}</div>
               <div className={`text-[11px] font-semibold tabular-nums ${cls(yUp)}`}>
-                {sign(yChg)}{fmt.price(yChg)} ({sign(yPct)}{yPct.toFixed(2)}%)
+                {fmt.chg(yChg)} ({fmt.pct(yPct)})
               </div>
             </div>
           </div>
@@ -937,15 +950,15 @@ function YesterdayCard({ yesterday: y, today: t }) {
         {/* Latest / Today */}
         <div className="bg-tv-bg rounded-lg p-3 border border-tv-border/50">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] text-tv-muted">Latest</span>
+            <span className="text-[10px] text-tv-muted">Terbaru</span>
             <span className="text-[10px] text-tv-muted">{t.date}</span>
           </div>
           <div className="flex items-center gap-2 mb-2">
             <CandleVisual p={t} />
             <div>
-              <div className={`text-base font-bold tabular-nums ${cls(tUp)}`}>{fmt.price(t.close)}</div>
+              <div className={`text-base font-medium tabular-nums ${cls(tUp)}`}>{fmt.price(t.close)}</div>
               <div className={`text-[11px] font-semibold tabular-nums ${cls(tUp)}`}>
-                {sign(tChg)}{fmt.price(tChg)} ({sign(tPct)}{tPct.toFixed(2)}%)
+                {fmt.chg(tChg)} ({fmt.pct(tPct)})
               </div>
             </div>
           </div>
@@ -961,9 +974,9 @@ function YesterdayCard({ yesterday: y, today: t }) {
       {/* Gap info */}
       {gap !== 0 && (
         <div className="mt-3 pt-3 border-t border-tv-border/50 flex items-center justify-between text-[11px]">
-          <span className="text-tv-muted">Gap Open (prev close → today open)</span>
-          <span className={`font-bold tabular-nums ${gap > 0 ? 'text-tv-green' : 'text-tv-red'}`}>
-            {sign(gap)}{fmt.price(gap)} ({sign(gapPct)}{gapPct.toFixed(2)}%)
+          <span className="text-tv-muted">Gap buka (close kemarin ke open hari ini)</span>
+          <span className={`font-medium tabular-nums ${gap > 0 ? 'text-tv-green' : 'text-tv-red'}`}>
+            {fmt.chg(gap)} ({fmt.pct(gapPct)})
           </span>
         </div>
       )}
@@ -996,7 +1009,7 @@ function IndicatorToggle({ color, label, dashed, active, onClick }) {
     <button
       onClick={onClick}
       title={`${active ? 'Sembunyikan' : 'Tampilkan'} ${label}`}
-      className={`flex items-center gap-1.5 px-2 py-1 rounded-md border transition-all duration-200
+      className={`flex items-center gap-1.5 px-2 py-1 rounded-md border transition duration-200
         ${active
           ? 'border-tv-border bg-tv-card'
           : 'border-transparent bg-transparent opacity-40 hover:opacity-70'}`}
@@ -1019,12 +1032,12 @@ function IndicatorToggle({ color, label, dashed, active, onClick }) {
 function KeyLevelList({ data }) {
   const res = data.levels.filter(l => l.side === 'resistance').reverse()
   const sup = data.levels.filter(l => l.side === 'support')
-  const pct = p => ((p - data.close) / data.close * 100).toFixed(1)
+  const pct = p => (p - data.close) / data.close * 100
   const Row = ({ l }) => (
     <div className="flex items-center gap-2 text-xs py-0.5">
       <span className="w-2.5 h-0.5 rounded shrink-0" style={{ background: levelColor(l) }} />
       <span className="text-tv-text truncate">{levelText(l)}</span>
-      <span className="ml-auto tabular-nums text-tv-muted">{pct(l.price) > 0 ? '+' : ''}{pct(l.price)}%</span>
+      <span className="ml-auto tabular-nums text-tv-muted">{fmt.pct(pct(l.price), 1)}</span>
     </div>
   )
   return (

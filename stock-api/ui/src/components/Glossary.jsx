@@ -9,7 +9,7 @@ export default function Glossary() {
 
   return (
     <div className="p-5 sm:p-7 max-w-3xl mx-auto">
-      <h1 className="text-2xl font-extrabold tracking-tight">Kamus</h1>
+      <h1 className="text-2xl font-medium">Kamus</h1>
       <p className="text-xs text-tv-muted mt-1 mb-4">
         Istilah yang dipakai di aplikasi ini. Kata bergaris titik-titik di halaman lain bisa diklik untuk penjelasan singkat.
       </p>
@@ -24,11 +24,11 @@ export default function Glossary() {
         if (!rows.length) return null
         return (
           <section key={cat} className="mb-6">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-tv-muted mb-2">{cat}</h2>
+            <h2 className="text-[11px] font-medium text-tv-muted mb-2">{cat}</h2>
             <dl className="bg-tv-card border border-tv-border rounded-xl divide-y divide-tv-border/60">
               {rows.map(([k, g]) => (
                 <div key={k} id={`kamus-${k}`} className="px-4 py-3">
-                  <dt className="text-sm font-bold">{g.istilah}</dt>
+                  <dt className="text-sm font-medium">{g.istilah}</dt>
                   <dd className="text-xs text-tv-text/85 leading-relaxed mt-0.5">{g.arti}</dd>
                 </div>
               ))}

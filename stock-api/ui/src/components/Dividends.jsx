@@ -1,3 +1,4 @@
+import { IconStar } from './icons'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { api } from '../api'
 import { fmt } from '../utils'
@@ -67,7 +68,7 @@ export default function Dividends({ stocks, onSelectStock, showToast }) {
     if (entry.status === 'resmi') entry.est_month = ''
     else entry.cum_date = ''
     const next = entry.id ? manual.map(d => d.id === entry.id ? entry : d) : [...manual, { ...entry, id: String(Date.now()) }]
-    if (await persist(next, `✓ Dividen ${entry.symbol} disimpan`)) setForm(null)
+    if (await persist(next, `Dividen ${entry.symbol} disimpan`)) setForm(null)
   }
 
   const remove = (d) => {
@@ -92,7 +93,7 @@ export default function Dividends({ stocks, onSelectStock, showToast }) {
     <div className="p-5 space-y-5 animate-fade-in">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold">Kalender Dividen</h2>
+          <h2 className="text-base font-medium">Kalender Dividen</h2>
           <p className="text-xs text-tv-muted mt-0.5 max-w-2xl">
             Otomatis dari riwayat dividen semua saham di watchlist (Yahoo Finance). <b className="text-tv-text">Perkiraan</b> = pola
             tahun lalu, belum resmi. Beli paling lambat di <b className="text-tv-text">cum date</b> (1 hari bursa sebelum ex date)
@@ -102,7 +103,7 @@ export default function Dividends({ stocks, onSelectStock, showToast }) {
         <div className="flex flex-shrink-0 gap-2">
           <button onClick={() => load(true)} disabled={loading}
             className="px-3 py-2 text-xs font-semibold rounded-lg border border-tv-border text-tv-muted hover:text-tv-text disabled:opacity-50">
-            {loading ? 'Mencari…' : '↻ Perbarui'}
+            {loading ? 'Mencari…' : 'Perbarui'}
           </button>
           <button onClick={() => setForm({ ...EMPTY })}
             className="px-3 py-2 text-xs font-semibold bg-tv-blue rounded-lg text-white hover:bg-tv-blue/80">
@@ -113,7 +114,7 @@ export default function Dividends({ stocks, onSelectStock, showToast }) {
 
       <label className="flex items-center gap-2 text-xs text-tv-muted">
         <input type="checkbox" checked={mineOnly} onChange={e => setMineOnly(e.target.checked)} />
-        Hanya saham di Portofolio ⭐
+        Hanya saham di Portofolio
       </label>
 
       {loading && list.length === 0 ? (
@@ -146,7 +147,7 @@ export default function Dividends({ stocks, onSelectStock, showToast }) {
 function MonthGroup({ ym, items, past, prices, holdings, ...rest }) {
   return (
     <div>
-      <div className="text-[11px] font-bold uppercase tracking-wider text-tv-muted mb-2">{monthLabel(ym)}</div>
+      <div className="text-[11px] font-medium text-tv-muted mb-2">{monthLabel(ym)}</div>
       <div className="space-y-2">
         {items.map(d => <DividendRow key={d.id} d={d} price={prices[d.symbol]} qty={holdings[d.symbol]} past={past} {...rest} />)}
       </div>
@@ -155,9 +156,9 @@ function MonthGroup({ ym, items, past, prices, holdings, ...rest }) {
 }
 
 const BADGE = {
-  resmi:     ['RESMI', 'bg-tv-green/15 text-tv-green'],
-  perkiraan: ['PERKIRAAN', 'bg-tv-hover text-tv-muted'],
-  riwayat:   ['SUDAH DIBAGI', 'bg-tv-hover text-tv-muted'],
+  resmi:     ['Resmi', 'bg-tv-green/15 text-tv-green'],
+  perkiraan: ['Perkiraan', 'bg-tv-hover text-tv-muted'],
+  riwayat:   ['Sudah dibagi', 'bg-tv-hover text-tv-muted'],
 }
 
 function DividendRow({ d, price, qty, past, onSelect, onEdit, onDelete }) {
@@ -169,18 +170,18 @@ function DividendRow({ d, price, qty, past, onSelect, onEdit, onDelete }) {
   return (
     <div className={`bg-tv-card border rounded-xl p-3 ${est ? 'border-dashed border-tv-border' : 'border-tv-border'}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={() => onSelect(d.symbol)} className="text-sm font-bold hover:text-tv-blue">{d.symbol}</button>
-        {qty > 0 && <span title="Ada di Portofolio">⭐</span>}
+        <button onClick={() => onSelect(d.symbol)} className="text-sm font-medium hover:text-tv-blue">{d.symbol}</button>
+        {qty > 0 && <span title="Ada di Portofolio" className="text-tv-sub"><IconStar size={14} /></span>}
         {d.type && <span className="text-[10px] px-1.5 py-0.5 rounded bg-tv-hover text-tv-muted capitalize">{d.type}{d.fiscal_year ? ` TB ${d.fiscal_year}` : ''}</span>}
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${badgeCls}`}>{badge}</span>
+        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${badgeCls}`}>{badge}</span>
         {!past && days != null && days >= 0 && (
-          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${days <= 7 ? 'bg-tv-yellow/15 text-tv-yellow' : 'bg-tv-blue/15 text-tv-blue'}`}>
-            {est ? '± ' : ''}{days === 0 ? 'HARI INI' : `H-${days}`}
+          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${days <= 7 ? 'bg-tv-yellow/15 text-tv-yellow' : 'bg-tv-blue/15 text-tv-blue'}`}>
+            {est ? '± ' : ''}{days === 0 ? 'Hari ini' : `H-${days}`}
           </span>
         )}
         {!d.auto && (
           <div className="ml-auto flex gap-1">
-            <button onClick={() => onEdit({ ...d, amount: d.amount || '' })} className="text-[11px] px-2 py-0.5 text-tv-muted hover:text-tv-text">Edit</button>
+            <button onClick={() => onEdit({ ...d, amount: d.amount || '' })} className="text-[11px] px-2 py-0.5 text-tv-muted hover:text-tv-text">Ubah</button>
             <button onClick={() => onDelete(d)} className="text-[11px] px-2 py-0.5 text-tv-muted hover:text-tv-red">Hapus</button>
           </div>
         )}
@@ -188,7 +189,7 @@ function DividendRow({ d, price, qty, past, onSelect, onEdit, onDelete }) {
 
       <div className={`mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs ${est ? 'text-tv-muted' : ''}`}>
         <Field label={est ? 'Nominal (pola lalu)' : 'Nominal'} value={d.amount > 0 ? `Rp${fmt.price(Math.round(d.amount * 100) / 100)}/saham` : 'belum diketahui'} />
-        <Field label="Yield (harga kini)" value={yieldPct != null ? `${yieldPct.toFixed(1)}% · ${fmt.price(price)}` : '-'} />
+        <Field label="Yield (harga kini)" value={yieldPct != null ? `${fmt.num(yieldPct, 1)}% · ${fmt.price(price)}` : '-'} />
         {d.cum_date
           ? <Field label="Cum date" value={dateLabel(d.cum_date)} />
           : d.ex_date
@@ -229,7 +230,7 @@ function DividendForm({ form, setForm, onSubmit, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <form onSubmit={onSubmit} onClick={e => e.stopPropagation()}
         className="w-full max-w-md bg-tv-card border border-tv-border rounded-xl p-5 space-y-3 max-h-[90vh] overflow-auto">
-        <h3 className="text-sm font-bold">{form.id ? 'Edit' : 'Catat'} Pengumuman Dividen</h3>
+        <h3 className="text-sm font-medium">{form.id ? 'Ubah' : 'Catat'} pengumuman dividen</h3>
         <p className="text-[11px] text-tv-muted">Opsional — riwayat & perkiraan sudah otomatis. Pakai ini kalau emiten sudah mengumumkan jadwal resmi.</p>
         <div className="grid grid-cols-2 gap-3">
           <Label text="Kode saham"><input required value={form.symbol} onChange={set('symbol')} placeholder="AADI" className={input} /></Label>

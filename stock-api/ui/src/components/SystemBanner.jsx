@@ -29,7 +29,7 @@ export default function SystemBanner() {
       {stale.length > 0 && (
         <div className={cls + 'text-tv-yellow'}>
           Data basi: {stale.length} saham belum punya data sesi {s.session} ({stale.slice(0, 5).join(', ')}
-          {stale.length > 5 ? `, +${stale.length - 5}` : ''}) — jalankan Update All.
+          {stale.length > 5 ? `, +${stale.length - 5}` : ''}) — jalankan Perbarui semua.
         </div>
       )}
     </>

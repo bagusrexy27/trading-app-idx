@@ -1,16 +1,17 @@
 // Helper murni untuk tampilan "Jangka panjang" (portofolio murah + sehat).
+import { fmt } from './utils'
 const DASH = '—'
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x)
 
 // Kelipatan (PER, PBV, DER): 5.62 → "5.6×"
-export const fmtRatio = (x) => (isNum(x) ? `${x.toFixed(1)}×` : DASH)
+export const fmtRatio = (x) => (isNum(x) ? fmt.mult(x, 1) : DASH)
 export const fmtMultiple = fmtRatio
 
 // Skor 0–1 → bilangan bulat 0–100
 export const fmtScore = (x) => (isNum(x) ? String(Math.round(x * 100)) : DASH)
 
 // Pecahan → persen 1 desimal (ROE, EBITDA÷EV, total backtest)
-export const fmtPercent = (x) => (isNum(x) ? `${(x * 100).toFixed(1)}%` : DASH)
+export const fmtPercent = (x) => (isNum(x) ? `${fmt.num(x * 100, 1)}%` : DASH)
 
 export const fmtYear = (x) => (isNum(x) ? String(x) : DASH)
 

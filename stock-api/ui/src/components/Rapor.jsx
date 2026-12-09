@@ -1,6 +1,8 @@
+import { IconWarning } from './icons'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { GRADES, KIND_LABEL, MOODS, PERIODS, isGood, fmtMetric, directionText, filterRows, pctView } from '../rapor'
+import { fmt } from '../utils'
 
 const UjiMaju = lazy(() => import('./UjiMaju'))
 
@@ -10,7 +12,7 @@ function GradeBadge({ r }) {
   const g = GRADES[r.grade] || GRADES.D
   return (
     <span title={g.label}
-      className={`inline-flex items-center justify-center w-8 h-7 rounded-md border text-sm font-extrabold ${g.cls}`}>
+      className={`inline-flex items-center justify-center w-8 h-7 rounded-md border text-sm font-medium ${g.cls}`}>
       {r.grade}
     </span>
   )
@@ -39,46 +41,46 @@ function Detail({ r, bench }) {
   return (
     <div className="px-4 pb-4 pt-1 space-y-3 text-xs">
       <p className="text-tv-text/85 leading-relaxed">{r.explain}</p>
-      {r.note && <p className="text-tv-yellow">⚠️ {r.note}</p>}
+      {r.note && <p className="text-tv-yellow flex items-start gap-1.5"><IconWarning size={14} className="shrink-0 mt-0.5" />{r.note}</p>}
       <div className="bg-tv-bg border border-tv-border rounded-md px-3 py-2 space-y-0.5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Kenapa nilai {r.grade}</div>
+        <div className="text-[10px] font-medium text-tv-muted mb-1">Kenapa nilai {r.grade}</div>
         {(r.reasons || []).map(x => <div key={x}>• {x}</div>)}
         <div className="text-tv-muted">
-          p (block bootstrap per bulan) {r.p?.toFixed(4)} · {r.n_eff} bulan berbeda
+          p (block bootstrap per bulan) {fmt.num(r.p, 4)} · {r.n_eff} bulan berbeda
           {r.random_entry && <> · beli acak: median {fmtMetric(r, r.random_entry.p50)}, p95 {fmtMetric(r, r.random_entry.p95)}</>}
         </div>
       </div>
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Edge setelah biaya (−0,4%/trade)</div>
+        <div className="text-[10px] font-medium text-tv-muted mb-1">Edge setelah biaya (−0,4%/trade)</div>
         <Cells r={{ ...r, kind: 'signal' }} keys={PERIODS} values={r.edge_net} />
       </div>
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Per tahun</div>
+        <div className="text-[10px] font-medium text-tv-muted mb-1">Per tahun</div>
         <Cells r={r} keys={years} values={r.by_year} />
       </div>
       <div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Per suasana pasar (RSI IHSG)</div>
+        <div className="text-[10px] font-medium text-tv-muted mb-1">Per suasana pasar (RSI IHSG)</div>
         <Cells r={r} keys={MOODS.map(m => [m, m])} values={r.by_mood} counts={r.mood_n} />
       </div>
       {r.kind !== 'timing' && (
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Horizon (hari bursa)</div>
+          <div className="text-[10px] font-medium text-tv-muted mb-1">Horizon (hari bursa)</div>
           <Cells r={r} keys={['5', '10', '20', '60'].map(h => [h, `${h} hari`])} values={r.horizons} />
         </div>
       )}
       {r.kind === 'signal' && r.trade_atr && (
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">
+          <div className="text-[10px] font-medium text-tv-muted mb-1">
             Kalau ditradingkan (stop −1,5 ATR, target +3 ATR, maks 20 hari) — rata-rata hasil/trade
           </div>
           <Cells r={r} keys={PERIODS} values={r.trade_atr} />
-          <p className="text-tv-muted mt-1">Menang lawan pasar: {r.hit_pct?.toFixed(1)}% dari {r.n.toLocaleString('id-ID')} sinyal.</p>
+          <p className="text-tv-muted mt-1">Menang lawan pasar: {fmt.num(r.hit_pct, 1)}% dari {r.n.toLocaleString('id-ID')} sinyal.</p>
         </div>
       )}
       {r.portfolio && <PortfolioCard p={r.portfolio} bench={bench} />}
       {r.params?.length > 0 && (
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">
+          <div className="text-[10px] font-medium text-tv-muted mb-1">
             Parameter tetangga (±30%) — {r.stable == null ? 'belum diuji' : r.stable ? 'stabil (arah sama, efek ≥ ½)' : 'tidak stabil'}
           </div>
           <Cells r={pctView(r)} keys={r.params.map(c => [c.label, c.label])} values={Object.fromEntries(r.params.map(c => [c.label, c.excess]))} />
@@ -86,7 +88,7 @@ function Detail({ r, bench }) {
       )}
       {Object.entries(r.groups || {}).map(([g, stats]) => (
         <div key={g}>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">Per {g} (hanya deskriptif — tidak menaikkan nilai)</div>
+          <div className="text-[10px] font-medium text-tv-muted mb-1">Per {g} (hanya deskriptif — tidak menaikkan nilai)</div>
           <Cells r={pctView(r)} keys={Object.keys(stats).sort().map(k => [k, k])}
             values={Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v.excess]))}
             counts={Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, v.n]))} />
@@ -98,19 +100,19 @@ function Detail({ r, bench }) {
 
 function PortfolioCard({ p, bench }) {
   const items = [
-    ['CAGR', `${p.cagr_pct.toFixed(2)}%`, p.cagr_pct > bench.cagr],
-    ['Sharpe', p.sharpe.toFixed(2), p.sharpe > 0],
-    ['Max drawdown', `−${p.max_dd_pct.toFixed(1)}%`, p.max_dd_pct < bench.dd],
-    ['Profit factor', p.profit_factor.toFixed(2), p.profit_factor > 1],
-    ['Win rate', `${p.win_rate_pct.toFixed(1)}%`, null],
-    ['Rata-rata untung / rugi', `+${p.avg_win_pct.toFixed(2)}% / ${p.avg_loss_pct.toFixed(2)}%`, null],
+    ['CAGR', fmt.pct(p.cagr_pct), p.cagr_pct > bench.cagr],
+    ['Sharpe', fmt.num(p.sharpe, 2), p.sharpe > 0],
+    ['Max drawdown', fmt.pct(-p.max_dd_pct, 1), p.max_dd_pct < bench.dd],
+    ['Profit factor', fmt.num(p.profit_factor, 2), p.profit_factor > 1],
+    ['Win rate', `${fmt.num(p.win_rate_pct, 1)}%`, null],
+    ['Rata-rata untung / rugi', `${fmt.pct(p.avg_win_pct)} / ${fmt.pct(p.avg_loss_pct)}`, null],
     ['Trade', p.trades.toLocaleString('id-ID'), null],
-    ['Waktu pegang posisi', `${p.exposure_pct.toFixed(0)}%`, null],
+    ['Waktu pegang posisi', `${fmt.num(p.exposure_pct, 0)}%`, null],
   ]
   return (
     <div>
-      <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted mb-1">
-        Sebagai portofolio (maks 10 posisi, setelah biaya + ARB/ARA) vs IHSG beli-dan-tahan: CAGR {bench.cagr.toFixed(2)}%, drawdown −{bench.dd.toFixed(1)}%
+      <div className="text-[10px] font-medium text-tv-muted mb-1">
+        Sebagai portofolio (maks 10 posisi, setelah biaya + ARB/ARA) vs IHSG beli-dan-tahan: CAGR {fmt.num(bench.cagr, 2)}%, drawdown −{fmt.num(bench.dd, 1)}%
       </div>
       <div className="flex flex-wrap gap-1.5">
         {items.map(([k, v, good]) => (
@@ -160,7 +162,7 @@ export default function Rapor() {
   )
   if (universe === 'uji') return (
     <div className="p-4 sm:p-7 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-extrabold tracking-tight">Rapor Indikator</h1>
+      <h1 className="text-2xl font-medium">Rapor indikator</h1>
       <div className="mt-3">{tabs}</div>
       <Suspense fallback={<p className="text-sm text-tv-muted">Memuat…</p>}><UjiMaju /></Suspense>
     </div>
@@ -170,7 +172,7 @@ export default function Rapor() {
 
   return (
     <div className="p-4 sm:p-7 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-extrabold tracking-tight">Rapor Indikator</h1>
+      <h1 className="text-2xl font-medium">Rapor indikator</h1>
       <div className="mt-3">{tabs}</div>
       {universe === 'sehat' && (
         <p className="text-xs text-tv-yellow mb-2 max-w-3xl">
@@ -214,7 +216,7 @@ export default function Rapor() {
       <div className="bg-tv-card border border-tv-border rounded-xl overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-[10px] uppercase tracking-wider text-tv-muted border-b border-tv-border">
+            <tr className="text-[10px] text-tv-muted border-b border-tv-border">
               <th className="px-3 py-2 text-left">Nilai</th>
               <th className="px-3 py-2 text-left">Indikator</th>
               {PERIODS.map(([k, l]) => <th key={k} className="px-3 py-2 text-right whitespace-nowrap">{l}</th>)}
@@ -248,7 +250,7 @@ function Row({ r, bench, open, onToggle }) {
         <td className="px-3 py-2 align-top">
           <div className="font-semibold flex items-center gap-1.5 flex-wrap">
             {r.name}
-            {r.in_app && <span className="text-[9px] px-1.5 py-0.5 rounded bg-tv-blue/15 text-tv-blue font-bold">DI APP</span>}
+            {r.in_app && <span className="text-[9px] px-1.5 py-0.5 rounded bg-tv-blue/15 text-tv-blue font-medium">Di app</span>}
           </div>
           <div className="text-[11px] text-tv-muted">
             {KIND_LABEL[r.kind]} · {r.category} · n {r.n.toLocaleString('id-ID')}
@@ -258,8 +260,8 @@ function Row({ r, bench, open, onToggle }) {
         {PERIODS.map(([k]) => (
           <td key={k} className="px-3 py-2 text-right align-top"><Metric r={r} v={r.split?.[k]} /></td>
         ))}
-        <td className={`px-3 py-2 text-right align-top tabular-nums ${r.q < 0.05 ? 'font-bold text-tv-green' : 'text-tv-muted'}`}>
-          {r.q?.toFixed(2)}
+        <td className={`px-3 py-2 text-right align-top tabular-nums ${r.q < 0.05 ? 'font-medium text-tv-green' : 'text-tv-muted'}`}>
+          {fmt.num(r.q, 2)}
         </td>
         <td className="px-3 py-2 text-right align-top tabular-nums text-tv-muted">
           {r.forward?.n ? <Metric r={r} v={r.forward.excess} /> : '–'}

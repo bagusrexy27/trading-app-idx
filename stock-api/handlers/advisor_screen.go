@@ -54,6 +54,14 @@ type screenRow struct {
 	Note        string              `json:"note,omitempty"`
 	Calibration *calibrationFor     `json:"calibration,omitempty"` // measured history for this verdict + regime
 	Valuation   *analysis.Valuation `json:"valuation,omitempty"`   // 3-year PBV band + quality screen
+	ChangePct   float64             `json:"change_pct"`
+	RSI         float64             `json:"rsi"`
+	ExtATR      float64             `json:"ext_atr"`
+	VolRatio    float64             `json:"vol_ratio"`
+	ATRPct      float64             `json:"atr_pct"`
+	High52Pct   float64             `json:"high52_pct"`
+	MA          screenMA            `json:"ma"`
+	Checks      []screenCheck       `json:"checks"`
 }
 
 // filterScreenRows applies the fact filters. mode=buy keeps Tren naik only.
@@ -126,6 +134,25 @@ func (h *AnalysisHandler) AdvisorScreen(w http.ResponseWriter, r *http.Request) 
 			Calibration: lookupCalibration(calib, regime, sym, dec.Signal, d.Prices),
 			Valuation:   dec.Valuation,
 		})
+		fa := computeScreenFacts(finalPrices(sym, d.Prices, nowFn()))
+		row := &rows[len(rows)-1]
+		row.ChangePct, row.RSI, row.ExtATR = analysis.R2(fa.ChangePct), analysis.R2(fa.RSI), analysis.R2(fa.ExtATR)
+		row.VolRatio, row.ATRPct, row.High52Pct = analysis.R2(fa.VolRatio), analysis.R2(fa.ATRPct), analysis.R2(fa.High52Pct)
+		row.MA, row.Checks = fa.MA, screenChecks(dec)
+		if n >= 2 && d.Prices[n-2].Close > 0 { // change matches the shown (live) close, like the sidebar; other facts stay on final candles
+			row.ChangePct = analysis.R2((d.Prices[n-1].Close/d.Prices[n-2].Close - 1) * 100)
+		}
+	}
+
+	// ponytail: breadth covers stocks passing min_turnover (decide() is skipped for illiquid ones), before mode/syariah/index/undervalue filters.
+	breadth := map[string]int{"total": len(rows), "uptrend": 0, "above50": 0}
+	for _, r := range rows {
+		if r.Trend.Medium == "Bullish" {
+			breadth["uptrend"]++
+		}
+		if r.MA.Above50 {
+			breadth["above50"]++
+		}
 	}
 
 	sort.Slice(rows, func(i, j int) bool { return rows[i].TurnoverBn > rows[j].TurnoverBn })
@@ -142,6 +169,7 @@ func (h *AnalysisHandler) AdvisorScreen(w http.ResponseWriter, r *http.Request) 
 		"syariah_until": syariahValidUntil,
 		"undervalue":    f.Undervalue,
 		"regime":        regime, // IHSG vs SMA50: up | down | unknown
+		"breadth":       breadth,
 		"scanned":       scanned,
 		"matched":       len(out),
 		"results":       out,

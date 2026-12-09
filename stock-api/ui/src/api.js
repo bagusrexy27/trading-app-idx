@@ -24,18 +24,11 @@ async function req(path, options = {}) {
 export const api = {
   analysis: {
     summary:    (s)    => req(`/analysis/${s}/summary`),
-    rsi:        (s, n) => req(`/analysis/${s}/rsi?limit=${n ?? 300}`),
-    macd:       (s, n) => req(`/analysis/${s}/macd?limit=${n ?? 300}`),
-    sma:        (s, p, n) => req(`/analysis/${s}/sma?period=${p}&limit=${n ?? 300}`),
     atr:        (s, n)    => req(`/analysis/${s}/atr?limit=${n ?? 300}`),
-    obv:        (s, n)    => req(`/analysis/${s}/obv?limit=${n ?? 300}`),
     ai:         (s)       => req(`/analysis/${s}/ai`),
-    fibonacci:  (s)       => req(`/analysis/${s}/fibonacci`),
-    fvg:        (s, lookback) => req(`/analysis/${s}/fvg?lookback=${lookback ?? 200}`),
     levels:     (s)       => req(`/analysis/${s}/levels`),
     decision:        (s) => req(`/analysis/${s}/decision`),
     decisionBacktest:(s) => req(`/analysis/${s}/decision-backtest`),
-    avwap:      (s, anchor) => req(`/analysis/${s}/avwap?anchor=${encodeURIComponent(anchor)}`),
   },
   stocks: {
     list:      ()             => req('/stocks'),

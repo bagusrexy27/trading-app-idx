@@ -56,7 +56,7 @@ export default function MarketHeatmap({ items, onSelectStock }) {
           <section key={g.sector} className="bg-tv-card border border-tv-border rounded-xl p-2"
             style={{ flex: `${Math.max(g.items.length, 2)} 1 220px` }}>
             <div className="flex items-baseline justify-between gap-2 px-1 mb-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-tv-muted">{g.sector}</h3>
+              <h3 className="text-[11px] font-medium text-tv-muted">{g.sector}</h3>
               <span className={`text-[11px] font-semibold tabular-nums ${colorOf(g.avgPct)}`}>{fmt.pct(g.avgPct)}</span>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -64,10 +64,10 @@ export default function MarketHeatmap({ items, onSelectStock }) {
                 const w = tileW(it.turnover_bn, maxT)
                 return (
                   <button key={it.symbol} onClick={() => onSelectStock(it.symbol)}
-                    title={`${it.symbol} · ${fmt.price(it.close)} · ${signalLabel(it.signal)} · transaksi ±${fmt.num(it.turnover_bn, 1)} miliar/hari`}
+                    title={`${it.symbol} · ${fmt.price(it.close)} · ${signalLabel(it.signal)} · transaksi ±${fmt.idr(it.turnover_bn * 1e9)}/hari`}
                     className="rounded-md px-1.5 py-1 text-left hover:ring-2 hover:ring-tv-text/40 transition-shadow"
                     style={{ flex: `1 1 ${w}px`, minHeight: w * 0.55, background: tileBg(it[k], period.cap) }}>
-                    <div className="text-xs font-extrabold leading-tight">{it.symbol}</div>
+                    <div className="text-xs font-medium leading-tight">{it.symbol}</div>
                     <div className="text-[10px] font-semibold tabular-nums opacity-90">{fmt.pct(it[k])}</div>
                   </button>
                 )

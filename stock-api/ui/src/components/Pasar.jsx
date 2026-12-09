@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api'
 import { fmt, colorOf, signalStyle, signalLabel } from '../utils'
+import MarketHeatmap from './MarketHeatmap'
+import WeeklyRecap from './WeeklyRecap'
 
 // ── Mini Candlestick (SVG) ────────────────────────────────────────────────────
 function MiniCandle({ open, high, low, close }) {
@@ -49,28 +51,32 @@ const PATTERN_CLS = {
 const COLUMNS = [
   { label: 'Saham',      key: 'symbol',     left: true  },
   { label: 'Candle',     key: '_candle',    center: true, noSort: true },
-  { label: 'Chg%',       key: 'change_pct'              },
-  { label: 'Pattern',    key: '_pattern',   noSort: true },
-  { label: 'Open',       key: 'open'                    },
-  { label: 'High ®',     key: 'high'                    },
-  { label: 'Low ©',      key: 'low'                     },
-  { label: 'Close',      key: 'close'                   },
+  { label: 'Ubah%',     key: 'change_pct'              },
+  { label: 'Pola',       key: '_pattern',   noSort: true },
+  { label: 'Buka',       key: 'open'                    },
+  { label: 'Tinggi',     key: 'high'                    },
+  { label: 'Rendah',     key: 'low'                     },
+  { label: 'Tutup',      key: 'close'                   },
   { label: 'Body%',      key: 'body_pct'                },
   { label: 'Vol/Avg',    key: 'vol_ratio'               },
-  { label: 'Signal',     key: 'signal'                  },
+  { label: 'Saran',      key: 'signal'                  },
 ]
 
 // ── Main Component ────────────────────────────────────────────────────────────
-export default function SessionPrep({ onSelectStock, showToast }) {
+export default function Pasar({ onSelectStock, showToast }) {
   const [items, setItems]     = useState([])
+  const [market, setMarket]   = useState(null) // api.overview — null selama belum termuat
   const [loading, setLoading] = useState(true)
+  const [tab, setTab]         = useState('sesi') // sesi | peta | rekap
   const [sortKey, setSortKey] = useState('change_pct')
   const [sortDir, setSortDir] = useState(-1)
 
   const load = useCallback(() => {
     setLoading(true)
-    api.session()
-      .then(setItems)
+    Promise.all([
+      api.session().then(setItems),
+      api.overview().then(setMarket),
+    ])
       .catch(e => showToast(e.message, 'error'))
       .finally(() => setLoading(false))
   }, [showToast])
@@ -100,8 +106,9 @@ export default function SessionPrep({ onSelectStock, showToast }) {
   const bearishCount = items.filter(i => i.pattern?.type === 'bearish').length
   const highVolCount = items.filter(i => i.vol_ratio >= 1.5).length
   const avgChange    = items.length
-    ? (items.reduce((s, i) => s + i.change_pct, 0) / items.length).toFixed(2)
+    ? items.reduce((s, i) => s + i.change_pct, 0) / items.length
     : '0.00'
+  const verdictCount = (sig) => market ? market.filter(m => m.signal === sig).length : '–'
 
   if (loading && items.length === 0) {
     return (
@@ -120,47 +127,59 @@ export default function SessionPrep({ onSelectStock, showToast }) {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-xl font-bold">Last Session</h2>
+          <h2 className="text-xl font-medium">Pasar</h2>
           <p className="text-tv-muted text-sm mt-0.5">
             Sesi terakhir:{' '}
             <span className="text-tv-text font-medium">{sessionDate}</span>
-            {' · '}Gunakan sebagai acuan trading hari ini
+            {' · '}Acuan untuk trading hari ini
           </p>
         </div>
         <button
           onClick={load}
           disabled={loading}
           className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-tv-border
-            text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition-all disabled:opacity-50"
+            text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition disabled:opacity-50"
         >
           {loading
             ? <span className="w-3 h-3 border border-tv-muted border-t-tv-blue rounded-full animate-spin" />
-            : '↻'
+            : null
           }
-          Refresh
+          Muat ulang
         </button>
       </div>
 
       {/* Summary cards */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
-        <StatCard value={bullishCount} label="Candle Bullish" valueClass="text-tv-green" />
-        <StatCard value={bearishCount} label="Candle Bearish" valueClass="text-tv-red" />
-        <StatCard value={highVolCount} label="Volume Tinggi ≥1.5×" valueClass="text-tv-yellow" />
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+        <StatCard value={bullishCount} label="Candle naik" valueClass="text-tv-green" />
+        <StatCard value={bearishCount} label="Candle turun" valueClass="text-tv-red" />
+        <StatCard value={highVolCount} label="Volume tinggi ≥1,5×" valueClass="text-tv-yellow" />
         <StatCard
-          value={`${parseFloat(avgChange) > 0 ? '+' : ''}${avgChange}%`}
-          label="Rata-rata Perubahan"
+          value={fmt.pct(avgChange)}
+          label="Rata-rata perubahan"
           valueClass={parseFloat(avgChange) >= 0 ? 'text-tv-green' : 'text-tv-red'}
         />
+        <StatCard value={verdictCount('BUY')}  label={signalLabel('BUY')}  valueClass="text-tv-green" />
+        <StatCard value={verdictCount('WAIT')} label={signalLabel('WAIT')} valueClass="text-tv-muted" />
+        <StatCard value={verdictCount('SELL')} label={signalLabel('SELL')} valueClass="text-tv-red" />
       </div>
 
+      <div className="flex rounded-lg border border-tv-border overflow-hidden w-fit mb-4">
+        {[['sesi', 'Sesi terakhir'], ['peta', 'Peta'], ['rekap', 'Rekap mingguan']].map(([k, label]) => (
+          <button key={k} onClick={() => setTab(k)}
+            className={`px-3.5 py-1.5 text-xs font-semibold transition-colors
+              ${tab === k ? 'bg-tv-blue text-white' : 'text-tv-muted hover:text-tv-text'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'peta' ? (
+        market ? <MarketHeatmap items={market} onSelectStock={onSelectStock} /> : <TabLoading />
+      ) : tab === 'rekap' ? (
+        market ? <WeeklyRecap items={market} onSelectStock={onSelectStock} /> : <TabLoading />
+      ) : (<>
       {/* Legend */}
       <div className="flex items-center gap-6 text-xs text-tv-muted mb-4">
-        <span>
-          <span className="text-tv-red font-semibold">High ®</span> = Resistance hari ini
-        </span>
-        <span>
-          <span className="text-tv-green font-semibold">Low ©</span> = Support hari ini
-        </span>
         <span className="text-tv-muted">Klik baris untuk lihat chart lengkap</span>
       </div>
 
@@ -180,7 +199,7 @@ export default function SessionPrep({ onSelectStock, showToast }) {
                       key={col.key}
                       onClick={() => !col.noSort && handleSort(col.key)}
                       className={[
-                        'px-3 py-3 text-xs font-semibold uppercase tracking-wider select-none whitespace-nowrap transition-colors',
+                        'px-3 py-3 text-xs font-semibold select-none whitespace-nowrap transition-colors',
                         col.noSort ? 'cursor-default' : 'cursor-pointer hover:text-tv-text',
                         col.left ? 'text-left' : col.center ? 'text-center' : 'text-right',
                         sortKey === col.key ? 'text-tv-blue' : 'text-tv-muted',
@@ -206,6 +225,15 @@ export default function SessionPrep({ onSelectStock, showToast }) {
           </div>
         </div>
       )}
+      </>)}
+    </div>
+  )
+}
+
+function TabLoading() {
+  return (
+    <div className="flex items-center justify-center py-20 text-tv-muted">
+      <div className="w-5 h-5 border-2 border-tv-blue border-t-transparent rounded-full animate-spin" />
     </div>
   )
 }
@@ -222,7 +250,7 @@ function SessionRow({ item, isLast, onClick }) {
     >
       {/* Symbol */}
       <td className="px-3 py-2.5">
-        <div className="font-bold text-tv-text">{item.symbol}</div>
+        <div className="font-medium text-tv-text">{item.symbol}</div>
         <div className="text-[10px] text-tv-muted">{item.date?.slice(5)}</div>
       </td>
 
@@ -237,7 +265,7 @@ function SessionRow({ item, isLast, onClick }) {
       </td>
 
       {/* Change% */}
-      <td className={`px-3 py-2.5 text-right font-mono text-sm font-bold ${colorOf(item.change_pct)}`}>
+      <td className={`px-3 py-2.5 text-right font-mono text-sm font-medium ${colorOf(item.change_pct)}`}>
         {fmt.pct(item.change_pct)}
       </td>
 
@@ -262,17 +290,17 @@ function SessionRow({ item, isLast, onClick }) {
 
       {/* High — Resistance */}
       <td className="px-3 py-2.5 text-right">
-        <span className="font-mono text-xs font-semibold text-tv-red">{fmt.price(item.high)}</span>
+        <span className="font-mono text-xs text-tv-sub">{fmt.price(item.high)}</span>
       </td>
 
       {/* Low — Support */}
       <td className="px-3 py-2.5 text-right">
-        <span className="font-mono text-xs font-semibold text-tv-green">{fmt.price(item.low)}</span>
+        <span className="font-mono text-xs text-tv-sub">{fmt.price(item.low)}</span>
       </td>
 
       {/* Close */}
       <td className="px-3 py-2.5 text-right">
-        <span className={`font-mono text-xs font-bold ${bullish ? 'text-tv-green' : 'text-tv-red'}`}>
+        <span className={`font-mono text-xs font-medium ${bullish ? 'text-tv-green' : 'text-tv-red'}`}>
           {fmt.price(item.close)}
         </span>
       </td>
@@ -280,7 +308,7 @@ function SessionRow({ item, isLast, onClick }) {
       {/* Body% bar */}
       <td className="px-3 py-2.5 text-right">
         <div className="flex items-center justify-end gap-1.5">
-          <span className="text-[10px] text-tv-muted w-7 text-right">{item.body_pct?.toFixed(0)}%</span>
+          <span className="text-[10px] text-tv-muted w-7 text-right">{fmt.num(item.body_pct, 0)}%</span>
           <div className="w-10 h-1.5 bg-tv-border rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full ${bullish ? 'bg-tv-green' : 'bg-tv-red'}`}
@@ -293,13 +321,13 @@ function SessionRow({ item, isLast, onClick }) {
       {/* Vol ratio */}
       <td className="px-3 py-2.5 text-right">
         <span className={`text-xs ${item.vol_ratio >= 1.5 ? 'text-tv-yellow font-semibold' : 'text-tv-muted'}`}>
-          {fmt.num(item.vol_ratio)}×
+          {fmt.mult(item.vol_ratio)}
         </span>
       </td>
 
       {/* Signal */}
       <td className="px-3 py-2.5">
-        <span className={`px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${signalStyle(item.signal)}`}>
+        <span className={`px-2 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap ${signalStyle(item.signal)}`}>
           {signalLabel(item.signal)}
         </span>
       </td>
@@ -311,7 +339,7 @@ function SessionRow({ item, isLast, onClick }) {
 function StatCard({ value, label, valueClass }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl px-4 py-3 text-center">
-      <div className={`text-2xl font-bold ${valueClass}`}>{value}</div>
+      <div className={`text-2xl font-medium ${valueClass}`}>{value}</div>
       <div className="text-[11px] text-tv-muted mt-0.5">{label}</div>
     </div>
   )

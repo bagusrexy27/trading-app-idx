@@ -1,7 +1,7 @@
+import { IconWarning } from './icons'
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense, memo } from 'react'
 import { api } from '../api'
 import { fmt, colorOf, signalLabel } from '../utils'
-import Overview from './Overview'
 import RiskCalc from './RiskCalc'
 import ReportUpload from './ReportUpload'
 import Advisor from './Advisor'
@@ -11,13 +11,11 @@ const CHART_BARS = 2000
 
 // Chart selalu ter-mount di atas panel — lazy sekali, jangan unmount saat ganti tab.
 const ChartTab   = lazy(() => import('./ChartTab'))
-const Indicators = lazy(() => import('./Indicators'))
 
 const PANELS = [
-  { id: 'decision',   label: 'Decision' },
-  { id: 'indicators', label: 'Indicators' },
-  { id: 'risk',       label: 'Risk' },
-  { id: 'reports',    label: 'Reports' },
+  { id: 'decision',   label: 'Saran' },
+  { id: 'risk',       label: 'Risiko' },
+  { id: 'reports',    label: 'Laporan' },
 ]
 
 // ChartPane dibungkus memo; hanya terima prices/symbol (SMA dihitung ChartTab).
@@ -88,9 +86,8 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
 
   useEffect(() => { hasDataRef.current = false; setData(null); load() }, [symbol])
 
-  // Prefetch menyusut: chart (sma) sudah di awal; sisa hanya indicators + risk.
+  // Prefetch menyusut: chart (sma) sudah di awal; sisa hanya risk.
   const TAB_NEEDS = {
-    indicators: ['rsi', 'macd', 'obv'],
     risk:       ['atr'],
   }
 
@@ -99,9 +96,6 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
     const needs = (TAB_NEEDS[tab] || []).filter(k => data[k] === undefined)
     if (!needs.length) return
     const fetchers = {
-      rsi:  () => api.analysis.rsi(symbol, 300).then(r => r?.data || []),
-      macd: () => api.analysis.macd(symbol, 300).then(r => r?.data || []),
-      obv:  () => api.analysis.obv(symbol, 300).then(r => r?.data || []),
       atr:  () => api.analysis.atr(symbol, 300).then(r => r?.data || []),
     }
     let alive = true
@@ -152,7 +146,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
     setUpdating(true)
     try {
       const r = await api.stocks.update(symbol)
-      showToast(`${symbol}: ${r.added} new bars`)
+      showToast(`${symbol}: ${r.added} candle baru`)
       await load()
       onUpdated?.()
     } catch (e) {
@@ -163,7 +157,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
   }
 
   const handleDelete = async () => {
-    if (!confirm(`Remove ${symbol} from watchlist?`)) return
+    if (!confirm(`Hapus ${symbol} dari daftar pantau?`)) return
     try {
       await api.stocks.delete(symbol)
       onDeleted?.()
@@ -176,7 +170,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
     <div className="flex items-center justify-center h-full">
       <div className="flex flex-col items-center gap-3 text-tv-muted">
         <div className="w-8 h-8 border-2 border-tv-border border-t-tv-blue rounded-full animate-spin" />
-        <span className="text-sm">Loading {symbol}…</span>
+        <span className="text-sm">Memuat {symbol}…</span>
       </div>
     </div>
   )
@@ -186,7 +180,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
       <div className="text-center text-tv-red">
         <p className="text-sm font-medium">{error}</p>
         <button onClick={load} className="mt-4 px-4 py-2 text-xs bg-tv-card border border-tv-border rounded-lg hover:border-tv-blue transition-colors text-tv-text">
-          Retry
+          Coba lagi
         </button>
       </div>
     </div>
@@ -212,17 +206,17 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
       <div ref={headerRef} className="sticky top-0 z-20 glass border-b border-tv-border">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 sm:px-5 py-2.5 sm:py-3">
           <div className="flex items-center gap-2">
-            <span className="text-xl font-extrabold tracking-tight">{symbol}</span>
+            <span className="text-xl font-medium">{symbol}</span>
             <span className="text-[10px] text-tv-muted bg-tv-bg border border-tv-border px-2 py-0.5 rounded">
               {summary.exchange}
             </span>
             {data.decision?.syariah && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-tv-green/10 text-tv-green border border-tv-green/30">Sharia</span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-tv-green/10 text-tv-green border border-tv-green/30">Syariah</span>
             )}
           </div>
 
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold tabular-nums">{fmt.price(p.close)}</span>
+            <span className="text-2xl font-medium tabular-nums">{fmt.price(p.close)}</span>
             <div className={`text-sm font-semibold tabular-nums ${colorOf(c.pct)}`}>
               {fmt.chg(c.change)} ({fmt.pct(c.pct)})
             </div>
@@ -239,13 +233,13 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
             <div className="hidden lg:flex flex-col items-end text-[11px] text-tv-muted leading-tight">
               <span>{p.date}</span>
               {lastRefresh && (
-                <span>Updated {lastRefresh.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>Diperbarui {lastRefresh.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
               )}
             </div>
             <button
               onClick={() => setAutoRefresh(v => !v)}
-              title={autoRefresh ? 'Disable auto-refresh' : 'Auto-refresh every 15 min'}
-              className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border transition-all
+              title={autoRefresh ? 'Matikan muat ulang otomatis' : 'Muat ulang otomatis tiap 15 menit'}
+              className={`hidden sm:flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-lg border transition
                 ${autoRefresh
                   ? "bg-tv-green/10 border-tv-green/30 text-tv-green"
                   : "bg-tv-bg border-tv-border text-tv-muted hover:text-tv-text"}`}
@@ -256,33 +250,33 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
               onClick={handleAI}
               disabled={aiLoading}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-purple/10 border border-tv-purple/30
-                text-tv-purple hover:bg-tv-purple/20 transition-all disabled:opacity-40 hidden sm:flex"
+                text-tv-purple hover:bg-tv-purple/20 transition disabled:opacity-40 hidden sm:flex"
             >
-              {aiLoading ? 'Analyzing…' : 'AI write-up'}
+              {aiLoading ? 'Menganalisa…' : 'Ulasan AI'}
             </button>
             <button
               onClick={handleUpdate}
               disabled={updating}
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border
-                text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition-all disabled:opacity-40"
+                text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition disabled:opacity-40"
             >
-              {updating ? '…' : 'Update'}
+              {updating ? '…' : 'Perbarui'}
             </button>
             <a
               href={api.stocks.exportUrl(symbol)}
               download
-              title="Export CSV"
+              title="Ekspor CSV"
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border
-                text-tv-muted hover:text-tv-green hover:border-tv-green/40 transition-all"
+                text-tv-muted hover:text-tv-green hover:border-tv-green/40 transition"
             >
               CSV
             </a>
             <button
               onClick={handleDelete}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-red/5 border border-tv-red/20
-                text-tv-red hover:bg-tv-red/10 transition-all"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border
+                text-tv-muted hover:text-tv-red hover:border-tv-red/40 transition"
             >
-              Remove
+              Hapus
             </button>
           </div>
         </div>
@@ -290,7 +284,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
         {/* Verdict strip */}
         {dec && (
           <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 px-3 sm:px-5 py-2 sm:py-2.5 border-t ${verdictTone.wrap}`}>
-            <span className={`text-sm font-extrabold tracking-wide ${verdictTone.text}`}>
+            <span className={`text-sm font-medium ${verdictTone.text}`}>
               {verdictLabel}
             </span>
             <span className="text-xs text-tv-muted">
@@ -304,10 +298,11 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
               <span className="mx-1.5 text-tv-border">·</span>
               Target <b className="text-tv-green">{fmt.price(dec.take_profit?.[0]?.price)}</b>
               <span className="mx-1.5 text-tv-border">·</span>
-              R:R <b className="text-tv-text">1:{dec.risk_reward?.toFixed(1)}</b>
+              R:R <b className="text-tv-text">{fmt.rr(dec.risk_reward)}</b>
+              {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
             </span>
             )}
-            {dec.note && <span className="text-xs text-tv-yellow">⚠️ {dec.note}</span>}
+            {dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>}
           </div>
         )}
       </div>
@@ -351,15 +346,6 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
             return (
               <Suspense fallback={<TabLoading />}>
                 {tab === 'decision'   && <Advisor symbol={symbol} decisionData={data.decision} />}
-                {tab === 'indicators' && (
-                  <div className="space-y-0">
-                    {/* Overview hanya butuh summary — tampil dulu, Indicators menyusul */}
-                    <Overview data={data} />
-                    <div className="border-t border-tv-border">
-                      {extrasReady ? <Indicators data={data} /> : <TabLoading />}
-                    </div>
-                  </div>
-                )}
                 {tab === 'risk'    && (extrasReady ? <RiskCalc data={data} /> : <TabLoading />)}
                 {tab === 'reports' && <ReportUpload symbol={symbol} showToast={showToast} />}
               </Suspense>
@@ -391,22 +377,22 @@ function AIPanel({ result, loading, onClose, onRefresh }) {
   }
 
   return (
-    <div className="animate-slide-down border-b border-tv-purple/20 bg-gradient-to-b from-tv-purple/5 to-transparent">
+    <div className="animate-slide-down border-b border-tv-purple/20 bg-tv-purple/5">
       <div className="px-5 py-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="text-tv-purple font-bold text-sm">AI write-up</span>
+            <span className="text-tv-purple font-medium text-sm">Ulasan AI</span>
             <span className="text-[10px] text-tv-muted bg-tv-purple/10 border border-tv-purple/20 px-2 py-0.5 rounded">
-              rule-based
+              berbasis aturan
             </span>
             {result && (
-              <span className="text-[10px] text-tv-muted">Generated {result.generated}</span>
+              <span className="text-[10px] text-tv-muted">Dibuat {result.generated}</span>
             )}
           </div>
           <div className="flex items-center gap-2">
             {result && !loading && (
               <button onClick={onRefresh} className="text-[11px] text-tv-muted hover:text-tv-purple transition-colors">
-                Refresh
+                Muat ulang
               </button>
             )}
             <button onClick={onClose} className="text-tv-muted hover:text-tv-text transition-colors text-lg leading-none">×</button>
@@ -415,7 +401,7 @@ function AIPanel({ result, loading, onClose, onRefresh }) {
         {loading ? (
           <div className="flex items-center gap-3 py-3">
             <div className="w-5 h-5 border-2 border-tv-purple/20 border-t-tv-purple rounded-full animate-spin" />
-            <span className="text-sm text-tv-muted animate-pulse">Analyzing technical data…</span>
+            <span className="text-sm text-tv-muted">Menganalisa data teknikal…</span>
           </div>
         ) : result ? (
           <div className="text-sm text-tv-muted leading-relaxed whitespace-pre-line animate-fade-in">

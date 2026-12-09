@@ -3,7 +3,8 @@ import { createChart, CandlestickSeries, createSeriesMarkers } from 'lightweight
 import { api } from '../api'
 import { fmt, LW_BASE } from '../utils'
 import MoneyInput from './MoneyInput'
-import { DEFAULT_SCORE, DAILY_GOAL, BADGES, nextScore, dayStr, liveDayStreak, simulateTrade } from '../practiceScore'
+import { IconWarning, IconCheck, IconX } from './icons'
+import { DEFAULT_SCORE, DAILY_GOAL, nextScore, dayStr, liveDayStreak, simulateTrade } from '../practiceScore'
 
 // ── Latihan Trading Plan ─────────────────────────────────────────────────────
 // Game: chart historis acak (saham & tanggal disembunyikan), user pasang
@@ -15,12 +16,12 @@ const SCORE_KEY = 'idx_practice_v2'   // v1 = game tebak arah, aturannya beda �
 const WINDOW = 60          // candle yang ditampilkan
 const HORIZON = 10         // candle masa depan untuk menjalankan trade
 const RESULT_TEXT = {
-  tp: ['✅ TP KENA — BENAR', 'text-tv-green', 'border-tv-green/40 bg-tv-green/5'],
-  sl: ['❌ KENA SL — SALAH', 'text-tv-red', 'border-tv-red/40 bg-tv-red/5'],
-  timeout: [`⏳ ${HORIZON} HARI HABIS — TP tidak kena`, 'text-tv-yellow', 'border-tv-yellow/40 bg-tv-yellow/5'],
-  unfilled: ['🚫 ORDER TIDAK TERISI', 'text-tv-muted', 'border-tv-border bg-tv-bg'],
+  tp: ['TP kena, benar', 'text-tv-green', 'border-tv-green/40 bg-tv-green/5'],
+  sl: ['Kena SL, salah', 'text-tv-red', 'border-tv-red/40 bg-tv-red/5'],
+  timeout: [`${HORIZON} hari habis, TP tidak kena`, 'text-tv-yellow', 'border-tv-yellow/40 bg-tv-yellow/5'],
+  unfilled: ['Order tidak terisi', 'text-tv-muted', 'border-tv-border bg-tv-bg'],
 }
-const fmtR = r => `${r >= 0 ? '+' : ''}${r.toFixed(2)}R`
+const fmtR = r => `${r > 0 ? '+' : ''}${fmt.num(r, 2)}R`
 // merge dengan default: skor lama (tanpa field streak harian/badge) tetap terbaca
 const loadScore = () => {
   try { return { ...DEFAULT_SCORE, ...JSON.parse(localStorage.getItem(SCORE_KEY)) } }
@@ -45,8 +46,8 @@ function candleLabel(bars) {
   const body = Math.abs(c.close - c.open), rng = c.high - c.low || 1
   const lower = Math.min(c.close, c.open) - c.low
   const upper = c.high - Math.max(c.close, c.open)
-  if (p.close < p.open && c.close > c.open && c.close >= p.open && c.open <= p.close) return ['Bullish Engulfing', 'naik']
-  if (p.close > p.open && c.close < c.open && c.open >= p.close && c.close <= p.open) return ['Bearish Engulfing', 'turun']
+  if (p.close < p.open && c.close > c.open && c.close >= p.open && c.open <= p.close) return ['Engulfing naik', 'naik']
+  if (p.close > p.open && c.close < c.open && c.open >= p.close && c.close <= p.open) return ['Engulfing turun', 'turun']
   if (lower > 2 * body && upper < body && body / rng < 0.4) return ['Hammer', 'naik']
   if (upper > 2 * body && lower < body && body / rng < 0.4) return ['Shooting Star', 'turun']
   if (body / rng < 0.1) return ['Doji', 'netral']
@@ -54,7 +55,7 @@ function candleLabel(bars) {
 }
 
 // Kumpulan sinyal pra-tebakan: tiap sinyal punya arah + alasan singkat.
-// Dipakai untuk bedah "kenapa naik/turun" — di reveal, tiap sinyal diberi ✓/✗.
+// Dipakai untuk bedah "kenapa naik/turun" — di reveal, tiap sinyal diberi tanda benar/salah.
 function buildSignals(bars) {
   const closes = bars.map(b => b.close)
   const last = bars[bars.length - 1]
@@ -77,9 +78,9 @@ function buildSignals(bars) {
   if (r != null) {
     signals.push({
       nama: 'RSI 14', arah: r >= 70 ? 'turun' : r <= 30 ? 'naik' : 'netral',
-      detail: r >= 70 ? `RSI ${r.toFixed(0)} overbought — rawan koreksi`
-        : r <= 30 ? `RSI ${r.toFixed(0)} oversold — rawan pantulan`
-        : `RSI ${r.toFixed(0)} netral — tidak ekstrem`,
+      detail: r >= 70 ? `RSI ${fmt.num(r, 0)} overbought — rawan koreksi`
+        : r <= 30 ? `RSI ${fmt.num(r, 0)} oversold — rawan pantulan`
+        : `RSI ${fmt.num(r, 0)} netral — tidak ekstrem`,
     })
   }
 
@@ -99,8 +100,8 @@ function buildSignals(bars) {
     signals.push({
       nama: 'Volume', arah: strong ? lastDir : 'netral',
       detail: strong
-        ? `Volume ${ratio.toFixed(1)}× rata-rata — candle ${lastDir === 'naik' ? 'hijau' : 'merah'} terkonfirmasi tenaga besar`
-        : `Volume ${ratio.toFixed(1)}× rata-rata — biasa saja, tanpa konfirmasi kuat`,
+        ? `Volume ${fmt.num(ratio, 1)}× rata-rata — candle ${lastDir === 'naik' ? 'hijau' : 'merah'} terkonfirmasi tenaga besar`
+        : `Volume ${fmt.num(ratio, 1)}× rata-rata — biasa saja, tanpa konfirmasi kuat`,
     })
   }
 
@@ -154,7 +155,7 @@ export default function Practice({ stocks = [] }) {
   const newRound = async () => {
     setPhase('load'); setTrade(null); setErr(null); setEarned([])
     try {
-      if (!eligible.length) throw new Error('Butuh minimal 1 saham dengan ≥90 hari data — tambah saham dulu di Watchlist.')
+      if (!eligible.length) throw new Error('Butuh minimal 1 saham dengan ≥90 hari data — tambah saham dulu di Daftar pantau.')
       const pick = eligible[Math.floor(Math.random() * eligible.length)]
       const resp = await api.stocks.get(pick.symbol, 2000)
       const all = resp?.prices || []
@@ -212,64 +213,52 @@ export default function Practice({ stocks = [] }) {
 
   // ── chart ──────────────────────────────────────────────────────────────────
   const shown = useMemo(() => !round ? [] : phase === 'reveal' ? [...round.bars, ...round.futureBars] : round.bars, [round, phase])
-  const lines = planErr ? [] : [['TP', tp, '#2ebd85'], ['Entry', entry, '#5e6ad2'], ['SL', sl, '#f6465d']]
+  const lines = planErr ? [] : [['TP', tp, '#2ebd85'], ['Entry', entry, '#7aa2f7'], ['SL', sl, '#f6465d']]
 
   return (
     <div className="p-5 sm:p-8 max-w-4xl mx-auto">
       {/* ── Hero + skor ────────────────────────────────────── */}
       <div className="text-center mb-5 animate-fade-in">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-          <span className="float-y">🎮</span> <span className="text-gradient-animate">Latihan Trading Plan</span>
+        <h1 className="text-2xl sm:text-3xl font-medium">
+          Latihan trading plan
         </h1>
         <p className="text-xs text-tv-muted mt-1.5">Chart asli IDX, saham & tanggal dirahasiakan. Pasang Entry, TP, dan SL — lalu lihat {HORIZON} hari berikutnya.</p>
       </div>
 
       <div className="grid grid-cols-4 gap-2 mb-5">
         {[
-          { label: 'TP kena', val: `${accuracy.toFixed(0)}%`, tone: 'text-tv-text', title: 'Persentase trade yang kena TP duluan' },
-          { label: 'Benar', val: `${score.correct}/${score.total}`, tone: 'text-tv-text' },
+          { label: 'TP kena', val: `${fmt.num(accuracy, 0)}%`, tone: 'text-tv-text', title: 'Persentase trade yang kena TP duluan' },
+          { label: 'Benar', val: `${score.correct} dari ${score.total}`, tone: 'text-tv-text' },
           { label: 'Total R', val: fmtR(score.totalR), tone: score.totalR >= 0 ? 'text-tv-green' : 'text-tv-red', title: 'Jumlah untung/rugi dalam satuan risiko. +1R = untung sebesar jarak Entry→SL' },
-          { label: 'Streak', val: `${score.streak} 🔥`, tone: 'text-tv-text', title: `Terbaik ${score.best}` },
+          { label: 'Beruntun', val: `${score.streak}`, tone: 'text-tv-text', title: `Terbaik ${score.best}` },
         ].map(c => (
           <div key={c.label} title={c.title} className="bg-tv-card border border-tv-border rounded-xl px-3 py-2.5 text-center">
-            <div className="text-[9px] text-tv-muted uppercase font-bold">{c.label}</div>
-            <div className={`text-base font-extrabold tabular-nums ${c.tone}`}>{c.val}</div>
+            <div className="text-[9px] text-tv-muted font-medium">{c.label}</div>
+            <div className={`text-base font-medium tabular-nums ${c.tone}`}>{c.val}</div>
           </div>
         ))}
       </div>
 
-      {/* ── target harian + streak harian + badge ─────────────── */}
+      {/* ── target harian + streak harian ─────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-5 px-1 text-[11px]">
         <div className="flex items-center gap-3">
           <span className="text-tv-muted" title={`Target ${DAILY_GOAL} ronde per hari`}>
-            <span className="text-sm tracking-[0.15em] text-tv-blue">
+            <span className="text-sm text-tv-blue">
               {'●'.repeat(Math.min(roundsToday, DAILY_GOAL))}
               <span className="text-tv-border">{'●'.repeat(Math.max(DAILY_GOAL - roundsToday, 0))}</span>
             </span>
             <span className="ml-1.5 tabular-nums">{Math.min(roundsToday, DAILY_GOAL)}/{DAILY_GOAL} hari ini</span>
           </span>
           <span className="text-tv-muted" title={`Hari beruntun mencapai target · terbaik ${score.bestDayStreak}`}>
-            📅 streak <b className="text-tv-text tabular-nums">{dayStreak}</b> hari
+            Beruntun <b className="text-tv-text tabular-nums">{dayStreak}</b> hari
           </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {BADGES.map(b => {
-            const got = score.badges.includes(b.id)
-            return (
-              <span key={b.id} title={`${b.nama} — ${b.syarat}${got ? ' ✓' : ''}`}
-                className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold
-                  ${got ? 'border-tv-purple/40 bg-tv-purple/10 text-tv-text' : 'border-tv-border text-tv-muted opacity-50 grayscale'}`}>
-                {b.emoji} {b.nama}
-              </span>
-            )
-          })}
         </div>
       </div>
 
       {err && (
         <div className="text-center py-10 text-tv-muted text-sm">
-          ⚠️ {err}
-          <div className="mt-3"><button onClick={newRound} className="px-4 py-2 text-xs rounded-xl border border-tv-border hover:border-tv-blue/40 hover:text-tv-blue transition-all">Coba lagi</button></div>
+          <IconWarning size={16} className="inline -mt-0.5 mr-1.5" />{err}
+          <div className="mt-3"><button onClick={newRound} className="px-4 py-2 text-xs rounded-xl border border-tv-border hover:border-tv-blue/40 hover:text-tv-blue transition">Coba lagi</button></div>
         </div>
       )}
 
@@ -277,9 +266,9 @@ export default function Practice({ stocks = [] }) {
         <div className="bg-tv-card border border-tv-border rounded-2xl p-4 animate-slide-up">
           {/* header misteri / reveal */}
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-tv-muted">
+            <span className="text-xs font-medium text-tv-muted">
               {phase === 'reveal' && round
-                ? <>📌 Jawaban: <span className="text-tv-blue">{round.symbol}</span> · {round.futureBars[0].date}</>
+                ? <>Jawaban: <span className="text-tv-blue">{round.symbol}</span> · {round.futureBars[0].date}</>
                 : <>Saham: <span className="text-tv-purple">???</span> · Periode: <span className="text-tv-purple">???</span></>}
             </span>
             <span className="text-[10px] text-tv-muted">{WINDOW} candle terakhir</span>
@@ -300,14 +289,14 @@ export default function Practice({ stocks = [] }) {
                   { key: 'tp', label: 'Take Profit', tone: 'text-tv-green border-tv-green/40' },
                   { key: 'sl', label: 'Stop Loss', tone: 'text-tv-red border-tv-red/40' },
                 ].map(f => (
-                  <label key={f.key} className="text-[10px] font-bold text-tv-muted uppercase">
+                  <label key={f.key} className="text-[10px] font-medium text-tv-muted">
                     {f.label}
                     <MoneyInput value={plan[f.key]}
                       onChange={v => setPlan(p => ({ ...p, [f.key]: v }))}
-                      className={`mt-1 w-full bg-tv-input border rounded-lg px-3 py-2 text-sm font-bold tabular-nums ${f.tone}`} />
+                      className={`mt-1 w-full bg-tv-input border rounded-lg px-3 py-2 text-sm font-medium tabular-nums ${f.tone}`} />
                     {f.key !== 'entry' && entry > 0 && Number(plan[f.key]) > 0 && (
-                      <span className="block mt-0.5 font-normal normal-case tabular-nums">
-                        {((Number(plan[f.key]) / entry - 1) * 100).toFixed(1)}% dari entry
+                      <span className="block mt-0.5 font-normal tabular-nums">
+                        {fmt.num((Number(plan[f.key]) / entry - 1) * 100, 1)}% dari entry
                       </span>
                     )}
                   </label>
@@ -315,13 +304,13 @@ export default function Practice({ stocks = [] }) {
               </div>
               <div className="text-[11px] text-center mt-2 text-tv-muted">
                 Close terakhir <b className="text-tv-text">{fmt.price(analysis.lastClose)}</b>
-                {rr != null && <> · R/R <b className={rr >= 1.5 ? 'text-tv-green' : rr >= 1 ? 'text-tv-yellow' : 'text-tv-red'}>1 : {rr.toFixed(2)}</b></>}
+                {rr != null && <> · R/R <b className={rr >= 1.5 ? 'text-tv-green' : rr >= 1 ? 'text-tv-yellow' : 'text-tv-red'}>{fmt.rr(rr, 2)}</b></>}
                 {planErr && <div className="text-tv-red mt-1">{planErr}</div>}
               </div>
               <button onClick={submit} disabled={!!planErr}
-                className="w-full mt-3 py-3.5 rounded-xl font-extrabold text-sm border-2 border-tv-blue/40 bg-tv-blue/10 text-tv-blue
-                  transition-all duration-200 hover:bg-tv-blue/20 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none">
-                ▶ Jalankan {HORIZON} hari ke depan
+                className="w-full mt-3 py-3.5 rounded-xl font-medium text-sm border-2 border-tv-blue/40 bg-tv-blue/10 text-tv-blue
+                  transition duration-200 hover:bg-tv-blue/20 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none">
+                Jalankan {HORIZON} hari ke depan
               </button>
               <p className="text-[10px] text-tv-muted text-center mt-2 leading-relaxed">
                 <b className="text-tv-text">Benar</b> = harga menyentuh TP sebelum SL dalam {HORIZON} hari.
@@ -335,7 +324,7 @@ export default function Practice({ stocks = [] }) {
             <div className="mt-4 space-y-3 animate-slide-up">
               {/* hasil */}
               <div className={`pop-in rounded-xl border-2 p-4 text-center ${RESULT_TEXT[trade.result][2]}`}>
-                <div className={`text-xl font-extrabold ${RESULT_TEXT[trade.result][1]}`}>
+                <div className={`text-xl font-medium ${RESULT_TEXT[trade.result][1]}`}>
                   {RESULT_TEXT[trade.result][0]}
                   {trade.result !== 'unfilled' && <span className="ml-2 tabular-nums">{fmtR(trade.r)}</span>}
                 </div>
@@ -344,30 +333,23 @@ export default function Practice({ stocks = [] }) {
                     ? <>Harga tidak pernah menyentuh entry {fmt.price(entry)} dalam {HORIZON} hari — tidak ada trade, skor tidak berubah.</>
                     : <>Terisi hari ke-{trade.fillIdx + 1} di {fmt.price(trade.fillPrice)}
                       {' '}→ {trade.result === 'timeout' ? `ditutup di close hari ke-${HORIZON}` : `${trade.result === 'tp' ? 'TP' : 'SL'} kena hari ke-${trade.exitIdx + 1}`} di {fmt.price(trade.exitPrice)}
-                      {' '}(<b className={trade.exitPrice >= trade.fillPrice ? 'text-tv-green' : 'text-tv-red'}>{trade.exitPrice >= trade.fillPrice ? '+' : ''}{((trade.exitPrice / trade.fillPrice - 1) * 100).toFixed(2)}%</b>)
-                      {trade.result === 'tp' && score.streak > 1 && <span className="ml-1">· streak {score.streak} 🔥</span>}</>}
+                      {' '}(<b className={trade.exitPrice >= trade.fillPrice ? 'text-tv-green' : 'text-tv-red'}>{fmt.pct((trade.exitPrice / trade.fillPrice - 1) * 100)}</b>)
+                      {trade.result === 'tp' && score.streak > 1 && <span className="ml-1">· beruntun {score.streak}</span>}</>}
                 </div>
               </div>
 
-              {earned.length > 0 && (
-                <div className="pop-in rounded-xl border border-tv-purple/40 bg-tv-purple/10 px-4 py-2.5 text-center text-xs font-bold">
-                  {earned.map(id => BADGES.find(b => b.id === id)).map(b => (
-                    <div key={b.id}>🏅 Badge baru: {b.emoji} {b.nama} <span className="font-normal text-tv-muted">— {b.syarat}</span></div>
-                  ))}
-                </div>
-              )}
               {roundsToday === DAILY_GOAL && (
                 <div className="pop-in text-center text-[11px] text-tv-blue">
-                  ✅ Target {DAILY_GOAL} ronde hari ini tercapai · streak {dayStreak} hari
+                  Target {DAILY_GOAL} ronde hari ini tercapai · streak {dayStreak} hari
                 </div>
               )}
 
               {/* bedah analisis — tiap sinyal dinilai benar/salah */}
               <div className="bg-tv-bg border border-tv-border rounded-xl p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold text-tv-muted uppercase">🔬 Bedah: {analysis.signals.length} sinyal saat plan dipasang</span>
+                  <span className="text-[10px] font-medium text-tv-muted">Bedah: {analysis.signals.length} sinyal saat plan dipasang</span>
                   <span className="text-[10px] text-tv-muted">
-                    konsensus: <b className={analysis.konsensus === 'naik' ? 'text-tv-green' : analysis.konsensus === 'turun' ? 'text-tv-red' : 'text-tv-yellow'}>{analysis.konsensus.toUpperCase()}</b> ({analysis.naik}↑ {analysis.turun}↓)
+                    konsensus: <b className={analysis.konsensus === 'naik' ? 'text-tv-green' : analysis.konsensus === 'turun' ? 'text-tv-red' : 'text-tv-yellow'}>{analysis.konsensus}</b> ({analysis.naik}↑ {analysis.turun}↓)
                   </span>
                 </div>
                 <div className="space-y-1.5">
@@ -375,9 +357,9 @@ export default function Practice({ stocks = [] }) {
                     const hit = actual == null || s.arah === 'netral' ? null : s.arah === actual
                     return (
                       <div key={s.nama} className="flex items-start gap-2 bg-tv-card rounded-lg px-3 py-2 border border-tv-border text-[11px]">
-                        <span className="w-5 text-center shrink-0">{hit == null ? '·' : hit ? '✓' : '✗'}</span>
+                        <span className="w-5 text-center shrink-0">{hit == null ? '·' : hit ? <IconCheck size={14} className="inline text-tv-green" /> : <IconX size={14} className="inline text-tv-red" />}</span>
                         <div className="min-w-0">
-                          <span className="font-bold">{s.nama}</span>
+                          <span className="font-medium">{s.nama}</span>
                           <span className={`ml-1.5 font-semibold ${s.arah === 'naik' ? 'text-tv-green' : s.arah === 'turun' ? 'text-tv-red' : 'text-tv-yellow'}`}>→ {s.arah}</span>
                           <div className="text-tv-muted mt-0.5">{s.detail}</div>
                         </div>
@@ -397,9 +379,9 @@ export default function Practice({ stocks = [] }) {
               </div>
 
               <button onClick={newRound}
-                className="w-full py-3 rounded-xl font-bold text-sm bg-tv-accent text-white transition-all
-                  hover:bg-tv-accent/80 hover:shadow-[0_0_20px_rgba(94,106,210,0.4)] active:scale-[0.98]">
-                Ronde Berikutnya ▶
+                className="w-full py-3 rounded-xl font-medium text-sm bg-tv-accent text-white transition
+                  hover:bg-tv-accent/80 active:scale-[0.98]">
+                Ronde berikutnya
               </button>
             </div>
           )}
@@ -407,7 +389,7 @@ export default function Practice({ stocks = [] }) {
       )}
 
       <p className="text-[10px] text-tv-muted text-center pt-4">
-        Data candle asli dari saham IDX di watchlist-mu, titik waktu diacak. Skor tersimpan lokal.
+        Data candle asli dari saham IDX di daftar pantaumu, titik waktu diacak. Skor tersimpan lokal.
       </p>
     </div>
   )

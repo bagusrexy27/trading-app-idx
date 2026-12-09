@@ -77,7 +77,7 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 | `handlers/autoupdate.go` | `StartAutoUpdate` (called from `main`): boot refresh of stale stocks only + 15-min refresh in market hours |
 | `handlers/analysis.go` | All `/api/analysis/*` endpoints (calls `analysis.*`) |
 | `handlers/advisor.go` | `/decision` and `/decision-backtest` for one symbol (file name is historical) |
-| `handlers/advisor_screen.go` | `GET /api/advisor/screen` — runs `decide()` (Saran) across all stocks; fact filters, sorted by turnover, no score ranking (`?mode=buy` = Tren naik only, `&min_turnover=&syariah=true&index=&undervalue=true`); each row carries `valuation` |
+| `handlers/advisor_screen.go` | `GET /api/advisor/screen` — runs `decide()` (Saran) across all stocks; fact filters, sorted by turnover, no score ranking (`?mode=buy` = Tren naik only, `&min_turnover=&syariah=true&index=&undervalue=true`); each row carries `valuation`. Each row also carries card facts from `screen_facts.go` (final candles, so they match `as_of`; `change_pct` follows the live close): `rsi`, `ext_atr`, `vol_ratio`, `atr_pct`, `high52_pct`, `ma{above20,above50,has200,above200,slope50}`, `checks` (the 4 Saran Components); response adds `breadth{total,uptrend,above50}` (rows passing `min_turnover`, before other filters) |
 | `handlers/calibration.go` | In-memory calibration cache (rebuilt when newest stored bar or stock count changes; `^JKSE` via `jkseBars` for regime). Attached as `calibration` (lookup by verdict + regime) to `/decision` and every screen row; screen also returns `regime` |
 | `handlers/syariah.go` | Syariah set = OJK DES Periode II 2026 Lampiran I (KEP-31/PM.01/2026, 639 stocks, `isSyariah`); `syariahValidUntil` drives `syariah_stale` in the screen response + UI warning. Replace from the next DES PDF (±1 Dec / ±1 Jun) |
 | `handlers/indices.go` | IDX30/LQ45 sets + `indexValidUntil` (BEI re-evaluates quarterly, announced ~late Jan/Apr/Jul/Oct) |
@@ -122,25 +122,23 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 
 ### Frontend (React)
 
-Views (in `App.jsx`): `today` (DecisionBoard, default) | `stock` (StockPanel) | `overview` | `session` | `advisor` | `portfolio` | `dividends` | `practice` | `kamus` | `rapor` (Rapor.jsx — indicator report card, helpers in `rapor.js`/`rapor.test.js`; third tab "Status uji maju" = `UjiMaju.jsx` + `ujiMaju.js`/`ujiMaju.test.js`). All views except StockPanel are code-split via `React.lazy` + `Suspense`; heavy StockPanel tabs (ChartTab, Indicators) are also lazy. View is mirrored into `history.state`; legacy names `watchlist`/`home` are migrated to `today`/`stock`.
+Views (in `App.jsx`): `today` (AdvisorScreen, default) | `stock` (StockPanel) | `overview` (Pasar) | `portfolio` | `dividends` | `practice` | `kamus` | `rapor` (Rapor.jsx — indicator report card, helpers in `rapor.js`/`rapor.test.js`; third tab "Status uji maju" = `UjiMaju.jsx` + `ujiMaju.js`/`ujiMaju.test.js`). All views except StockPanel are code-split via `React.lazy` + `Suspense`; ChartTab is also lazy. View is mirrored into `history.state`; `migrateView` maps legacy names `watchlist`/`advisor` → `today`, `session` → `overview`, `home` → `stock`.
+
+**Look (unslop 2026-12-09)** — graphite `tv-*` ramp + one cobalt accent (`tv-accent`, `tv-blue`), `tv-sub` secondary / `tv-muted` meta text; green/red only for price up/down and pass/fail. No emoji (line icons from `components/icons.jsx`, 16px, stroke 1.5, `size` prop), no glows/gradients/looping motion, sentence case, weights 400/500 (600 for one key figure), `tabular-nums`. Signature: quiet mono stamp `per close 8 Des` / `n = …` next to decision numbers. UI copy fully Indonesian.
 
 ```
 App.jsx                       ← global state (stocks[], selected, view, toast); mounts useAlertChecker + IHSGBadge
-├── Sidebar.jsx               ← slim nav hub: stock list + search + "Update All" + view switcher
-├── DecisionBoard.jsx         ← (view=today, DEFAULT) landing board of tracked stocks
-├── StockPanel.jsx            ← (view=stock) tab container; lazy per-tab data fetch with TabLoading spinner
-│   ├── Overview.jsx          ← change cards, 52-week range, volume, MA, RSI bar
-│   ├── ChartTab.jsx          ← lightweight-charts candlestick + SMA + volume; FVG/Fib zones drawn via custom primitives in `components/chart/`; "Harga disesuaikan" badge + daily markers from the stock's `adjustments` (`describeAdjustment` in `ujiMaju.js`)
-│   ├── Indicators.jsx        ← RSI, MACD, Bollinger, Stochastic, ATR, OBV, ADX, VWAP, SAR, Ichimoku
-│   ├── Advisor.jsx           ← "Saran" tab: decision verdict banner + decision-backtest stats
-│   ├── RiskCalc.jsx          ← position sizing / stop-loss helper
+├── Sidebar.jsx               ← slim nav hub: stock list + search + "Perbarui semua" + rail (Hari ini, Pasar, Portofolio, Dividen, Latihan, Rapor, Kamus, Alarm, Tambah)
+├── AdvisorScreen.jsx         ← (view=today, DEFAULT) "Hari ini": regime banner once, per-verdict summary once (rekam jejak tumpang tindih + projection), "Lebar pasar" breadth line, filters (default Semua, sorted by liquidity), stock cards (price + change, verdict + 4 Saran checks, MA20/50/200 + slope, RSI, jarak EMA20 in ATR, volume ×, dari high 52m, ATR%, plan + per-close stamp); "Jangka pendek | Jangka panjang" switcher — panjang = LongTermList.jsx (murah+sehat top 10 from `api.portofolio()`)
+├── StockPanel.jsx            ← (view=stock) header (verdict, Acuan/Stop/Target/R:R + per-close stamp, regime warning once) + chart + tabs Saran/Risiko/Laporan
+│   ├── ChartTab.jsx          ← lightweight-charts candlestick + SMA + volume, S/R Auto, Proyeksi; TradingView-style: fullscreen (F/Esc), shortcuts (←/→, +/−, Alt+R, D/W/M, "?" popover), magnet crosshair, drawings (horizontal + trend line, select/Delete, saved per symbol in localStorage `chart-drawings:<SYM>` via `chart/drawings.js` + `TrendLinePrimitive.js`; trend lines daily-only); "Harga disesuaikan" badge + daily markers from the stock's `adjustments` (`describeAdjustment` in `ujiMaju.js`)
+│   ├── Advisor.jsx           ← "Saran" tab: verdict + checklist + evidence (calibration, backtest); plan figures live in the header
+│   ├── RiskCalc.jsx          ← "Risiko": position sizing / stop-loss helper
 │   └── ReportUpload.jsx      ← "Laporan" tab: PDF upload/list/delete; renders FundamentalAnalysis.jsx
-├── MarketOverview.jsx        ← (view=overview) market-wide overview; renders IHSGChart.jsx
-├── SessionPrep.jsx           ← (view=session) trading-session prep
-├── AdvisorScreen.jsx         ← (view=advisor) market-wide advisor screener (ranked BUY candidates); "Jangka pendek | Jangka panjang" switcher — pendek = the screener, panjang = LongTermList.jsx (murah+sehat top 10 from `api.portofolio()`)
+├── Pasar.jsx                 ← (view=overview) "Pasar": stat row (candles from `api.session`, verdict counts from `api.overview`) + tabs Sesi terakhir | Peta (MarketHeatmap) | Rekap mingguan (WeeklyRecap)
 ├── Portfolio.jsx             ← (view=portfolio) holdings tracker; input form matches IDX broker reporting format
-├── Dividends.jsx             ← (view=dividends) dividend calendar by month; ⭐ + est. payout for Portfolio holdings (reads its localStorage)
-├── Practice.jsx              ← (view=practice) "Latihan" candle-prediction practice game
+├── Dividends.jsx             ← (view=dividends) dividend calendar by month; star + est. payout for Portfolio holdings (reads its localStorage)
+├── Practice.jsx              ← (view=practice) "Latihan" trading-plan practice (plain stats, no badges)
 ├── AlertsPanel.jsx           ← modal; exports useAlertChecker (5-min poll, mounted in App)
 ├── IHSGBadge.jsx             ← header badge; polls /api/ihsg every 60s (backend caches 60s)
 └── AddStockModal.jsx         ← POST /api/stocks (symbol + optional from-date)
@@ -150,11 +148,9 @@ App.jsx                       ← global state (stocks[], selected, view, toast)
 
 **`money.js`** — pure money math (`positionSize`, `averagePrice`, `positionPnL`, `portfolioTotals`) used by RiskCalc + Portfolio; tested in `money.test.js`.
 
-**`utils.js`** — `fmt.price/pct/vol`, `colorOf`/`signalStyle` Tailwind helpers, `LW_BASE` shared lightweight-charts options (Indicators, Practice). `signalLabel` is the one display mapping for verdicts — descriptive, not imperative (BUY→"Tren naik", WAIT→"Tunggu", SELL→"Tren turun"; STRONG_* only in legacy payloads). `calibShort` leads with avg P&L/trade, win rate second.
+**`utils.js`** — `fmt` is the one number format (id-ID, tested in `utils.test.js`): `price` `5.925`, `pct` `−9,20%` (U+2212 minus), `num`, `mult` `0,95×`, `rr` `1:2,0`, `vol` shares `rb/jt/M`, `idr` rupiah `Rp…jt/M/T` ("M" = miliar everywhere). Also `colorOf`/`signalStyle`, `LW_BASE` shared lightweight-charts options (Practice). `signalLabel` is the one display mapping for verdicts — descriptive, not imperative (BUY→"Tren naik", WAIT→"Tunggu", SELL→"Tren turun"; STRONG_* only in legacy payloads). `calibShort` leads with avg P&L/trade, win rate second.
 
-**Charting libs** — `lightweight-charts` v5 only: ChartTab (series primitives for zone overlays; TradingView-style: OHLC legend top-left, D/W/M timeframe resampled client-side in `chart/bars.js` (+ SMA/RSI/MACD, tested in `bars.test.js`), RSI/MACD as lower panes, log scale; FVG/AVWAP/Projection are daily-only), Indicators (3 charts with synced pan/zoom), Practice (time axis hidden). IHSGChart embeds the TradingView widget.
-
-**Chart alignment (Indicators)** — indicator series have fewer points than raw prices (warm-up). `align()` maps the full price date list through a `date → value` Map and emits whitespace points (`{ time }`) for missing dates, so every chart has the same logical indexes and the pan/zoom sync maps bar-to-bar.
+**Charting libs** — `lightweight-charts` v5 only: ChartTab (TradingView-style: OHLC legend top-left, D/W/M timeframe resampled client-side in `chart/bars.js` (+ SMA/RSI/MACD, tested in `bars.test.js`), RSI/MACD as lower panes, log scale; Projection is daily-only; Fib/AVWAP/FVG overlays and the Indicators tab were removed 2026-12-09 — all grade D in Rapor), Practice (time axis hidden). Known gap: a trend-line second click < ~0,5 s after the first is swallowed by lightweight-charts' double-click detection.
 
 ### Data & storage
 

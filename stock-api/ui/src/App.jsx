@@ -7,15 +7,17 @@ import IHSGBadge from './components/IHSGBadge'
 import SystemBanner from './components/SystemBanner'
 import { api } from './api'
 
-const MarketOverview = lazy(() => import('./components/MarketOverview'))
-const SessionPrep    = lazy(() => import('./components/SessionPrep'))
+const Pasar          = lazy(() => import('./components/Pasar'))
 const Portfolio      = lazy(() => import('./components/Portfolio'))
 const Dividends      = lazy(() => import('./components/Dividends'))
 const AdvisorScreen  = lazy(() => import('./components/AdvisorScreen'))
-const DecisionBoard  = lazy(() => import('./components/DecisionBoard'))
 const Practice       = lazy(() => import('./components/Practice'))
 const Glossary       = lazy(() => import('./components/Glossary'))
 const Rapor          = lazy(() => import('./components/Rapor'))
+
+// Nama view lama dari build sebelumnya (history.state) → view sekarang.
+const LEGACY_VIEW = { watchlist: 'today', advisor: 'today', home: 'stock', session: 'overview' }
+const migrateView = (v) => LEGACY_VIEW[v] ?? v ?? 'today'
 
 const ViewLoading = () => (
   <div className="flex items-center justify-center h-full text-tv-muted">
@@ -26,7 +28,7 @@ const ViewLoading = () => (
 export default function App() {
   const [stocks, setStocks]       = useState([])
   const [selected, setSelected]   = useState(null)
-  const [view, setView]           = useState('today') // today | stock | overview | session | advisor | portfolio | dividends | practice | kamus | rapor
+  const [view, setView]           = useState('today') // today (AdvisorScreen) | stock | overview (Pasar) | portfolio | dividends | practice | kamus | rapor
   const [showAdd, setShowAdd]     = useState(false)
   const [showAlerts, setShowAlerts] = useState(false)
   const [loading, setLoading]     = useState(true)
@@ -50,17 +52,13 @@ export default function App() {
   useEffect(() => {
     const s = window.history.state
     if (s?.view) {
-      // Migrate legacy view names from older builds
-      const v = s.view === 'watchlist' ? 'today' : s.view === 'home' ? 'stock' : s.view
-      setView(v)
+      setView(migrateView(s.view))
       setSelected(s.selected ?? null)
     } else {
       window.history.replaceState({ view: 'today', selected: null, idx: 0 }, '')
     }
     const onPop = (e) => {
-      const v = e.state?.view
-      const mapped = v === 'watchlist' ? 'today' : v === 'home' ? 'stock' : (v ?? 'today')
-      setView(mapped)
+      setView(migrateView(e.state?.view))
       setSelected(e.state?.selected ?? null)
     }
     window.addEventListener('popstate', onPop)
@@ -109,13 +107,13 @@ export default function App() {
     setShowAdd(false)
     loadStocks()
     navigate('stock', symbol)
-    showToast(`${symbol} added to watchlist`)
+    showToast(`${symbol} ditambahkan ke daftar pantau`)
   }
 
   const handleDeleted = () => {
     loadStocks()
     navigate('today')
-    showToast('Removed from watchlist')
+    showToast('Dihapus dari daftar pantau')
   }
 
   const handleSelectStock = (symbol) => {
@@ -123,12 +121,12 @@ export default function App() {
   }
 
   const handleUpdateAll = async () => {
-    showToast('Updating all tickers…')
+    showToast('Memperbarui semua saham…')
     try {
       const results = await api.stocks.updateAll()
       loadStocks()
       const total = (results || []).reduce((s, r) => s + (r.added || 0), 0)
-      showToast(`Update done — ${total} new bars`)
+      showToast(`Pembaruan selesai, ${total} candle baru`)
     } catch (e) {
       showToast(e.message, 'error')
     }
@@ -150,8 +148,6 @@ export default function App() {
         onUpdateAll={handleUpdateAll}
         onViewToday={()     => navigate('today')}
         onViewOverview={()  => navigate('overview', selected)}
-        onViewSession={()   => navigate('session', selected)}
-        onViewAdvisor={()   => navigate('advisor', selected)}
         onViewPortfolio={() => navigate('portfolio', selected)}
         onViewDividends={() => navigate('dividends', selected)}
         onViewPractice={()  => navigate('practice', selected)}
@@ -166,7 +162,7 @@ export default function App() {
             onClick={() => setMobileDrawer(true)}
             className="md:hidden px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-tv-border text-tv-muted hover:text-tv-text"
           >
-            Watchlist
+            Daftar pantau
           </button>
           <div className="ml-auto">
             <IHSGBadge />
@@ -176,11 +172,7 @@ export default function App() {
         <div className="flex-1 overflow-auto">
           <Suspense fallback={<ViewLoading />}>
             {view === 'overview' ? (
-              <MarketOverview onSelectStock={handleSelectStock} showToast={showToast} />
-            ) : view === 'session' ? (
-              <SessionPrep onSelectStock={handleSelectStock} showToast={showToast} />
-            ) : view === 'advisor' ? (
-              <AdvisorScreen onSelectStock={handleSelectStock} showToast={showToast} />
+              <Pasar onSelectStock={handleSelectStock} showToast={showToast} />
             ) : view === 'portfolio' ? (
               <Portfolio showToast={showToast} />
             ) : view === 'dividends' ? (
@@ -200,13 +192,7 @@ export default function App() {
                 showToast={showToast}
               />
             ) : (
-              <DecisionBoard
-                stocks={stocks}
-                loading={loading}
-                onSelect={handleSelectStock}
-                onAdd={() => setShowAdd(true)}
-                onUpdateAll={handleUpdateAll}
-              />
+              <AdvisorScreen onSelectStock={handleSelectStock} showToast={showToast} />
             )}
           </Suspense>
         </div>

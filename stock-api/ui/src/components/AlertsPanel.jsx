@@ -1,14 +1,16 @@
 import { useState, useEffect, useCallback } from 'react'
 import { api } from '../api'
+import { IconCheck, IconX } from './icons'
 import MoneyInput from './MoneyInput'
 import { signalLabel } from '../utils'
+import { fmt } from '../utils'
 
 const STORAGE_KEY = 'idx_alerts_v1'
 const ALERT_TYPES = [
   { value: 'price_above',    label: 'Harga di atas' },
   { value: 'price_below',    label: 'Harga di bawah' },
-  { value: 'rsi_oversold',   label: 'RSI < 30 (Oversold)' },
-  { value: 'rsi_overbought', label: 'RSI > 70 (Overbought)' },
+  { value: 'rsi_oversold',   label: 'RSI < 30 (jenuh jual)' },
+  { value: 'rsi_overbought', label: 'RSI > 70 (jenuh beli)' },
   { value: 'signal_buy',     label: 'Sinyal tren naik muncul' },
   { value: 'signal_sell',    label: 'Sinyal tren turun muncul' },
 ]
@@ -41,10 +43,10 @@ export function useAlertChecker(stocks) {
           msg = `${alert.symbol} turun ke ${s.last_close} (target: ${alert.value})`
         } else if (alert.type === 'rsi_oversold' && s.rsi != null && s.rsi < 30) {
           triggered = true
-          msg = `${alert.symbol} RSI oversold: ${s.rsi?.toFixed(1)}`
+          msg = `${alert.symbol} RSI jenuh jual: ${fmt.num(s.rsi, 1)}`
         } else if (alert.type === 'rsi_overbought' && s.rsi != null && s.rsi > 70) {
           triggered = true
-          msg = `${alert.symbol} RSI overbought: ${s.rsi?.toFixed(1)}`
+          msg = `${alert.symbol} RSI jenuh beli: ${fmt.num(s.rsi, 1)}`
         } else if (alert.type === 'signal_buy' && (s.signal === 'BUY' || s.signal === 'STRONG_BUY' || s.signal === 'STRONG BUY')) {
           triggered = true
           msg = `${alert.symbol} sinyal: ${signalLabel(s.signal)}`
@@ -54,7 +56,7 @@ export function useAlertChecker(stocks) {
         }
 
         if (triggered && Notification.permission === 'granted') {
-          new Notification('IDX Analyzer Alert', { body: msg, icon: '/favicon.ico' })
+          new Notification('IDX Analyzer', { body: msg, icon: '/favicon.ico' })
         }
       })
     } catch {/* ignore */}
@@ -105,12 +107,12 @@ export default function AlertsPanel({ stocks, onClose }) {
       <div className="bg-tv-card border-l border-tv-border h-full w-80 shadow-2xl flex flex-col animate-slide-down">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-tv-border">
-          <span className="font-bold text-sm">🔔 Price Alerts</span>
+          <span className="font-medium text-sm">Alarm harga</span>
           <div className="flex items-center gap-2">
             {Notification.permission !== 'granted' && (
               <button onClick={requestNotif}
                 className="text-[10px] text-tv-yellow border border-tv-yellow/30 px-2 py-1 rounded hover:bg-tv-yellow/10 transition-colors">
-                Aktifkan Notif
+                Aktifkan notifikasi
               </button>
             )}
             <button onClick={onClose} className="text-tv-muted hover:text-tv-text text-lg leading-none">×</button>
@@ -121,8 +123,7 @@ export default function AlertsPanel({ stocks, onClose }) {
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
           {alerts.length === 0 ? (
             <div className="text-center py-12 text-tv-muted text-xs">
-              <div className="text-3xl mb-2">🔕</div>
-              Belum ada alert. Tambahkan alert untuk mulai monitoring.
+              Belum ada alarm. Tambahkan alarm untuk mulai memantau.
             </div>
           ) : alerts.map(a => (
             <div key={a.id}
@@ -131,13 +132,13 @@ export default function AlertsPanel({ stocks, onClose }) {
               <button onClick={() => toggle(a.id)}
                 className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center
                   ${a.active ? 'bg-tv-blue border-tv-blue' : 'border-tv-border'}`}>
-                {a.active && <span className="text-white text-[8px] font-bold">✓</span>}
+                {a.active && <IconCheck size={10} className="text-white" strokeWidth={3} />}
               </button>
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-bold">{a.symbol}</div>
+                <div className="text-xs font-medium">{a.symbol}</div>
                 <div className="text-[10px] text-tv-muted">{typeLabel(a.type)}{a.value ? ` ${a.value}` : ''}</div>
               </div>
-              <button onClick={() => remove(a.id)} className="text-tv-muted hover:text-tv-red text-xs">✕</button>
+              <button onClick={() => remove(a.id)} className="text-tv-muted hover:text-tv-red text-xs"><IconX size={14} /></button>
             </div>
           ))}
         </div>
@@ -145,10 +146,10 @@ export default function AlertsPanel({ stocks, onClose }) {
         {/* Add form */}
         {showAdd && (
           <div className="border-t border-tv-border p-3 space-y-2.5 bg-tv-bg">
-            <div className="text-[10px] font-bold uppercase text-tv-muted mb-1">Alert Baru</div>
+            <div className="text-[10px] font-medium text-tv-muted mb-1">Alarm baru</div>
             <select value={symbol} onChange={e => setSymbol(e.target.value)}
               className="w-full bg-tv-card border border-tv-border rounded-lg px-2 py-1.5 text-xs outline-none focus:border-tv-blue">
-              <option value="">Pilih saham...</option>
+              <option value="">Pilih saham</option>
               {(stocks || []).map(s => <option key={s.symbol} value={s.symbol}>{s.symbol}</option>)}
             </select>
             <select value={type} onChange={e => setType(e.target.value)}
@@ -169,8 +170,8 @@ export default function AlertsPanel({ stocks, onClose }) {
 
         <div className="p-3 border-t border-tv-border">
           <button onClick={() => setShowAdd(v => !v)}
-            className="w-full py-2 text-xs font-semibold border border-tv-border rounded-lg text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition-all">
-            {showAdd ? 'Batal' : '+ Tambah Alert'}
+            className="w-full py-2 text-xs font-semibold border border-tv-border rounded-lg text-tv-muted hover:text-tv-blue hover:border-tv-blue/40 transition">
+            {showAdd ? 'Batal' : 'Tambah alarm'}
           </button>
         </div>
       </div>

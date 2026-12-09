@@ -1,16 +1,24 @@
+// Satu format angka (id-ID): ribuan ".", desimal ",", minus sungguhan (U+2212).
+const MINUS = '−'
+const dec = (n, d) => Math.abs(n).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d })
+const signed = (n, d, plus) => `${n < 0 && Number(dec(n, d).replace(/[.,0]/g, '')) !== 0 ? MINUS : n > 0 && plus ? '+' : ''}${dec(n, d)}`
+// satuan Indonesia: rb (ribu), jt (juta), M (miliar), T (triliun); 3 angka berarti
+const scaled = (n, units) => {
+  for (const [div, u] of units) if (n >= div) { const v = n / div; return `${(+v.toPrecision(3)).toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${u}` }
+  return null
+}
 export const fmt = {
   // max 2 decimals: split-adjusted history is fractional (30,296 read like thirty thousand)
-  price: (n) => (n == null ? '-' : n.toLocaleString('id-ID', { maximumFractionDigits: 2 })),
-  pct:   (n) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`),
-  chg:   (n) => (n == null ? '-' : `${n > 0 ? '+' : ''}${n.toLocaleString('id-ID')}`),
-  vol:   (n) => {
-    if (n == null) return '-'
-    if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`
-    if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
-    if (n >= 1e3) return `${(n / 1e3).toFixed(0)}K`
-    return String(n)
-  },
-  num:   (n, d = 2) => (n == null ? '-' : n.toFixed(d)),
+  price: (n) => (n == null ? '-' : (n < 0 ? MINUS : '') + Math.abs(n).toLocaleString('id-ID', { maximumFractionDigits: 2 })),
+  pct:   (n, d = 2) => (n == null ? '-' : `${signed(n, d, true)}%`),
+  chg:   (n) => (n == null ? '-' : (n > 0 ? '+' : n < 0 ? MINUS : '') + Math.abs(n).toLocaleString('id-ID')),
+  // lembar saham / volume
+  vol:   (n) => (n == null ? '-' : scaled(n, [[1e9, 'M'], [1e6, 'jt'], [1e3, 'rb']]) ?? String(n)),
+  // omzet rupiah: Rp1,05 T, Rp2 M, Rp350 jt
+  idr:   (n) => (n == null ? '-' : 'Rp' + (scaled(n, [[1e12, 'T'], [1e9, 'M'], [1e6, 'jt'], [1e3, 'rb']]) ?? String(n))),
+  num:   (n, d = 2) => (n == null ? '-' : signed(n, d, false)),
+  mult:  (n, d = 2) => (n == null ? '-' : `${dec(n, d)}×`),
+  rr:    (n, d = 1) => (n == null ? '-' : `1:${dec(n, d)}`),
 }
 
 export const colorOf = (n) =>
@@ -50,11 +58,11 @@ export const LW_BASE = {
   },
   grid: {
     vertLines: { visible: false },
-    horzLines: { color: '#2a2e3950', style: 2 }, // LineStyle.Dashed
+    horzLines: { color: '#ededed10', style: 2 }, // LineStyle.Dashed
   },
   crosshair: {
-    vertLine: { color: '#787b86', width: 1, style: 2, labelBackgroundColor: '#2a2e39' },
-    horzLine: { color: '#787b86', width: 1, style: 2, labelBackgroundColor: '#2a2e39' },
+    vertLine: { color: '#787b86', width: 1, style: 2, labelBackgroundColor: '#232325' },
+    horzLine: { color: '#787b86', width: 1, style: 2, labelBackgroundColor: '#232325' },
   },
   rightPriceScale: { borderVisible: false },
   timeScale: { borderVisible: false },
@@ -69,4 +77,4 @@ export const REGIME_LABEL = { up: 'IHSG di atas MA50', down: 'IHSG di bawah MA50
 
 // Rata-rata hasil di depan: win rate tinggi tetap rugi kalau target lebih dekat dari stop.
 export const calibShort = (c) =>
-  c?.samples ? `Historis rata-rata ${fmt.pct(c.avg_pnl_pct)}/trade · kena TP ${Math.round(c.win_rate)}% (n=${c.samples.toLocaleString('id-ID')})` : null
+  c?.samples ? `Historis rata-rata ${fmt.pct(c.avg_pnl_pct)}/trade · kena TP ${fmt.num(c.win_rate, 0)}% (n = ${c.samples.toLocaleString('id-ID')})` : null

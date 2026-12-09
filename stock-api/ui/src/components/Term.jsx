@@ -31,7 +31,7 @@ export default function Term({ k, children }) {
   }
 
   return (
-    <span ref={ref} className="relative inline-block normal-case tracking-normal">
+    <span ref={ref} className="relative inline-block">
       <span role="button" tabIndex={0} aria-expanded={open}
         onClick={toggle}
         onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(e))}

@@ -3,6 +3,7 @@ import { api } from '../api'
 import { fmt, REGIME_LABEL, signalLabel } from '../utils'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
+import { IconWarning, IconCheck, IconX } from './icons'
 
 const SIGNAL = {
   BUY:  { text: 'text-tv-green',  banner: 'border-tv-green/40 bg-tv-green/5' },
@@ -16,8 +17,8 @@ const trendToneOf = (t) =>
 function Pill({ label, value, tone = 'text-tv-text' }) {
   return (
     <div className="bg-tv-bg border border-tv-border rounded-lg px-3 py-2">
-      <div className="text-[10px] text-tv-muted uppercase tracking-wide">{label}</div>
-      <div className={`text-sm font-bold ${tone}`}>{value}</div>
+      <div className="text-[10px] text-tv-muted">{label}</div>
+      <div className={`text-sm font-medium ${tone}`}>{value}</div>
     </div>
   )
 }
@@ -29,18 +30,18 @@ function CalibCard({ c }) {
   const good = c.avg_pnl_pct > 0
   return (
     <div className={`bg-tv-card border rounded-xl p-4 ${good ? 'border-tv-border' : 'border-tv-red/40'}`}>
-      <div className="text-xs font-bold text-tv-muted uppercase mb-2">Rekam jejak historis</div>
+      <div className="text-xs font-medium text-tv-muted mb-2">Rekam jejak historis</div>
       <p className="text-sm leading-relaxed">
-        Saran "{signalLabel(c.signal)}" saat {REGIME_LABEL[c.regime]}: dari <b>{c.samples.toLocaleString('id-ID')}</b> kasus,
-        kalau masuk rata-rata hasilnya <b className={good ? 'text-tv-green' : 'text-tv-red'}>{fmt.pct(c.avg_pnl_pct)}</b> per trade.
-        <span className="text-tv-muted"> Target kena sebelum stop {Math.round(c.win_rate)}% dalam {c.horizon} hari bursa.</span>
+        Saran "{signalLabel(c.signal)}" saat {REGIME_LABEL[c.regime]}: kalau masuk rata-rata hasilnya <b className={good ? 'text-tv-green' : 'text-tv-red'}>{fmt.pct(c.avg_pnl_pct)}</b> per trade{' '}
+        <span className="font-mono text-xs text-tv-muted tabular-nums">n = {c.samples.toLocaleString('id-ID')}</span>.
+        <span className="text-tv-muted"> Target kena sebelum stop {fmt.num(c.win_rate, 0)}% dalam {c.horizon} hari bursa.</span>
       </p>
       {c.signal === 'BUY' && c.stock?.samples > 0 && (
         <p className="text-xs text-tv-muted mt-1.5">
-          Saham ini sendiri: rata-rata {fmt.pct(c.stock.avg_pnl_pct)} dari {c.stock.samples} hari Tren naik ({Math.round(c.stock.win_rate)}% kena target).
+          Saham ini sendiri: rata-rata {fmt.pct(c.stock.avg_pnl_pct)} <span className="font-mono text-xs text-tv-muted tabular-nums">n = {c.stock.samples}</span> hari Tren naik ({fmt.num(c.stock.win_rate, 0)}% kena target).
         </p>
       )}
-      {!good && <p className="text-xs text-tv-red mt-1.5">⚠️ Rata-rata historis negatif — masuk di kondisi seperti ini belum terbukti menguntungkan.</p>}
+      {!good && <p className="text-xs text-tv-red mt-1.5 flex items-start gap-1.5"><IconWarning size={14} className="shrink-0 mt-px" />Rata-rata historis negatif. Masuk di kondisi seperti ini belum terbukti menguntungkan.</p>}
       {!c.reliable && <p className="text-xs text-tv-yellow mt-1.5">Sampel sedikit — angka ini belum bisa dipercaya.</p>}
       <p className="text-[10px] text-tv-muted mt-2">Data sejak 2020 (saham IPO setelahnya: sejak listing), setelah biaya 0,4%/trade; hari-hari berurutan saling tumpang-tindih, jadi jumlah kasus terlihat lebih besar dari aslinya. Bukan jaminan.</p>
     </div>
@@ -94,28 +95,25 @@ export default function Advisor({ symbol, decisionData }) {
   return (
     <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
 
-      <div className={`rounded-xl border-2 p-5 ${v.banner} ${isBuy ? 'breathe-green' : ''}`}>
-        <div className={`text-xl font-extrabold ${v.text} flex items-center gap-2`}>
+      <div className={`rounded-xl border-2 p-5 ${v.banner}`}>
+        <div className={`text-xl font-medium ${v.text} flex items-center gap-2`}>
           {signalLabel(dec.signal)}
           {dec.syariah && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-tv-green/10 text-tv-green border border-tv-green/30">Syariah</span>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-tv-green/10 text-tv-green border border-tv-green/30">Syariah</span>
           )}
         </div>
-        {dec.as_of && <div className="text-[11px] font-semibold text-tv-muted">Saran per close {dec.as_of}</div>}
+        {dec.as_of && <div className="font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</div>}
         <div className="text-[11px] text-tv-muted">
           Pola "tren naik belum pucuk" — Tren naik kalau keempat syarat di bawah terpenuhi. Masih diuji maju (vonis ±akhir Feb 2027: freeze 30 Nov, 31 Des, 30 Jan + 20 bar). Lihat Rapor → Status uji maju.
         </div>
-        {dec.note && (
-          <div className="mt-2 text-[12px] text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/20 rounded-lg px-3 py-2">⚠️ {dec.note}</div>
-        )}
       </div>
 
       <div className="bg-tv-card border border-tv-border rounded-xl p-4">
-        <div className="text-xs font-bold text-tv-muted uppercase mb-3">Syarat Tren naik</div>
+        <div className="text-xs font-medium text-tv-muted mb-3">Syarat tren naik</div>
         <div className="space-y-1.5">
           {dec.components?.map((c, i) => (
             <div key={i} className="flex items-center gap-2 text-[13px]">
-              <span className="w-5 shrink-0">{c.score === 100 ? '✅' : '❌'}</span>
+              <span className="w-5 shrink-0">{c.score === 100 ? <IconCheck size={14} className="text-tv-green" /> : <IconX size={14} className="text-tv-red" />}</span>
               <span className="w-40 shrink-0">{c.name}</span>
               <span className="text-tv-muted truncate" title={c.note}>{c.note}</span>
             </div>
@@ -129,26 +127,9 @@ export default function Advisor({ symbol, decisionData }) {
       {dec.calibration?.samples > 0 && <CalibCard c={dec.calibration} />}
 
       <div className="bg-tv-card border border-tv-border rounded-xl p-4">
-        <div className="text-xs font-bold text-tv-muted uppercase mb-3">Kalau masuk (rencana ATR)</div>
+        <div className="text-xs font-medium text-tv-muted mb-3">Kalau masuk (rencana ATR)</div>
         {hasPlan ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-            <div>
-              <div className="text-[11px] text-tv-muted">Harga acuan (close)</div>
-              <div className="font-bold tabular-nums">{fmt.price(dec.entry_zone.ideal)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-tv-muted">Batas rugi (−1,5 ATR)</div>
-              <div className="font-bold tabular-nums text-tv-red">{fmt.price(dec.stop_loss)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-tv-muted">Target (+3 ATR)</div>
-              <div className="font-bold tabular-nums text-tv-green">{fmt.price(dec.take_profit[0].price)}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-tv-muted">Risk / reward</div>
-              <div className="font-bold">1 : {dec.risk_reward?.toFixed(1)}</div>
-            </div>
-          </div>
+          <div className="text-[12px] text-tv-muted">Acuan, stop, target, dan R:R ada di baris atas halaman.</div>
         ) : (
           <div className="text-[12px] text-tv-muted">
             {dec.signal === 'SELL' ? 'Tidak ada rencana untuk Tren turun.' : 'Belum ada rencana — data harga belum cukup (butuh ≥60 hari) atau ATR belum tersedia.'}
@@ -167,7 +148,7 @@ export default function Advisor({ symbol, decisionData }) {
       </div>
 
       <div className="bg-tv-card border border-tv-border rounded-xl p-4">
-        <div className="text-xs font-bold text-tv-muted uppercase mb-3">Backtest saran di saham ini</div>
+        <div className="text-xs font-medium text-tv-muted mb-3">Backtest saran di saham ini</div>
         {btLoading ? (
           <div className="text-sm text-tv-muted">Menghitung kinerja historis…</div>
         ) : !bt || (bt.total === 0 && bt.open_trades === 0) ? (
@@ -177,19 +158,19 @@ export default function Advisor({ symbol, decisionData }) {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
               <div>
                 <div className="text-[11px] text-tv-muted">Rata-rata / trade</div>
-                <div className={`font-bold ${bt.expectancy_pct >= 0 ? 'text-tv-green' : 'text-tv-red'}`}>{bt.expectancy_pct > 0 ? '+' : ''}{bt.expectancy_pct?.toFixed(2)}%</div>
+                <div className={`font-medium ${bt.expectancy_pct >= 0 ? 'text-tv-green' : 'text-tv-red'}`}>{fmt.pct(bt.expectancy_pct)}</div>
               </div>
               <div>
                 <div className="text-[11px] text-tv-muted">Kena target</div>
-                <div className="font-bold text-tv-muted">{bt.win_rate?.toFixed(1)}%</div>
+                <div className="font-medium text-tv-muted">{fmt.num(bt.win_rate, 1)}%</div>
               </div>
               <div>
                 <div className="text-[11px] text-tv-muted">Trade (selesai)</div>
-                <div className="font-bold">{bt.total} <span className="text-tv-muted font-normal">({bt.wins}W / {bt.losses}L{bt.timeouts ? ` / ${bt.timeouts} timeout` : ''}{bt.open_trades ? ` · ${bt.open_trades} berjalan` : ''})</span></div>
+                <div className="font-medium">{bt.total} <span className="text-tv-muted font-normal">({bt.wins}W / {bt.losses}L{bt.timeouts ? ` / ${bt.timeouts} timeout` : ''}{bt.open_trades ? ` · ${bt.open_trades} berjalan` : ''})</span></div>
               </div>
               <div>
                 <div className="text-[11px] text-tv-muted">R:R rencana</div>
-                <div className="font-bold">1 : {bt.avg_rr?.toFixed(1)}</div>
+                <div className="font-medium">{fmt.rr(bt.avg_rr)}</div>
               </div>
             </div>
             <p className="text-[10px] text-tv-muted mt-2">

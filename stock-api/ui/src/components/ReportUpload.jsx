@@ -1,11 +1,13 @@
+import { IconPlus, IconTrash, IconInfo } from './icons'
 import { useState, useEffect, useRef } from 'react'
 import { api } from '../api'
 import FundamentalAnalysis from './FundamentalAnalysis'
+import { fmt } from '../utils'
 
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes < 1024 * 1024) return `${fmt.num(bytes / 1024, 1)} KB`
+  return `${fmt.num(bytes / (1024 * 1024), 1)} MB`
 }
 
 function formatDate(iso) {
@@ -61,7 +63,7 @@ export default function ReportUpload({ symbol, showToast }) {
     try {
       const meta = await api.stocks.uploadReport(symbol, file)
       setReports(prev => [...prev, meta])
-      showToast(`✓ ${meta.filename} berhasil diunggah`)
+      showToast(`${meta.filename} berhasil diunggah`)
     } catch (e) {
       showToast(e.message, 'error')
     } finally {
@@ -75,7 +77,7 @@ export default function ReportUpload({ symbol, showToast }) {
     try {
       await api.stocks.deleteReport(symbol, report.id)
       setReports(prev => prev.filter(r => r.id !== report.id))
-      showToast(`✓ ${report.filename} dihapus`)
+      showToast(`${report.filename} dihapus`)
     } catch (e) {
       showToast(e.message, 'error')
     }
@@ -95,18 +97,17 @@ export default function ReportUpload({ symbol, showToast }) {
       {fundamental
         ? <FundamentalAnalysis data={fundamental} />
         : (
-          <div className="flex items-center gap-2 py-2 text-[11px] text-tv-muted/60 italic">
-            <span>📊</span>
-            <span>Belum ada analisa fundamental untuk {symbol} — upload PDF laporan keuangan untuk memulai</span>
+          <div className="flex items-center gap-2 py-2 text-[11px] text-tv-muted">
+            <span>Belum ada analisa fundamental untuk {symbol} — unggah PDF laporan keuangan untuk memulai.</span>
           </div>
         )
       }
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div>
-        <h2 className="text-sm font-bold text-tv-text mb-1">📄 Laporan Keuangan</h2>
+        <h2 className="text-sm font-medium text-tv-text mb-1">Laporan keuangan</h2>
         <p className="text-[12px] text-tv-muted">
-          Upload laporan keuangan PDF (LK Tahunan, LK Triwulan, Prospektus). Data akan digunakan
+          Unggah laporan keuangan PDF (LK Tahunan, LK Triwulan, Prospektus). Data akan digunakan
           AI untuk memperkaya analisa fundamental.
         </p>
       </div>
@@ -118,7 +119,7 @@ export default function ReportUpload({ symbol, showToast }) {
         onDrop={onDrop}
         onClick={() => !uploading && fileInputRef.current?.click()}
         className={`relative flex flex-col items-center justify-center gap-3 p-8 rounded-xl border-2 border-dashed
-          cursor-pointer transition-all select-none
+          cursor-pointer transition select-none
           ${dragOver
             ? 'border-tv-blue bg-tv-blue/10 scale-[1.01]'
             : 'border-tv-border hover:border-tv-blue/50 hover:bg-tv-blue/5'
@@ -128,12 +129,12 @@ export default function ReportUpload({ symbol, showToast }) {
         {uploading ? (
           <>
             <div className="w-8 h-8 border-2 border-tv-border border-t-tv-blue rounded-full animate-spin" />
-            <span className="text-sm text-tv-muted">Mengunggah...</span>
+            <span className="text-sm text-tv-muted">Mengunggah</span>
           </>
         ) : (
           <>
-            <div className="w-12 h-12 rounded-full bg-tv-blue/10 border border-tv-blue/20 flex items-center justify-center text-2xl">
-              📄
+            <div className="w-12 h-12 rounded-full bg-tv-blue/10 border border-tv-blue/20 flex items-center justify-center text-tv-blue">
+              <IconPlus size={20} />
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-tv-text">
@@ -155,12 +156,12 @@ export default function ReportUpload({ symbol, showToast }) {
       {/* ── Report list ────────────────────────────────────────────────── */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-semibold text-tv-muted uppercase tracking-wider">
-            Laporan Tersimpan
+          <span className="text-[11px] font-semibold text-tv-muted">
+            Laporan tersimpan
           </span>
           {reports.length > 0 && (
             <span className="text-[11px] text-tv-muted">
-              {reports.length} file · AI akan membaca semua laporan saat generate analisa
+              {reports.length} file · AI akan membaca semua laporan saat menyusun analisa
             </span>
           )}
         </div>
@@ -168,11 +169,10 @@ export default function ReportUpload({ symbol, showToast }) {
         {loading ? (
           <div className="flex items-center gap-2 py-6 text-tv-muted text-sm">
             <div className="w-4 h-4 border border-tv-border border-t-tv-blue rounded-full animate-spin" />
-            Memuat laporan...
+            Memuat laporan
           </div>
         ) : reports.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-tv-muted">
-            <span className="text-3xl opacity-30">📭</span>
             <span className="text-sm">Belum ada laporan keuangan untuk {symbol}</span>
           </div>
         ) : (
@@ -184,7 +184,7 @@ export default function ReportUpload({ symbol, showToast }) {
                   hover:border-tv-border/80 transition-colors group"
               >
                 {/* PDF icon */}
-                <div className="w-8 h-8 rounded bg-tv-red/10 border border-tv-red/20 flex items-center justify-center text-xs font-bold text-tv-red flex-shrink-0">
+                <div className="w-8 h-8 rounded bg-tv-red/10 border border-tv-red/20 flex items-center justify-center text-xs font-medium text-tv-red flex-shrink-0">
                   PDF
                 </div>
 
@@ -200,10 +200,10 @@ export default function ReportUpload({ symbol, showToast }) {
                 <button
                   onClick={() => handleDelete(r)}
                   className="opacity-0 group-hover:opacity-100 px-2 py-1 text-xs text-tv-muted hover:text-tv-red
-                    hover:bg-tv-red/10 rounded transition-all"
+                    hover:bg-tv-red/10 rounded transition"
                   title="Hapus laporan"
                 >
-                  🗑
+                  <IconTrash size={14} />
                 </button>
               </div>
             ))}
@@ -214,9 +214,9 @@ export default function ReportUpload({ symbol, showToast }) {
       {/* ── Claude info ────────────────────────────────────────────────── */}
       {reports.length > 0 && (
         <div className="flex gap-2 items-start p-4 rounded-lg bg-tv-purple/5 border border-tv-purple/20">
-          <span className="text-tv-purple mt-0.5 flex-shrink-0">✦</span>
+          <IconInfo size={14} className="text-tv-sub mt-0.5 flex-shrink-0" />
           <p className="text-[12px] text-tv-muted leading-relaxed">
-            Terminal Claude Code otomatis terbuka saat upload. Claude akan membaca PDF dan menyimpan analisa fundamental ke <code className="text-tv-text text-[11px]">data/fundamentals/{symbol}.json</code> — setelah selesai, refresh halaman ini untuk melihat hasilnya.
+            Terminal Claude Code otomatis terbuka saat unggah. Claude akan membaca PDF dan menyimpan analisa fundamental ke <code className="text-tv-text text-[11px]">data/fundamentals/{symbol}.json</code> — setelah selesai, muat ulang halaman ini untuk melihat hasilnya.
           </p>
         </div>
       )}

@@ -38,9 +38,9 @@ export function ScenarioBar({ p, compact = false }) {
         <div className="bg-tv-red" style={{ width: `${p.bearish}%` }} />
       </div>
       <div className={`flex justify-between ${compact ? 'text-[10px]' : 'text-[11px]'} mt-1 tabular-nums`}>
-        <span className="text-tv-green">Bullish {Math.round(p.bullish)}%</span>
-        <span className="text-tv-yellow">Sideways {Math.round(p.sideways)}%</span>
-        <span className="text-tv-red">Bearish {Math.round(p.bearish)}%</span>
+        <span className="text-tv-green">Naik {Math.round(p.bullish)}%</span>
+        <span className="text-tv-yellow">Menyamping {Math.round(p.sideways)}%</span>
+        <span className="text-tv-red">Turun {Math.round(p.bearish)}%</span>
       </div>
     </div>
   )
@@ -56,7 +56,7 @@ export function ProjectionCard({ calibration, close }) {
   return (
     <div className="bg-tv-card border border-tv-border rounded-xl p-4">
       <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="text-xs font-bold text-tv-muted uppercase">Proyeksi skenario</div>
+        <div className="text-xs font-medium text-tv-muted">Proyeksi skenario</div>
         <HorizonToggle value={h} onChange={setH} />
       </div>
       {!p ? (
@@ -69,24 +69,24 @@ export function ProjectionCard({ calibration, close }) {
           </p>
           <ScenarioBar p={p} />
           <p className="text-[10px] text-tv-muted mt-1.5">
-            Bullish = naik lebih dari {p.threshold_pct.toFixed(1)}% · Bearish = turun lebih dari {p.threshold_pct.toFixed(1)}%.
+            Naik = naik lebih dari {fmt.num(p.threshold_pct, 1)}% · Turun = turun lebih dari {fmt.num(p.threshold_pct, 1)}%.
             Ambang ini menyesuaikan gerak wajar saham ini (ATR), jadi saham kalem & liar dinilai adil.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3 text-sm">
             <div className="bg-tv-bg border border-tv-border rounded-lg px-3 py-2">
-              <div className="text-[10px] text-tv-muted uppercase">8 dari 10 kasus</div>
-              <div className="font-bold tabular-nums">{fmt.pct(p.band_pct[0])} s/d {fmt.pct(p.band_pct[4])}</div>
+              <div className="text-[10px] text-tv-muted">8 dari 10 kasus</div>
+              <div className="font-medium tabular-nums">{fmt.pct(p.band_pct[0])} s/d {fmt.pct(p.band_pct[4])}</div>
               <div className="text-[11px] text-tv-muted tabular-nums">≈ {fmt.price(priceAt(close, p.band_pct[0]))} – {fmt.price(priceAt(close, p.band_pct[4]))}</div>
             </div>
             <div className="bg-tv-bg border border-tv-border rounded-lg px-3 py-2">
-              <div className="text-[10px] text-tv-muted uppercase">Separuh kasus</div>
-              <div className="font-bold tabular-nums">{fmt.pct(p.band_pct[1])} s/d {fmt.pct(p.band_pct[3])}</div>
+              <div className="text-[10px] text-tv-muted">Separuh kasus</div>
+              <div className="font-medium tabular-nums">{fmt.pct(p.band_pct[1])} s/d {fmt.pct(p.band_pct[3])}</div>
               <div className="text-[11px] text-tv-muted tabular-nums">≈ {fmt.price(priceAt(close, p.band_pct[1]))} – {fmt.price(priceAt(close, p.band_pct[3]))}</div>
             </div>
             <div className="bg-tv-bg border border-tv-border rounded-lg px-3 py-2">
-              <div className="text-[10px] text-tv-muted uppercase">Nilai tengah</div>
-              <div className={`font-bold tabular-nums ${p.band_pct[2] >= 0 ? 'text-tv-green' : 'text-tv-red'}`}>{fmt.pct(p.band_pct[2])}</div>
+              <div className="text-[10px] text-tv-muted">Nilai tengah</div>
+              <div className={`font-medium tabular-nums ${p.band_pct[2] >= 0 ? 'text-tv-green' : 'text-tv-red'}`}>{fmt.pct(p.band_pct[2])}</div>
               <div className="text-[11px] text-tv-muted tabular-nums">≈ {fmt.price(priceAt(close, p.band_pct[2]))}</div>
             </div>
           </div>

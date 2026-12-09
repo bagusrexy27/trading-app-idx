@@ -17,17 +17,17 @@ export function ombakState(regime, buy, wait, sell) {
 
 const STATES = {
   tenang: {
-    emoji: '🏝️', label: 'Tenang', tone: 'text-tv-green',
+    label: 'Tenang', tone: 'text-tv-green',
     colors: ['#2ebd85', '#2962ff'], amp: 6, dur: [22, 30],
     advice: 'Kondisi mendukung. Tetap pilih setup dengan R:R bagus dan pasang stop-loss.',
   },
   berombak: {
-    emoji: '🌊', label: 'Berombak', tone: 'text-tv-yellow',
+    label: 'Berombak', tone: 'text-tv-yellow',
     colors: ['#f0b90b', '#2962ff'], amp: 14, dur: [11, 16],
     advice: 'Arah belum kompak. Selektif, ukuran posisi sedang.',
   },
   badai: {
-    emoji: '⛈️', label: 'Badai', tone: 'text-tv-red',
+    label: 'Badai', tone: 'text-tv-red',
     colors: ['#f6465d', '#7b61ff'], amp: 24, dur: [5, 8],
     advice: 'Sikap: tahan dulu / posisi kecil.',
   },
@@ -90,9 +90,9 @@ export default function OmbakMeter({ regime = 'unknown', buy = 0, wait = 0, sell
       <Waves s={s} />
       <div className="relative flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5 min-h-[140px]">
         <div className="min-w-0 flex-1 basis-64">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-tv-muted">Ombak hari ini</div>
-          <div className={`text-3xl font-extrabold tracking-tight mt-0.5 ${s.tone}`}>
-            <span className="float-y mr-1">{s.emoji}</span>{s.label}
+          <div className="text-[10px] font-medium text-tv-muted">Ombak hari ini</div>
+          <div className={`text-3xl font-semibold mt-0.5 ${s.tone}`}>
+            {s.label}
           </div>
           <p className="text-xs text-tv-text/90 mt-1.5 leading-relaxed max-w-md">
             {REGIME_TEXT[regime] || REGIME_TEXT.unknown} &amp; {sell} dari {total} saham sedang tren turun. {s.advice}
@@ -100,7 +100,7 @@ export default function OmbakMeter({ regime = 'unknown', buy = 0, wait = 0, sell
           {hist?.samples > 0 && (
             <p className="text-[11px] text-tv-muted mt-2">
               Historis sinyal tren naik di kondisi ini: <Term k="avgpnl">rata-rata</Term>{' '}
-              <b className={colorOf(hist.avg_pnl_pct)}>{fmt.pct(hist.avg_pnl_pct)}</b>/trade · <Term k="winrate">kena target</Term> {hist.win_rate.toFixed(0)}% (n={hist.samples})
+              <b className={colorOf(hist.avg_pnl_pct)}>{fmt.pct(hist.avg_pnl_pct)}</b>/trade · <Term k="winrate">kena target</Term> {fmt.num(hist.win_rate, 0)}% <span className="font-mono text-xs text-tv-muted tabular-nums">n = {hist.samples}</span>
             </p>
           )}
         </div>
@@ -108,8 +108,8 @@ export default function OmbakMeter({ regime = 'unknown', buy = 0, wait = 0, sell
         <div className="w-full sm:w-56 shrink-0 space-y-2">
           {ihsg && (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[10px] font-bold text-tv-muted">IHSG</span>
-              <span className="text-sm font-bold tabular-nums">
+              <span className="text-[10px] font-medium text-tv-muted">IHSG</span>
+              <span className="text-sm font-medium tabular-nums">
                 {fmt.price(Math.round(ihsg.last))}{' '}
                 <span className={`text-[11px] ${colorOf(ihsg.change_pct)}`}>{fmt.pct(ihsg.change_pct)}</span>
               </span>
