@@ -265,7 +265,7 @@ function Row({ r, bench, open, onToggle }) {
         </td>
         <td className="px-3 py-2 text-right align-top tabular-nums text-tv-muted">
           {r.forward?.n ? <Metric r={r} v={r.forward.excess} /> : '–'}
-          {r.forward?.n ? <div className="text-[10px]">n {r.forward.n}</div> : null}
+          {r.forward?.n ? <div className="text-[10px]" title="Sinyal dari log yang ditulis setelah open hari bursa berikutnya: dilaporkan tetapi tidak dihitung untuk konfirmasi (DECISIONS 2026-12-12)">n {r.forward.n}{r.forward.n_backfill ? ` · ${r.forward.n_backfill} diisi belakangan (tidak dihitung)` : ''}</div> : null}
         </td>
         <td className="px-3 py-2 text-right align-top tabular-nums text-tv-muted">{r.years_won}</td>
       </tr>

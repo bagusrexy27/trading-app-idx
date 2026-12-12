@@ -2,7 +2,8 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import { Flip } from 'gsap/Flip'
 import { api } from '../api'
-import { fmt, REGIME_LABEL, signalLabel } from '../utils'
+import { fmt, REGIME_LABEL, REALISTIC_DOWN, signalLabel } from '../utils'
+import UjiStatus from './UjiStatus'
 import StockCard, { BADGE } from './StockCard'
 import { tip } from '../glossary'
 import LongTermList from './LongTermList'
@@ -308,11 +309,12 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
 
       {data?.regime === 'down' && (
         <div className="text-xs text-tv-red bg-tv-red/10 border border-tv-red/30 rounded-lg px-3 py-2 mb-3">
-          <IconWarning size={14} className="inline -mt-0.5 mr-1" />{REGIME_LABEL.down} (pasar sedang turun). Saran Tren naik tetap ditampilkan, tapi secara historis masuk di kondisi ini rata-rata <b>rugi</b> — lihat rekam jejak di ringkasan di bawah.
+          <IconWarning size={14} className="inline -mt-0.5 mr-1" />{REGIME_LABEL.down} (pasar sedang turun). Saran Tren naik tetap ditampilkan, tapi secara historis masuk di kondisi ini rata-rata <b>rugi</b> {fmt.pct(REALISTIC_DOWN.pct)}/trade bila satu posisi per saham (riset {REALISTIC_DOWN.asOf}); rekam jejak di ringkasan bawah lebih ringan karena menghitung trade yang tumpang tindih.
         </div>
       )}
 
       <VerdictSummary summary={data?.summary} h={horizon} />
+      <UjiStatus className="mb-3" />
 
       {data?.breadth?.total > 0 && (
         <div className="mb-3">

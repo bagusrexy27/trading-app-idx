@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { fmt, signalLabel } from '../utils'
+import { fmt, signalLabel, regimeLabel, regimeDetail } from '../utils'
 import { tip } from '../glossary'
 import { ValuationChip } from './ValuationCard'
 import { IconSharia, IconArrowUp, IconArrowDown } from './icons'
@@ -165,6 +165,7 @@ function StockCard({ r, onSelect, compact = false }) {
               </div>
             ))}
           </div>
+          {regimeLabel(r.signal, r.calibration?.regime) && <div className="mt-2 text-[11px] text-tv-yellow" title={regimeDetail(r.signal, r.calibration?.regime, r.calibration)}>{regimeLabel(r.signal, r.calibration?.regime)}</div>}
           {r.as_of && <div className="mt-2 text-right text-[11px]">per close {shortDate(r.as_of)}</div>}
         </div>
       )}

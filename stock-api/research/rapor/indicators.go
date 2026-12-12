@@ -15,6 +15,7 @@ type indicator struct {
 	InApp   bool   // exists in the app today (chart, Indicators tab, engine)
 	Explain string
 	Note    string // caveat shown with the grade (short sample, data source)
+	gated   bool // sig is additionally ANDed with the breadth>=50% date gate in main (P3)
 	sig     func(s *series) []bool
 	val     func(s *series) []float64
 }
@@ -149,6 +150,16 @@ var catalogue = []indicator{
 		sig: func(s *series) []bool {
 			return purbaya(s, crossUpK(s.align(analysis.RSI(s.p, 14)), 30))
 		}},
+	// ---- pre-registered 2026-12-12 (docs/DECISIONS.md; scored only from addedOn, see forward.go) ----
+	{Name: namePullback, Cat: "tren", InApp: false,
+		Explain: "Pra-registrasi 2026-12-12, angka dari usulan apa adanya: harga > EMA50 > EMA200 (tren naik), low hari itu turun sampai EMA20 + 0,5 ATR14, lalu menutup di atas EMA20 dan di atas high kemarin (mantul dari koreksi).",
+		sig: pullbackEMA20},
+	{Name: nameSaranBuy, Cat: "engine", InApp: true,
+		Explain: "Pembanding deskriptif untuk P3 (pra-registrasi 2026-12-12): Saran app 'Tren naik' (BUY) tanpa syarat lebar pasar, dihitung per bar dengan analysis.Saran.",
+		sig: saranBuy},
+	{Name: nameSaranGate, Cat: "engine", InApp: false, gated: true,
+		Explain: "Pra-registrasi 2026-12-12, angka dari usulan apa adanya: Saran 'Tren naik' (BUY) hanya pada tanggal ketika minimal 50% saham likuid berada di atas SMA50-nya.",
+		sig: saranBuy},
 	{Name: "SMA 5 memotong SMA 20 naik", Cat: "tren", InApp: true, Explain: "Rata-rata 5 hari memotong ke atas rata-rata 20 hari.",
 		sig: func(s *series) []bool {
 			return crossUp(s.align(analysis.SMA(s.p, 5)), s.align(analysis.SMA(s.p, 20)))

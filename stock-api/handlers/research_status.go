@@ -27,6 +27,8 @@ var (
 	researchJKSE     = jkseBars // swapped in tests (no network)
 )
 
+const saranMaxFreezes = 12 // K-26: Uji A cap
+
 const interimLabel = "sementara — belum vonis"
 
 var (
@@ -203,12 +205,18 @@ func saranStatus(jk []models.StockPrice) rStatus {
 	for _, d := range dates {
 		var fz saranFrozen
 		readJSON(filepath.Join(frozenDir, d+".json"), &fz)
+		// The file is named by the calendar -cutoff; its rows are from the last
+		// trading day <= cutoff (fz.Cutoff), e.g. 2027-01-30.json holds 29 Jan bars.
+		bar := fz.Cutoff
+		if bar == "" {
+			bar = d
+		}
 		var cBuy, cBase []float64
 		buys, fOpen := 0, 0
 		for _, r := range fz.Rows {
 			p := loadPx(r.Symbol)
-			i := sort.Search(len(p), func(i int) bool { return p[i].Date > d }) - 1
-			if i < 0 || p[i].Date != d || p[i].Close != r.Close {
+			i := sort.Search(len(p), func(i int) bool { return p[i].Date > bar }) - 1
+			if i < 0 || p[i].Date != bar || p[i].Close != r.Close {
 				notes = append(notes, "data berubah sejak freeze: "+r.Symbol)
 				continue
 			}
@@ -238,7 +246,7 @@ func saranStatus(jk []models.StockPrice) rStatus {
 		allDone = allDone && fOpen == 0
 		elapsed := 0
 		for _, b := range jk {
-			if b.Date > d {
+			if b.Date > bar {
 				elapsed++
 			}
 		}
@@ -259,6 +267,9 @@ func saranStatus(jk []models.StockPrice) rStatus {
 		t["status"] = "berjalan"
 	case !allDone:
 		t["status"] = "menunggu vonis"
+	case buysTotal < 30 && len(dates) >= saranMaxFreezes:
+		t["status"] = "gagal"
+		t["notes"] = append(notes, "batas 12 freeze (K-26) — tidak terbukti")
 	case buysTotal < 30:
 		t["status"] = "diperpanjang"
 		t["notes"] = append(notes, "S1 belum terpenuhi (<30 saran Tren naik): diperpanjang per bulan, bukan diputuskan")
@@ -471,7 +482,16 @@ func raporLogStatus() rStatus {
 		if len(d) == 0 {
 			return rStatus{"days": 0}
 		}
-		return rStatus{"first": d[0], "last": d[len(d)-1], "days": len(d)}
+		back := []string{}
+		for _, day := range d {
+			var l struct {
+				MadeAt string `json:"made_at"`
+			}
+			if readJSON(filepath.Join(dir, day+".json"), &l) != nil || logBackfill(day, l.MadeAt) {
+				back = append(back, day)
+			}
+		}
+		return rStatus{"first": d[0], "last": d[len(d)-1], "days": len(d), "backfill": len(back), "backfill_dates": back}
 	}
 	all, sehat := span(forwardDir), span(filepath.Join(forwardDir, "sehat"))
 	if all["days"].(int) == 0 {
@@ -507,6 +527,23 @@ func raporLogStatus() rStatus {
 	return t
 }
 
+// logBackfill mirrors research/rapor isBackfill (DECISIONS 2026-12-12): a
+// forward log written at/after 09:00 WIB of the next weekday after its date,
+// i.e. after the T+1 open, was filled in later rather than on its day.
+func logBackfill(date, madeAt string) bool {
+	wib := time.FixedZone("WIB", 7*3600)
+	d, err1 := time.ParseInLocation("2006-01-02", date, wib)
+	made, err2 := time.Parse(time.RFC3339, madeAt)
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	next := d.AddDate(0, 0, 1)
+	for next.Weekday() == time.Saturday || next.Weekday() == time.Sunday {
+		next = next.AddDate(0, 0, 1)
+	}
+	return !made.Before(next.Add(9 * time.Hour))
+}
+
 // GetResearchStatus — GET /api/research/status: the four forward tests, recomputed from evidence files.
 func GetResearchStatus(w http.ResponseWriter, r *http.Request) {
 	jk, _, err := researchJKSE()
@@ -514,6 +551,7 @@ func GetResearchStatus(w http.ResponseWriter, r *http.Request) {
 		respond(w, 502, false, "^JKSE tidak tersedia", nil)
 		return
 	}
+	ujiB, ujiBPrime := ujiBStatus(jk)
 	respond(w, 200, true, "", rStatus{"as_of": jk[len(jk)-1].Date,
-		"tests": []rStatus{saranStatus(jk), bigmoveStatus(jk), portofolioStatus(), raporLogStatus()}})
+		"tests": []rStatus{saranStatus(jk), ujiB, ujiBPrime, bigmoveStatus(jk), portofolioStatus(), raporLogStatus()}})
 }

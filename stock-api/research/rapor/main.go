@@ -155,6 +155,8 @@ func main() {
 	if *universe == "sehat" {
 		healthyOnly(res, *sehatN)
 	}
+	b50 := breadthSMA50(res) // P2, over the universe being run; also gates P3
+	applyBreadthGate(res, cat, b50)
 
 	// market mean forward return per date and horizon (all liquid stocks)
 	type acc struct{ sum, n float64 }
@@ -360,7 +362,7 @@ func main() {
 		}
 	}
 	jk := newDateSeries(idx)
-	conds := timingConds(jk, mood, breadth, ext, jk.dates)
+	conds := append(timingConds(jk, mood, breadth, ext, jk.dates), breadth50Cond(b50))
 	results = append(results, timingResults(conds, m20, mood, reg)...)
 
 	forwardDir = filepath.Join("research", "forward", *universe) // each universe keeps its own hash chain

@@ -78,3 +78,29 @@ export const REGIME_LABEL = { up: 'IHSG di atas MA50', down: 'IHSG di bawah MA50
 // Rata-rata hasil di depan: win rate tinggi tetap rugi kalau target lebih dekat dari stop.
 export const calibShort = (c) =>
   c?.samples ? `Historis rata-rata ${fmt.pct(c.avg_pnl_pct)}/trade · kena TP ${fmt.num(c.win_rate, 0)}% (n = ${c.samples.toLocaleString('id-ID')})` : null
+
+// Basis angka label regime down (DECISIONS 2026-12-12): hasil realistis satu
+// posisi per saham dari riset ketahanan Saran (research/saransens, DECISIONS
+// 2026-12-09), BUKAN kalibrasi app — kalibrasi menghitung tiap hari Tren naik
+// sebagai trade baru (tumpang tindih) sehingga lebih ringan. Perbarui angka ini
+// hanya dari run saransens baru yang dicatat di DECISIONS.
+export const REALISTIC_DOWN = { pct: -1.65, n: 3440, asOf: '9 Des 2026' }
+
+// Label wajib di setiap rencana Tren naik (DECISIONS 2026-12-12, posisi produk tanpa klaim sinyal):
+// regime down → angka rugi realistis; selain itu → "belum terbukti", supaya tidak adanya label
+// tidak terbaca sebagai lampu hijau (regime naik historis ≈ −0,04%/trade, basis sama). null bila bukan BUY.
+export function regimeLabel(signal, regime) {
+  if (signal !== 'BUY') return null
+  if (regime === 'down') return `paper saja — historis ${fmt.pct(REALISTIC_DOWN.pct)}/trade saat IHSG < MA50`
+  return 'belum terbukti — uji maju berjalan'
+}
+
+// Keterangan basis angka: riset satu posisi per saham vs kalibrasi app (tumpang tindih).
+export function regimeDetail(signal, regime, calib) {
+  if (signal !== 'BUY' || regime !== 'down') return null
+  const base = `Satu posisi per saham, setelah biaya (riset ${REALISTIC_DOWN.asOf}, n = ${REALISTIC_DOWN.n.toLocaleString('id-ID')}).`
+  const v = calib?.avg_pnl_pct
+  return Number.isFinite(v) && calib?.samples
+    ? `${base} Rekam jejak app ${fmt.pct(v)}/trade lebih ringan karena menghitung trade yang tumpang tindih.`
+    : base
+}

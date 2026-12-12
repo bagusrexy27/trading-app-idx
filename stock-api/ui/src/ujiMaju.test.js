@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { describeAdjustment, dash, progressOf, interimRows, usageNote, statusInfo, isArchived } from './ujiMaju'
+import { describeAdjustment, dash, progressOf, interimRows, usageNote, statusInfo, isArchived, ciText, gateInfo, gateList, cohortSummary, ujiBRows, isUjiB, ujiLine, backfillText } from './ujiMaju'
 
 describe('describeAdjustment', () => {
   it('ratio < 1 = price fell', () => {
@@ -74,4 +74,51 @@ it('interimRows saran: blok deskriptif per rezim + rentang 90%', () => {
   expect(rows['Rentang 90% (deskriptif)']).toBe('-0,50 … 2,25%; selisih vs acak -1,00 … 1,50%')
   expect(rows['Catatan']).toMatch(/sangat kasar/)
   expect(interimRows({ ...t, descriptive: undefined })).toHaveLength(4)
+})
+
+describe('log diisi belakangan', () => {
+  it('menyebut jumlah per universe', () => {
+    expect(backfillText({ semua: { days: 16, backfill: 8 }, sehat: { days: 16, backfill: 7 } })).toBe('semua 8 dari 16 · sehat 7 dari 16')
+    expect(backfillText({ semua: { days: 2 } })).toBe('semua 0 dari 2')
+    expect(backfillText({ semua: { days: 0 } })).toBe('–')
+  })
+})
+
+describe('Uji B / B′', () => {
+  it('ciText uses real minus and comma; dash when missing', () => {
+    expect(ciText([-1.2, 0.8])).toBe('−1,20 … 0,80%')
+    expect(ciText(null)).toBe('–')
+  })
+  it('gate states map to label and colour', () => {
+    expect(gateInfo({ ok: true }).cls).toBe('text-tv-green')
+    expect(gateInfo({ ok: false }).cls).toBe('text-tv-red')
+    expect(gateInfo({ ok: null }).cls).toBe('text-tv-muted')
+    expect(gateList({ gates: { g2: { ok: null, note: 'x' }, g1: { ok: true, note: 'y' } } }).map(g => g.key)).toEqual(['G1', 'G2'])
+  })
+  it('cohortSummary marks running cohorts as not counted', () => {
+    expect(cohortSummary({ date: '2026-12-31', buys: 5, finished: 2, open: 3, counted: false }).text).toMatch(/berjalan — belum dihitung/)
+    const c = cohortSummary({ date: 'd', buys: 4, finished: 4, open: 0, counted: true, avg_pnl_pct: -1.5 })
+    expect(c.running).toBe(false)
+    expect(c.text).toBe('4 tren naik, 4 selesai · rata-rata −1,50% (n = 4)')
+  })
+  it('ujiBRows always carries n and handles null ci / baselines', () => {
+    const b = Object.fromEntries(ujiBRows({ id: 'uji_b', interim: { n: 12, avg_pnl_pct: 1.2, ci90: null, paired: { n: 0 }, baseline_a_pct: null, baseline_b_p90_pct: 0.5, longest_losing_streak: 2, by_regime: { up: { n: 12, avg_pct: 1.2 } } } }))
+    expect(b['Rata-rata hasil/trade']).toBe('+1,20% (n = 12)')
+    expect(b['Rentang 90%']).toBe('– (n = 12)')
+    expect(b['Pembanding A (IHSG + kas)']).toBe('–')
+    expect(b['Per rezim (deskriptif)']).toBe('IHSG ≥ MA50 +1,20% (n = 12)')
+    const p = Object.fromEntries(ujiBRows({ id: 'uji_b_prime', interim: { n: 0, avg_pnl_pct: 0, avg_e_pct: 0, ci90_e: [-1, 2], by_regime: {} } }))
+    expect(p['Rata-rata selisih vs pasar']).toBe('–')
+    expect(p['Rentang 90% selisih']).toBe('−1,00 … 2,00% (n = 0)')
+  })
+  it('gagal Uji B / B′ go to the archive', () => {
+    expect(isUjiB({ id: 'uji_b' })).toBe(true)
+    expect(isArchived({ id: 'uji_b_prime', status: 'gagal' })).toBe(true)
+  })
+})
+
+describe('ujiLine', () => {
+  it('satu baris A dan B′', () =>
+    expect(ujiLine([{ id: 'saran', status: 'berjalan' }, { id: 'uji_b_prime', status: 'belum mulai' }])).toBe('Uji maju: Uji A berjalan · Uji B′ belum mulai'))
+  it('kosong: null', () => expect(ujiLine([])).toBeNull())
 })

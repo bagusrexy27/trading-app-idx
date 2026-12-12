@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,11 +26,11 @@ func rsDates(n int) []string {
 // rsEnv points every evidence dir + storage at fresh temp dirs.
 func rsEnv(t *testing.T) (frozen string) {
 	t.Helper()
-	oldD, oldF, oldW, oldV, oldR, oldS := storage.DataDir, frozenDir, forwardDir, portoValidateDir, raporDir, saranSchedule
+	oldD, oldF, oldW, oldV, oldR, oldS, oldU := storage.DataDir, frozenDir, forwardDir, portoValidateDir, raporDir, saranSchedule, ujiBStart
 	storage.DataDir, frozenDir, forwardDir = t.TempDir(), t.TempDir(), t.TempDir()
 	portoValidateDir, raporDir = t.TempDir(), t.TempDir()
 	t.Cleanup(func() {
-		storage.DataDir, frozenDir, forwardDir, portoValidateDir, raporDir, saranSchedule = oldD, oldF, oldW, oldV, oldR, oldS
+		storage.DataDir, frozenDir, forwardDir, portoValidateDir, raporDir, saranSchedule, ujiBStart = oldD, oldF, oldW, oldV, oldR, oldS, oldU
 	})
 	return frozenDir
 }
@@ -109,6 +111,29 @@ func TestSaranScoring(t *testing.T) {
 	saranSchedule = []string{cut, "2099-01-01"}
 	if s = saranStatus(jk); s["status"] != "berjalan" || s["verdict"] != nil {
 		t.Fatalf("status = %v", s["status"])
+	}
+}
+
+// A freeze file is named by the calendar -cutoff, but its rows are from the
+// last trading day <= cutoff (K-27): 30 Jan 2027 is a Saturday, 31 Dec is
+// usually an IDX holiday. Scoring must look up the bar of fz.Cutoff.
+func TestSaranCutoffOnHoliday(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	bar, cal := ds[5], ds[5][:8]+"99" // file named after a date with no bar
+	saranSchedule = []string{cal}
+	rsWrite(t, filepath.Join(fd, cal+".json"), map[string]any{"cutoff": bar, "criteria": []string{"S1: x"},
+		"rows": []any{map[string]any{"symbol": "WIN", "close": 100, "signal": "BUY", "stop": 95, "target": 110}}})
+	jk := make([]models.StockPrice, 30)
+	for i, d := range ds {
+		jk[i].Date = d
+	}
+	s := saranStatus(jk)
+	if in := s["interim"].(rStatus); in["n_buy_scored"] != 1 {
+		t.Fatalf("interim = %v, notes = %v", in, s["notes"])
+	}
+	if fr := s["freezes"].([]rStatus); fr[0]["date"] != cal || fr[0]["bars_elapsed"] != 24 {
+		t.Fatalf("freezes = %v", fr)
 	}
 }
 
@@ -205,9 +230,9 @@ func TestPortofolioNotStarted(t *testing.T) {
 
 func TestRaporLog(t *testing.T) {
 	rsEnv(t)
-	for _, d := range []string{"2026-11-20", "2026-11-23"} {
-		rsWrite(t, filepath.Join(forwardDir, d+".json"), map[string]any{})
-	}
+	// 20 Nov (Fri) written Mon after the open = filled in later; 23 Nov written same evening = on time
+	rsWrite(t, filepath.Join(forwardDir, "2026-11-20.json"), map[string]any{"made_at": "2026-11-23T11:47:29+07:00"})
+	rsWrite(t, filepath.Join(forwardDir, "2026-11-23.json"), map[string]any{"made_at": "2026-11-23T17:05:00+07:00"})
 	rsWrite(t, filepath.Join(forwardDir, "sehat", "2026-11-20.json"), map[string]any{})
 	ind := func(n int) map[string]any { return map[string]any{"forward": map[string]any{"n": n}} }
 	rsWrite(t, filepath.Join(raporDir, "2026-11-23.json"), map[string]any{"indicators": []any{ind(30), ind(29), ind(100), map[string]any{}}})
@@ -216,7 +241,8 @@ func TestRaporLog(t *testing.T) {
 	if s["status"] != "berjalan" || s["verdict_est"] != "2027-02-20" || in["indikator_n_ge_30"] != 2 || in["indikator_total"] != 4 {
 		t.Fatalf("%v", s)
 	}
-	if a := in["semua"].(rStatus); a["days"] != 2 || a["first"] != "2026-11-20" || a["last"] != "2026-11-23" {
+	if a := in["semua"].(rStatus); a["days"] != 2 || a["first"] != "2026-11-20" || a["last"] != "2026-11-23" ||
+		a["backfill"] != 1 || len(a["backfill_dates"].([]string)) != 1 || a["backfill_dates"].([]string)[0] != "2026-11-20" {
 		t.Fatalf("%v", a)
 	}
 	if b := in["sehat"].(rStatus); b["days"] != 1 {
@@ -267,5 +293,187 @@ func TestSaranDescriptiveCohorts(t *testing.T) {
 	two := saranDescriptive([]string{"down", "up"}, [][]float64{{-6}, {2}}, [][]float64{{-5}, {1}})
 	if _, has := two["ci90"]; !has {
 		t.Error("2 cohorts should report ci90")
+	}
+}
+
+// ---- Uji B / B′ + Uji A cap ----
+
+func ujiRow(sym, signal string, stop, target float64) map[string]any {
+	return map[string]any{"symbol": sym, "close": 100, "signal": signal, "stop": stop, "target": target}
+}
+
+func ujiFreeze(t *testing.T, fd, file, cutoff, regime string, rows ...any) {
+	t.Helper()
+	rsWrite(t, filepath.Join(fd, file+".json"), map[string]any{"cutoff": cutoff, "regime": regime,
+		"criteria": []string{"S1: x"}, "rows": rows})
+}
+
+func ujiJK(ds []string) []models.StockPrice {
+	jk := make([]models.StockPrice, len(ds))
+	for i, d := range ds {
+		jk[i] = models.StockPrice{Date: d, Open: 100, Close: 100}
+	}
+	return jk
+}
+
+func near(a, b float64) bool { return math.Abs(a-b) < 0.011 }
+
+func TestUjiBBeforeStartIgnored(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	ujiBStart = "2026-06-01"
+	ujiFreeze(t, fd, "2026-05-01", ds[5], "up", ujiRow("WIN", "BUY", 95, 110))
+	b, bp := ujiBStatus(ujiJK(ds))
+	if b["status"] != "belum mulai" || bp["status"] != "belum mulai" {
+		t.Fatalf("%v %v", b["status"], bp["status"])
+	}
+}
+
+func TestUjiBScoring(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	flatStock(t, "LOSS", func(b *models.StockPrice) { b.Low = 94 })
+	flatStock(t, "FLAT", nil)
+	ujiBStart = "2026-06-01"
+	// Uji A target of WIN is unreachable -> r_A = timeout -0.4, so d = 9.6 + 0.4 = 10
+	ujiFreeze(t, fd, "2026-06-30", ds[5], "up",
+		ujiRow("WIN", "BUY", 95, 130), ujiRow("LOSS", "BUY", 95, 110), ujiRow("FLAT", "WAIT", 95, 110))
+	b, bp := ujiBStatus(ujiJK(ds))
+	in := b["interim"].(rStatus)
+	if in["n"] != 2 || !near(in["avg_pnl_pct"].(float64), 2.1) {
+		t.Fatalf("interim = %v", in)
+	}
+	// d: WIN +10, LOSS 0 -> mean 5
+	if p := in["paired"].(rStatus); p["n"] != 2 || !near(p["avg_diff_vs_uji_a"].(float64), 5) {
+		t.Fatalf("paired = %v", p)
+	}
+	if in["longest_losing_streak"] != 1 {
+		t.Fatalf("streak = %v", in["longest_losing_streak"])
+	}
+	// market mean = (9.6 - 5.4 - 0.4)/3; e = r - mkt
+	mkt := (9.6 - 5.4 - 0.4) / 3
+	if e := bp["interim"].(rStatus)["avg_e_pct"].(float64); !near(e, 2.1-mkt) {
+		t.Fatalf("avg e = %v want %v", e, 2.1-mkt)
+	}
+	if b["status"] != "diperpanjang" || bp["status"] != "diperpanjang" {
+		t.Fatalf("status %v %v", b["status"], bp["status"])
+	}
+	if g := b["gates"].(rStatus); g["g1"].(rStatus)["ok"] != nil || g["g6"].(rStatus)["ok"] != nil {
+		t.Fatalf("gates = %v", g)
+	}
+	if b["role"] != "informasi — tidak mengubah app (K-25)" || b["verdict"] != nil {
+		t.Fatalf("%v", b)
+	}
+}
+
+func TestUjiBCapTwelveCohorts(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	flatStock(t, "LOSS", func(b *models.StockPrice) { b.Low = 94 })
+	flatStock(t, "FLAT", nil)
+	ujiBStart = "2026-01-01"
+	for m := 1; m <= 12; m++ {
+		sym := "FLAT"
+		if m == 1 {
+			sym = "WIN"
+		} else if m == 2 {
+			sym = "LOSS"
+		}
+		ujiFreeze(t, fd, fmt.Sprintf("2026-%02d-01", m), ds[5], "up", ujiRow(sym, "BUY", 95, 110))
+	}
+	b, bp := ujiBStatus(ujiJK(ds))
+	for _, s := range []rStatus{b, bp} {
+		v, _ := s["verdict"].(rStatus)
+		if s["status"] != "gagal" || v == nil || !strings.Contains(v["alasan"].(string), "tidak terbukti") {
+			t.Fatalf("%v: status %v verdict %v gates %v", s["id"], s["status"], s["verdict"], s["gates"])
+		}
+	}
+	if len(b["cohorts"].([]rStatus)) != 12 {
+		t.Fatal("cohorts")
+	}
+}
+
+func TestUjiBG5TwoLosingCohorts(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "LOSS", func(b *models.StockPrice) { b.Low = 94 })
+	ujiBStart = "2026-06-01"
+	ujiFreeze(t, fd, "2026-06-30", ds[5], "down", ujiRow("LOSS", "BUY", 95, 110))
+	ujiFreeze(t, fd, "2026-07-31", ds[5], "down", ujiRow("LOSS", "BUY", 95, 110))
+	b, _ := ujiBStatus(ujiJK(ds))
+	if b["status"] != "gagal" || b["gates"].(rStatus)["g5"].(rStatus)["ok"] != false {
+		t.Fatalf("%v %v", b["status"], b["gates"])
+	}
+}
+
+func TestUjiBOpenTradeRunning(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "FLAT", nil)
+	ujiBStart = "2026-06-01"
+	ujiFreeze(t, fd, "2026-06-30", ds[20], "up", ujiRow("FLAT", "BUY", 95, 110)) // 20-bar window runs past the data
+	b, bp := ujiBStatus(ujiJK(ds))
+	if b["status"] != "berjalan" || bp["status"] != "berjalan" {
+		t.Fatalf("%v %v", b["status"], bp["status"])
+	}
+	if c := b["cohorts"].([]rStatus)[0]; c["open"] != 1 || c["finished"] != 0 {
+		t.Fatalf("%v", c)
+	}
+}
+
+// Monthly freezes + a 20-bar horizon mean one cohort is nearly always open; an
+// open cohort is listed but never counted and must not block a verdict.
+func TestUjiBOpenCohortDoesNotBlockVerdict(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "LOSS", func(b *models.StockPrice) { b.Low = 94 })
+	flatStock(t, "FLAT", nil)
+	ujiBStart = "2026-06-01"
+	ujiFreeze(t, fd, "2026-06-30", ds[5], "down", ujiRow("LOSS", "BUY", 95, 110))
+	ujiFreeze(t, fd, "2026-07-31", ds[5], "down", ujiRow("LOSS", "BUY", 95, 110))
+	ujiFreeze(t, fd, "2026-08-31", ds[20], "down", ujiRow("FLAT", "BUY", 95, 110)) // still open
+	b, _ := ujiBStatus(ujiJK(ds))
+	if b["status"] != "gagal" {
+		t.Fatalf("status %v gates %v", b["status"], b["gates"])
+	}
+	cs := b["cohorts"].([]rStatus)
+	if len(cs) != 3 || cs[2]["counted"] != false || cs[2]["open"] != 1 || b["interim"].(rStatus)["n"] != 2 {
+		t.Fatalf("cohorts %v interim %v", cs, b["interim"])
+	}
+}
+
+func TestSaranTwelveFreezeCap(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	var sched []string
+	for m := 1; m <= 12; m++ {
+		d := fmt.Sprintf("2026-%02d-01", m)
+		sched = append(sched, d)
+		ujiFreeze(t, fd, d, ds[5], "up", ujiRow("WIN", "BUY", 95, 110))
+	}
+	saranSchedule = sched
+	s := saranStatus(ujiJK(ds))
+	if s["status"] != "gagal" {
+		t.Fatalf("status = %v", s["status"])
+	}
+	if n := s["notes"].([]string); n[len(n)-1] != "batas 12 freeze (K-26) — tidak terbukti" {
+		t.Fatalf("notes = %v", n)
+	}
+}
+
+func TestUjiBBaselineDeterministic(t *testing.T) {
+	fd := rsEnv(t)
+	ds := flatStock(t, "WIN", func(b *models.StockPrice) { b.High = 111 })
+	flatStock(t, "LOSS", func(b *models.StockPrice) { b.Low = 94 })
+	flatStock(t, "FLAT", nil)
+	ujiBStart = "2026-06-01"
+	for _, f := range []string{"2026-06-30", "2026-07-31"} {
+		ujiFreeze(t, fd, f, ds[5], "up", ujiRow("WIN", "BUY", 95, 110), ujiRow("LOSS", "WAIT", 95, 110), ujiRow("FLAT", "WAIT", 95, 110))
+	}
+	b1, _ := ujiBStatus(ujiJK(ds))
+	b2, _ := ujiBStatus(ujiJK(ds))
+	p1, p2 := b1["interim"].(rStatus)["baseline_b_p90_pct"], b2["interim"].(rStatus)["baseline_b_p90_pct"]
+	if p1 == nil || p1 != p2 {
+		t.Fatalf("p90 %v vs %v", p1, p2)
+	}
+	if a := b1["interim"].(rStatus)["baseline_a_pct"]; a == nil {
+		t.Fatal("baseline A missing")
 	}
 }

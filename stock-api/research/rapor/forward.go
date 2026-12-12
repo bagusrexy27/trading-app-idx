@@ -37,8 +37,10 @@ type fwdLog struct {
 
 // Forward is a result's forward-test score, attached to the report.
 type Forward struct {
-	Since  string  `json:"since"`
-	N      int     `json:"n"`                 // resolved signals / dates
+	Since     string  `json:"since"`
+	N         int     `json:"n"`          // resolved signals / dates from ON-TIME logs only — the confirmation count (DECISIONS 2026-12-12)
+	NBackfill int     `json:"n_backfill"` // resolved from backfilled logs (isBackfill): reported, never counted
+	ExcessBackfill float64 `json:"excess_backfill,omitempty"` // mean of the backfilled ones, information only
 	Excess float64 `json:"excess"`            // % before costs, same measure as the backtest's netObs: signal = 20d excess per signal · value = best-20% side's 20d excess per date · timing = market deviation on its side
 	Hit    float64 `json:"hit_pct,omitempty"` // signals: % beating the market
 }
@@ -51,6 +53,10 @@ var addedOn = map[string]string{
 	"Purbaya: Stoch RSI berbalik saat tren habis": "2026-12-01",
 	"Purbaya: RSI berbalik saat tren habis":       "2026-12-01",
 	"SMA 5 memotong SMA 20 naik":                  "2026-12-01",
+	namePullback:                                  "2026-12-12",
+	nameBreadth50:                                 "2026-12-12",
+	nameSaranBuy:                                  "2026-12-12",
+	nameSaranGate:                                 "2026-12-12",
 }
 
 // fwdLogsFor returns the logs that count for an indicator and the first date.
@@ -68,6 +74,26 @@ func fwdLogsFor(name string, logs []fwdLog) ([]fwdLog, string) {
 		}
 	}
 	return nil, ""
+}
+
+// isBackfill: a log written at or after 09:00 WIB of the next weekday after its
+// date — i.e. after the next session's open (the T+1 entry price) was public.
+// Signals are still computed from bars <= date, but such a log was not recorded
+// "on its day"; it is reported but never counted toward confirmation
+// (DECISIONS 2026-12-12), and never rewritten. Holidays are not skipped, so the deadline is never later than the
+// true next open. An unparsable made_at counts as backfill.
+func isBackfill(l fwdLog) bool {
+	wib := time.FixedZone("WIB", 7*3600)
+	d, err1 := time.ParseInLocation("2006-01-02", l.Date, wib)
+	made, err2 := time.Parse(time.RFC3339, l.MadeAt)
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	next := d.AddDate(0, 0, 1)
+	for next.Weekday() == time.Saturday || next.Weekday() == time.Sunday {
+		next = next.AddDate(0, 0, 1)
+	}
+	return !made.Before(next.Add(9 * time.Hour))
 }
 
 func codeHash() string {
@@ -296,7 +322,9 @@ func scoreForward(rs []Result, logs []fwdLog, res []stockOut, excess func(*serie
 			r.Forward = nil // registered after the newest log: nothing to score yet
 			continue
 		}
+		var back []float64
 		for _, l := range own {
+			before, hitBefore := len(xs), hit
 			switch r.Kind {
 			case "signal":
 				for _, sym := range l.Signals[r.Name] {
@@ -335,8 +363,16 @@ func scoreForward(rs []Result, logs []fwdLog, res []stockOut, excess func(*serie
 					}
 				}
 			}
+			if isBackfill(l) { // move this log's results out of the confirmation count
+				back = append(back, xs[before:]...)
+				xs = xs[:before]
+				hit = hitBefore
+			}
 		}
-		f := &Forward{Since: since, N: len(xs), Excess: r3(mean(xs))}
+		f := &Forward{Since: since, N: len(xs), NBackfill: len(back), Excess: r3(mean(xs))}
+		if len(back) > 0 {
+			f.ExcessBackfill = r3(mean(back))
+		}
 		if r.Kind == "signal" && len(xs) > 0 {
 			f.Hit = r2(float64(hit) / float64(len(xs)) * 100)
 		}

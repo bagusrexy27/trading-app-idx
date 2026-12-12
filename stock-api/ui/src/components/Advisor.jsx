@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { fmt, REGIME_LABEL, signalLabel } from '../utils'
+import { fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail } from '../utils'
+import UjiStatus from './UjiStatus'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
 import { IconWarning, IconCheck, IconX } from './icons'
@@ -106,6 +107,7 @@ export default function Advisor({ symbol, decisionData }) {
         <div className="text-[11px] text-tv-muted">
           Pola "tren naik belum pucuk" — Tren naik kalau keempat syarat di bawah terpenuhi. Masih diuji maju (vonis ±akhir Feb 2027: freeze 30 Nov, 31 Des, 30 Jan + 20 bar). Lihat Rapor → Status uji maju.
         </div>
+        {dec.signal === 'BUY' && <UjiStatus />}
       </div>
 
       <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4">
@@ -129,7 +131,11 @@ export default function Advisor({ symbol, decisionData }) {
       <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4">
         <div className="text-xs font-medium text-tv-muted mb-3">Kalau masuk (rencana ATR)</div>
         {hasPlan ? (
-          <div className="text-[12px] text-tv-muted">Acuan, stop, target, dan R:R ada di baris atas halaman.</div>
+          <div className="text-[12px] text-tv-muted">
+            Acuan, stop, target, dan R:R ada di baris atas halaman.
+            {regimeLabel(dec.signal, dec.calibration?.regime) && <div className="text-tv-yellow mt-1">{regimeLabel(dec.signal, dec.calibration?.regime)}</div>}
+            {regimeDetail(dec.signal, dec.calibration?.regime, dec.calibration) && <div className="mt-0.5">{regimeDetail(dec.signal, dec.calibration?.regime, dec.calibration)}</div>}
+          </div>
         ) : (
           <div className="text-[12px] text-tv-muted">
             {dec.signal === 'SELL' ? 'Tidak ada rencana untuk Tren turun.' : 'Belum ada rencana — data harga belum cukup (butuh ≥60 hari) atau ATR belum tersedia.'}

@@ -1,7 +1,8 @@
 import { IconWarning } from './icons'
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense, memo } from 'react'
 import { api } from '../api'
-import { fmt, colorOf, signalLabel } from '../utils'
+import { fmt, colorOf, signalLabel, regimeLabel, regimeDetail } from '../utils'
+import UjiStatus from './UjiStatus'
 import RiskCalc from './RiskCalc'
 import ReportUpload from './ReportUpload'
 import Advisor from './Advisor'
@@ -302,7 +303,16 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
               {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
             </span>
             )}
-            {dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>}
+            {dec.signal === 'BUY' && (() => {
+              const cal = data.decision?.calibration
+              const reg = cal?.regime ?? (dec.note ? 'down' : null)
+              const lbl = regimeLabel(dec.signal, reg)
+              return lbl
+                ? <span className="text-xs text-tv-yellow flex items-center gap-1.5" title={regimeDetail(dec.signal, reg, cal)}><IconWarning size={14} />{lbl}</span>
+                : (dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>)
+            })()}
+            {dec.signal !== 'BUY' && dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>}
+            {dec.signal === 'BUY' && <UjiStatus />}
           </div>
         )}
       </div>

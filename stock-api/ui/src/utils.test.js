@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmt } from './utils'
+import { fmt, regimeLabel, regimeDetail } from './utils'
 
 describe('fmt (id-ID)', () => {
   it('price: ribuan titik', () => expect(fmt.price(5925)).toBe('5.925'))
@@ -20,5 +20,25 @@ describe('fmt (id-ID)', () => {
   it('rr / mult', () => {
     expect(fmt.rr(2)).toBe('1:2,0')
     expect(fmt.mult(0.95)).toBe('0,95×')
+  })
+})
+
+describe('regimeLabel', () => {
+  it('BUY + down: angka realistis satu posisi per saham, bukan kalibrasi', () =>
+    expect(regimeLabel('BUY', 'down')).toBe('paper saja — historis −1,65%/trade saat IHSG < MA50'))
+  it('BUY di luar rezim down: belum terbukti (bukan lampu hijau)', () => {
+    expect(regimeLabel('BUY', 'up')).toBe('belum terbukti — uji maju berjalan')
+    expect(regimeLabel('BUY', 'unknown')).toBe('belum terbukti — uji maju berjalan')
+    expect(regimeLabel('BUY', undefined)).toBe('belum terbukti — uji maju berjalan')
+  })
+  it('bukan BUY: null', () => {
+    expect(regimeLabel('WAIT', 'down')).toBeNull()
+    expect(regimeLabel('SELL', 'up')).toBeNull()
+  })
+  it('detail menyebut kedua basis bila kalibrasi ada', () => {
+    expect(regimeDetail('BUY', 'down', { avg_pnl_pct: -1.01, samples: 5001 })).toBe(
+      'Satu posisi per saham, setelah biaya (riset 9 Des 2026, n = 3.440). Rekam jejak app −1,01%/trade lebih ringan karena menghitung trade yang tumpang tindih.')
+    expect(regimeDetail('BUY', 'down', null)).toBe('Satu posisi per saham, setelah biaya (riset 9 Des 2026, n = 3.440).')
+    expect(regimeDetail('BUY', 'up', { avg_pnl_pct: 1, samples: 9 })).toBeNull()
   })
 })
