@@ -2,12 +2,15 @@ package handlers
 
 import (
 	"fmt"
+	"math"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/gorilla/mux"
 	"stock-api/analysis"
+	"stock-api/models"
 )
 
 // AIHandler handles analysis endpoints.
@@ -16,6 +19,11 @@ type AIHandler struct{}
 func NewAI() *AIHandler { return &AIHandler{} }
 
 // ── GET /api/analysis/{symbol}/ai ─────────────────────────────────────────────
+//
+// "Ulasan otomatis": a rule-based write-up in the same language as the Saran
+// verdict (EMA trend set, the 4 checks, ATR plan, support/resistance from the
+// decision). No indicator votes, no recommendation — the Saran rule is the
+// only verdict and is still under forward test.
 
 func (h *AIHandler) Analyze(w http.ResponseWriter, r *http.Request) {
 	symbol := canonicalSymbol(mux.Vars(r)["symbol"])
@@ -30,378 +38,256 @@ func (h *AIHandler) Analyze(w http.ResponseWriter, r *http.Request) {
 	}
 
 	latest := prices[len(prices)-1]
-
-	// ── Kumpulkan semua indikator ─────────────────────────────────────
-
-	rsiPts := analysis.RSI(prices, 14)
-	rsiVal := 0.0
-	if len(rsiPts) > 0 {
-		rsiVal = rsiPts[len(rsiPts)-1].Value
-	}
-
-	macdPts := analysis.MACD(prices, 12, 26, 9)
-	histVal := 0.0
-	if len(macdPts) > 0 {
-		histVal = macdPts[len(macdPts)-1].Histogram
-	}
-
-	bollPts := analysis.Bollinger(prices, 20, 2.0)
-	upper, middle, lower, percentB := 0.0, 0.0, 0.0, 50.0
-	if len(bollPts) > 0 {
-		b := bollPts[len(bollPts)-1]
-		upper, middle, lower, percentB = b.Upper, b.Middle, b.Lower, b.PercentB
-	}
-
-	stochPts := analysis.Stochastic(prices, 14, 3)
-	stochK, stochD := 0.0, 0.0
-	if len(stochPts) > 0 {
-		s := stochPts[len(stochPts)-1]
-		stochK, stochD = s.K, s.D
-	}
-
-	sma20 := lastPoint(analysis.SMA(prices, 20))
-	sma50 := lastPoint(analysis.SMA(prices, 50))
-	sma200 := lastPoint(analysis.SMA(prices, 200))
-
-	pct1d, pct5d, pct1m := 0.0, 0.0, 0.0
-	if len(prices) > 1 {
-		ref := prices[len(prices)-2].Close
-		if ref > 0 {
-			pct1d = analysis.R2((latest.Close - ref) / ref * 100)
-		}
-	}
-	if len(prices) > 5 {
-		ref := prices[len(prices)-6].Close
-		if ref > 0 {
-			pct5d = analysis.R2((latest.Close - ref) / ref * 100)
-		}
-	}
-	if len(prices) > 22 {
-		ref := prices[len(prices)-23].Close
-		if ref > 0 {
-			pct1m = analysis.R2((latest.Close - ref) / ref * 100)
-		}
-	}
-
-	vol20 := avgVol(prices, 20)
-	volRatio := 0.0
-	if vol20 > 0 {
-		volRatio = analysis.R2(float64(latest.Volume) / float64(vol20))
-	}
-
 	dec := decide(symbol, prices)
-	pattern := candleInfo(prices)
-	reports := GetReportsText(symbol)
 
-	// ── Buat analisa ──────────────────────────────────────────────────
-
-	text := generateLocalAnalysis(
-		symbol, latest.Close,
-		sma20, sma50, sma200,
-		rsiVal, histVal,
-		stochK, stochD,
-		upper, middle, lower, percentB,
-		pct1d, pct5d, pct1m, volRatio,
-		dec,
-		pattern.Name, pattern.Description,
-		reports,
-	)
+	// Everything below uses final candles only, same as decide() (K-11).
+	fp := finalPrices(symbol, prices, nowFn())
+	if len(fp) == 0 {
+		fp = prices
+	}
+	in := aiInput{
+		Symbol:  symbol,
+		Close:   fp[len(fp)-1].Close,
+		EMA10:   lastPoint(analysis.EMA(fp, 10)),
+		EMA20:   lastPoint(analysis.EMA(fp, 20)),
+		EMA50:   lastPoint(analysis.EMA(fp, 50)),
+		EMA200:  lastPoint(analysis.EMA(fp, 200)),
+		RSI:     lastPoint(analysis.RSI(fp, 14)),
+		Pct5d:   pctBack(fp, 5),
+		Pct1m:   pctBack(fp, 22),
+		Dec:     dec,
+		Pattern: candleInfo(fp),
+		Reports: GetReportsText(symbol),
+	}
+	if c, regime := currentCalibration(); c != nil {
+		in.Regime = regime
+		in.Calib = lookupCalibration(c, regime, symbol, dec.Signal, fp)
+	}
 
 	respond(w, 200, true, "", map[string]interface{}{
 		"symbol":    symbol,
 		"date":      latest.Date,
 		"close":     latest.Close,
 		"signal":    dec.Signal,
-		"analysis":  text,
+		"analysis":  generateLocalAnalysis(in),
 		"generated": time.Now().Format("15:04 WIB"),
 	})
 }
 
-// ── Rule-based analysis engine ────────────────────────────────────────────────
+// pctBack is the % change of the last close vs the close n bars earlier.
+func pctBack(prices []models.StockPrice, n int) float64 {
+	if len(prices) <= n {
+		return 0
+	}
+	ref := prices[len(prices)-1-n].Close
+	if ref <= 0 {
+		return 0
+	}
+	return analysis.R2((prices[len(prices)-1].Close - ref) / ref * 100)
+}
 
-func generateLocalAnalysis(
-	symbol string, close float64,
-	sma20, sma50, sma200 float64,
-	rsiVal, histVal float64,
-	stochK, stochD float64,
-	upper, middle, lower, percentB float64,
-	pct1d, pct5d, pct1m, volRatio float64,
-	dec analysis.Decision,
-	patternName, patternDesc string,
-	reportsText string,
-) string {
+// ── Rule-based write-up ───────────────────────────────────────────────────────
+
+// realisticDownPct is the one-position-per-stock result of Tren naik while IHSG
+// is below MA50 (research saransens 2026-12-09); same figure as REALISTIC_DOWN
+// in the UI.
+const realisticDownPct = -1.65
+
+type aiInput struct {
+	Symbol                      string
+	Close                       float64
+	EMA10, EMA20, EMA50, EMA200 float64
+	RSI                         float64
+	Pct5d, Pct1m                float64
+	Dec                         analysis.Decision
+	Pattern                     candlePattern
+	Regime                      string // up | down | unknown | ""
+	Calib                       *calibrationFor
+	Reports                     string
+}
+
+// idNum formats like the UI's fmt: id-ID, dot thousands, comma decimals.
+func idNum(v float64, dec int) string {
+	s := fmt.Sprintf("%.*f", dec, math.Abs(v))
+	intPart, frac := s, ""
+	if i := strings.IndexByte(s, '.'); i >= 0 {
+		intPart, frac = s[:i], s[i+1:]
+	}
+	var b strings.Builder
+	for i, c := range intPart {
+		if i > 0 && (len(intPart)-i)%3 == 0 {
+			b.WriteByte('.')
+		}
+		b.WriteRune(c)
+	}
+	out := b.String()
+	if frac != "" {
+		out += "," + frac
+	}
+	if v < 0 && strings.Trim(out, "0.,") != "" {
+		out = "−" + out
+	}
+	return out
+}
+
+// idPct is a signed percentage, U+2212 minus like the UI.
+func idPct(v float64, dec int) string {
+	s := idNum(v, dec)
+	if v > 0 && !strings.HasPrefix(s, "−") {
+		s = "+" + s
+	}
+	return s + "%"
+}
+
+// saranLabel is the descriptive verdict name (BUY→Tren naik …), same as the UI.
+func saranLabel(signal string) string {
+	switch signal {
+	case "BUY", "STRONG_BUY":
+		return "Tren naik"
+	case "SELL", "STRONG_SELL":
+		return "Tren turun"
+	}
+	return "Tunggu"
+}
+
+var reportLabelRe = regexp.MustCompile(`--- Laporan: (.+?) ---`)
+
+func generateLocalAnalysis(in aiInput) string {
 	var sb strings.Builder
-	f := func(v float64) string { return fmt.Sprintf("%.0f", v) }
+	dec := in.Dec
+	p := func(v float64) string { return idNum(v, 0) }
+	label := saranLabel(dec.Signal)
 
-	above20 := sma20 > 0 && close > sma20
-	above50 := sma50 > 0 && close > sma50
-	above200 := sma200 > 0 && close > sma200
-	golden := sma20 > 0 && sma50 > 0 && sma20 >= sma50
-
-	// ── 1. Kondisi Tren ───────────────────────────────────────────────
-
-	sb.WriteString("**Kondisi Tren**\n")
-
-	switch {
-	case above20 && above50 && above200 && golden:
-		sb.WriteString(fmt.Sprintf(
-			"%s berada di atas SMA20 (%s), SMA50 (%s), dan SMA200 (%s) dengan golden cross aktif — struktur bullish solid di semua timeframe.",
-			symbol, f(sma20), f(sma50), f(sma200)))
-	case above20 && above50 && golden && sma200 > 0:
-		sb.WriteString(fmt.Sprintf(
-			"%s menguat di atas SMA20 (%s) dan SMA50 (%s), namun masih di bawah SMA200 (%s) — tren menengah bullish, belum full recovery jangka panjang.",
-			symbol, f(sma20), f(sma50), f(sma200)))
-	case above20 && above50 && golden:
-		sb.WriteString(fmt.Sprintf(
-			"%s di atas SMA20 (%s) dan SMA50 (%s) dengan golden cross aktif — tren bullish jangka menengah terkonfirmasi.",
-			symbol, f(sma20), f(sma50)))
-	case above20 && !above50:
-		sb.WriteString(fmt.Sprintf(
-			"%s baru pulih di atas SMA20 (%s) namun masih tertahan di bawah SMA50 (%s) — fase pemulihan awal, konfirmasi lanjutan diperlukan.",
-			symbol, f(sma20), f(sma50)))
-	case !above20 && above50:
-		sb.WriteString(fmt.Sprintf(
-			"%s terkoreksi di bawah SMA20 (%s) namun masih di atas SMA50 (%s) — pullback dalam tren menengah yang masih positif.",
-			symbol, f(sma20), f(sma50)))
-	case !above20 && !above50 && !above200 && sma200 > 0:
-		sb.WriteString(fmt.Sprintf(
-			"%s di bawah SMA20 (%s), SMA50 (%s), dan SMA200 (%s) — tren bearish di semua timeframe, tekanan jual dominan.",
-			symbol, f(sma20), f(sma50), f(sma200)))
-	default:
-		sb.WriteString(fmt.Sprintf(
-			"%s bergerak di bawah SMA20 (%s) dan SMA50 (%s) — tren jangka pendek dan menengah negatif.",
-			symbol, f(sma20), f(sma50)))
-	}
-
-	// RSI context
-	switch {
-	case rsiVal >= 70:
-		sb.WriteString(fmt.Sprintf(" RSI %.1f di zona overbought — risiko koreksi teknikal meningkat.", rsiVal))
-	case rsiVal <= 30:
-		sb.WriteString(fmt.Sprintf(" RSI %.1f di zona oversold — potensi technical bounce, tunggu konfirmasi candle.", rsiVal))
-	case rsiVal > 55:
-		sb.WriteString(fmt.Sprintf(" RSI %.1f mengkonfirmasi momentum positif.", rsiVal))
-	case rsiVal < 45:
-		sb.WriteString(fmt.Sprintf(" RSI %.1f menandakan momentum negatif masih aktif.", rsiVal))
-	}
-
-	// Performance context
-	if pct1d >= 3 {
-		sb.WriteString(fmt.Sprintf(" Kenaikan tajam hari ini +%.1f%% — waspadai exhaustion jangka pendek.", pct1d))
-	} else if pct1d <= -3 {
-		sb.WriteString(fmt.Sprintf(" Penurunan tajam %.1f%% hari ini — potensi overselling atau distribusi.", pct1d))
-	}
-	s5 := ""
-	if pct5d > 0 {
-		s5 = "+"
-	}
-	s1m := ""
-	if pct1m > 0 {
-		s1m = "+"
-	}
-	sb.WriteString(fmt.Sprintf(" (5H: %s%.1f%%, 1B: %s%.1f%%)", s5, pct5d, s1m, pct1m))
-
-	// ── 2. Konfluensi Sinyal ──────────────────────────────────────────
-
-	sb.WriteString("\n\n**Indikator Klasik**\n")
-
-	bullCount, bearCount := 0, 0
-	var bullFactors, bearFactors []string
-
-	// RSI
-	if rsiVal <= 35 {
-		bullCount++
-		bullFactors = append(bullFactors, fmt.Sprintf("RSI oversold (%.1f)", rsiVal))
-	} else if rsiVal >= 65 {
-		bearCount++
-		bearFactors = append(bearFactors, fmt.Sprintf("RSI overbought (%.1f)", rsiVal))
-	} else if rsiVal > 50 {
-		bullCount++
+	// ── 1. Kondisi tren ───────────────────────────────────────────────
+	sb.WriteString("**Kondisi tren**\n")
+	sb.WriteString(fmt.Sprintf("%s ditutup di %s. Tren pendek (EMA10 %s vs EMA20 %s): %s. Tren menengah (EMA20 %s vs EMA50 %s): %s.",
+		in.Symbol, p(in.Close), p(in.EMA10), p(in.EMA20), dec.Trend.Short, p(in.EMA20), p(in.EMA50), dec.Trend.Medium))
+	if in.EMA200 > 0 {
+		sb.WriteString(fmt.Sprintf(" Tren panjang (EMA50 %s vs EMA200 %s): %s.", p(in.EMA50), p(in.EMA200), dec.Trend.Long))
 	} else {
-		bearCount++
+		sb.WriteString(fmt.Sprintf(" Tren panjang (EMA20 vs EMA50, data belum cukup untuk EMA200): %s.", dec.Trend.Long))
+	}
+	sb.WriteString(fmt.Sprintf(" RSI14 %s; perubahan harga 5 hari %s, 1 bulan %s.", idNum(in.RSI, 1), idPct(in.Pct5d, 1), idPct(in.Pct1m, 1)))
+	if n := in.Pattern.Name; n != "" && n != "-" && in.Pattern.Description != "Tanpa pola khusus" {
+		sb.WriteString(fmt.Sprintf(" Konteks saja, tidak masuk aturan Saran: candle terakhir %s.", n))
 	}
 
-	// MACD histogram
-	if histVal > 0 {
-		bullCount++
-		bullFactors = append(bullFactors, "MACD histogram positif")
-	} else {
-		bearCount++
-		bearFactors = append(bearFactors, "MACD histogram negatif")
+	// ── 2. Syarat Saran ───────────────────────────────────────────────
+	sb.WriteString("\n\n**Syarat Saran**\n")
+	asOf := ""
+	if dec.AsOf != "" {
+		asOf = " per close " + dec.AsOf
 	}
-
-	// Bollinger %B
-	if percentB <= 20 {
-		bullCount++
-		bullFactors = append(bullFactors, fmt.Sprintf("harga di lower Bollinger (%%B %.0f%%)", percentB))
-	} else if percentB >= 80 {
-		bearCount++
-		bearFactors = append(bearFactors, fmt.Sprintf("harga di upper Bollinger (%%B %.0f%%)", percentB))
-	} else if percentB > 50 {
-		bullCount++
-	} else {
-		bearCount++
-	}
-
-	// Stochastic
-	if stochK <= 25 {
-		bullCount++
-		bullFactors = append(bullFactors, fmt.Sprintf("Stochastic oversold (%%K %.0f)", stochK))
-	} else if stochK >= 75 {
-		bearCount++
-		bearFactors = append(bearFactors, fmt.Sprintf("Stochastic overbought (%%K %.0f)", stochK))
-	} else if stochK > stochD {
-		bullCount++
-	} else {
-		bearCount++
-	}
-
-	// SMA position
-	if above20 && above50 {
-		bullCount++
-		bullFactors = append(bullFactors, "harga di atas SMA20 dan SMA50")
-	} else if !above20 && !above50 {
-		bearCount++
-		bearFactors = append(bearFactors, "harga di bawah SMA20 dan SMA50")
-	}
-
-	switch {
-	case bullCount >= 4:
-		sb.WriteString(fmt.Sprintf("Indikator klasik kompak positif: %d/%d.", bullCount, bullCount+bearCount))
-		if len(bullFactors) > 0 {
-			sb.WriteString(" Pendukung: " + strings.Join(bullFactors, ", ") + ".")
-		}
-		if len(bearFactors) > 0 {
-			sb.WriteString(" Catatan: " + strings.Join(bearFactors, ", ") + ".")
-		}
-	case bearCount >= 4:
-		sb.WriteString(fmt.Sprintf("Indikator klasik kompak negatif: %d/%d.", bearCount, bullCount+bearCount))
-		if len(bearFactors) > 0 {
-			sb.WriteString(" Penekan: " + strings.Join(bearFactors, ", ") + ".")
-		}
-		if len(bullFactors) > 0 {
-			sb.WriteString(" Satu-satunya positif: " + strings.Join(bullFactors, ", ") + ".")
-		}
-	case bullCount > bearCount:
-		sb.WriteString(fmt.Sprintf("Indikator klasik campuran: %d positif vs %d negatif.", bullCount, bearCount))
-		if len(bullFactors) > 0 {
-			sb.WriteString(" Positif: " + strings.Join(bullFactors, ", ") + ".")
-		}
-		if len(bearFactors) > 0 {
-			sb.WriteString(" Negatif: " + strings.Join(bearFactors, ", ") + ".")
-		}
-	case bearCount > bullCount:
-		sb.WriteString(fmt.Sprintf("Indikator klasik campuran: %d negatif vs %d positif.", bearCount, bullCount))
-		if len(bearFactors) > 0 {
-			sb.WriteString(" Negatif: " + strings.Join(bearFactors, ", ") + ".")
-		}
-		if len(bullFactors) > 0 {
-			sb.WriteString(" Positif: " + strings.Join(bullFactors, ", ") + ".")
-		}
-	default:
-		sb.WriteString("Indikator terbagi rata — pasar dalam kondisi tidak pasti, hindari posisi agresif.")
-	}
-
-	// A raw indicator tally can point the other way than the weighted engine;
-	// say so instead of letting this paragraph read like a second verdict.
-	engineBull := dec.Signal == "BUY" || dec.Signal == "STRONG_BUY"
-	if (bullCount > bearCount && !engineBull) || (bearCount > bullCount && engineBull) {
-		sb.WriteString(fmt.Sprintf(" (Ini hitungan kasar indikator klasik; vonis decision engine tetap %s, lihat Outlook.)", strings.ReplaceAll(dec.Signal, "_", " ")))
-	}
-
-	if patternName != "" && patternName != "None" && patternName != "-" && patternDesc != "Tanpa pola khusus" {
-		sb.WriteString(fmt.Sprintf(" Pola candle: %s (%s).", patternName, patternDesc))
-	}
-	if volRatio >= 1.5 {
-		sb.WriteString(fmt.Sprintf(" Volume %.1fx rata-rata — tinggi, mengkonfirmasi pergerakan.", volRatio))
-	} else if volRatio < 0.6 {
-		sb.WriteString(fmt.Sprintf(" Volume %.1fx rata-rata — sepi, kurangi bobot sinyal.", volRatio))
-	}
-
-	// ── 3. Level Kunci ────────────────────────────────────────────────
-
-	sb.WriteString("\n\n**Level Kunci**\n")
-
-	type lvl struct {
-		name string
-		val  float64
-	}
-	allLevels := []lvl{
-		{"Bollinger Lower", lower},
-		{"SMA200", sma200},
-		{"SMA50", sma50},
-		{"SMA20", sma20},
-		{"Bollinger Mid", middle},
-		{"Bollinger Upper", upper},
-	}
-
-	var supports, resistances []string
-	for _, l := range allLevels {
-		if l.val <= 0 {
-			continue
-		}
-		gap := (close - l.val) / close * 100
-		if gap > 0.5 {
-			supports = append(supports, fmt.Sprintf("%s %s (%.1f%%)", l.name, f(l.val), -gap))
-		} else if gap < -0.5 {
-			resistances = append(resistances, fmt.Sprintf("%s %s (+%.1f%%)", l.name, f(l.val), -gap))
-		}
-	}
-	if len(supports) > 3 {
-		supports = supports[:3]
-	}
-	if len(resistances) > 3 {
-		resistances = resistances[:3]
-	}
-
-	supStr := "area bawah (data terbatas)"
-	if len(supports) > 0 {
-		supStr = strings.Join(supports, " → ")
-	}
-	resStr := "area atas (data terbatas)"
-	if len(resistances) > 0 {
-		resStr = strings.Join(resistances, " → ")
-	}
-
-	sb.WriteString(fmt.Sprintf("Support: %s\nResistance: %s", supStr, resStr))
-
-	// ── 4. Outlook & Rekomendasi ──────────────────────────────────────
-
-	sb.WriteString("\n\n**Outlook & Rekomendasi**\n")
-
-	// Verdict, stop & target come from analysis.Saran via decide() — the same
-	// plan the Saran tab and the screener show, so the write-up never
-	// contradicts them. Descriptive, not imperative: the rule is still under
-	// forward test (docs/DECISIONS.md).
-	var unmet []string
+	var unmet, lines []string
 	for _, c := range dec.Components {
+		mark := "terpenuhi"
 		if c.Score < 100 {
-			unmet = append(unmet, strings.ToLower(c.Name)+" ("+c.Note+")")
+			mark = "belum terpenuhi"
+			unmet = append(unmet, strings.ToLower(c.Name))
 		}
+		lines = append(lines, fmt.Sprintf("%s — %s (%s)", c.Name, mark, c.Note))
 	}
-	switch dec.Signal {
-	case "BUY":
+	sb.WriteString(fmt.Sprintf("Status Saran%s: %s.\n", asOf, label))
+	sb.WriteString(strings.Join(lines, "\n"))
+	switch {
+	case dec.Signal == "BUY":
+		sb.WriteString("\nKeempat syarat terpenuhi.")
+	case dec.Signal == "SELL":
+		sb.WriteString("\nTren pendek dan menengah sama-sama turun; ini deskripsi kondisi, bukan ajakan jual.")
+	case len(unmet) > 0:
+		sb.WriteString("\nBelum terpenuhi: " + strings.Join(unmet, ", ") + ".")
+	}
+
+	// ── 3. Rencana ────────────────────────────────────────────────────
+	sb.WriteString("\n\n**Rencana**\n")
+	if dec.Signal == "BUY" {
 		t1 := 0.0
 		if len(dec.TakeProfit) > 0 {
 			t1 = dec.TakeProfit[0].Price
 		}
-		sb.WriteString(fmt.Sprintf(
-			"Tren naik — keempat syarat pola \"tren naik belum pucuk\" terpenuhi. Kalau masuk di sekitar %.0f: batas rugi %.0f (−1,5 ATR), target %.0f (+3 ATR), R/R ≈ %.1f:1. Historis pola ini untung tipis dan hanya saat IHSG di atas MA50.",
-			close, dec.StopLoss, t1, dec.RiskReward))
-	case "SELL":
-		sb.WriteString("Tren turun — tren pendek dan menengah sama-sama turun. Bukan ajakan jual; pola beli belum terbentuk.")
+		sb.WriteString(fmt.Sprintf("Rencana ATR terpasang: acuan %s, stop %s (−1,5 ATR), target %s (+3 ATR), R:R ≈ 1:%s karena aturan, bukan peluang. Belum terbukti; uji maju masih berjalan.",
+			p(in.Close), p(dec.StopLoss), p(t1), idNum(dec.RiskReward, 1)))
+	} else {
+		sb.WriteString(fmt.Sprintf("Tidak ada rencana — status %s.", label))
+	}
+
+	// ── 4. Regime dan bukti ───────────────────────────────────────────
+	sb.WriteString("\n\n**Regime dan bukti**\n")
+	switch in.Regime {
+	case "up":
+		sb.WriteString("IHSG di atas MA50.")
+	case "down":
+		sb.WriteString("IHSG di bawah MA50.")
 	default:
-		sb.WriteString("Tunggu — pola tren naik belum lengkap. Belum terpenuhi: " + strings.Join(unmet, "; ") + ".")
+		sb.WriteString("Regime IHSG belum diketahui.")
 	}
-	if dec.Note != "" {
-		sb.WriteString(" " + dec.Note)
+	if c := in.Calib; c != nil && c.CalibLookup != nil && c.Samples > 0 {
+		sb.WriteString(fmt.Sprintf(" Rekam jejak historis status %s pada regime ini: rata-rata %s per transaksi setelah biaya, win rate %s, n = %s, horizon %d bar.",
+			label, idPct(c.AvgPnLPct, 2), idNum(c.WinRate, 1)+"%", idNum(float64(c.Samples), 0), c.Horizon))
+		if !c.Reliable {
+			sb.WriteString(" Sampel masih sedikit.")
+		}
+		sb.WriteString(" Hari-hari berurutan saling tumpang tindih, jadi angka ini tampak lebih baik daripada kenyataan.")
+	} else {
+		sb.WriteString(" Rekam jejak historis belum tersedia.")
+	}
+	if dec.Signal == "BUY" && in.Regime == "down" {
+		sb.WriteString(fmt.Sprintf(" Hitungan realistis satu posisi per saham (riset saransens 2026-12-09) saat IHSG di bawah MA50: %s per transaksi.", idPct(realisticDownPct, 2)))
+	}
+	// dec.Note is the RegimeWarnNote — the regime and its evidence are already
+	// stated above, and its "lihat rekam jejak di bawah" points outside this panel.
+
+	// ── 5. Level ──────────────────────────────────────────────────────
+	sb.WriteString("\n\n**Level**\n")
+	lvl := func(vals []float64) string {
+		var out []string
+		for i, v := range vals {
+			if i >= 2 {
+				break
+			}
+			d := 0.0
+			if in.Close > 0 {
+				d = (v - in.Close) / in.Close * 100
+			}
+			out = append(out, fmt.Sprintf("%s (%s)", p(v), idPct(d, 1)))
+		}
+		if len(out) == 0 {
+			return "tidak ada"
+		}
+		return strings.Join(out, ", ")
+	}
+	sb.WriteString(fmt.Sprintf("Support (swing fraktal): %s\nResistance (swing fraktal): %s", lvl(dec.Support), lvl(dec.Resistance)))
+
+	// ── 6. Valuasi ────────────────────────────────────────────────────
+	if v := dec.Valuation; v != nil {
+		sb.WriteString("\n\n**Valuasi**\n")
+		sb.WriteString(fmt.Sprintf("PBV %s× vs rata-rata 3 tahun %s× (%s SD, zona %s). Info saja, tidak mengubah status Saran.",
+			idNum(v.PBV, 2), idNum(v.Mean, 2), idNum(v.Z, 1), v.Zone))
+		var failed []string
+		for _, c := range v.Checks {
+			if !c.Pass {
+				failed = append(failed, c.Name)
+			}
+		}
+		if len(failed) == 0 {
+			sb.WriteString(" Lolos semua saringan kualitas.")
+		} else {
+			sb.WriteString(" Saringan kualitas yang belum lolos: " + strings.Join(failed, ", ") + ".")
+		}
 	}
 
-	// ── 5. Fundamental (jika ada PDF) ────────────────────────────────
-
-	if reportsText != "" {
+	// ── 7. Fundamental (jika ada PDF) ─────────────────────────────────
+	if in.Reports != "" {
 		sb.WriteString("\n\n**Fundamental**\n")
-		sb.WriteString("Laporan keuangan tersedia untuk saham ini. Gunakan analisa teknikal di atas untuk timing entry/exit, dan validasikan dengan kondisi fundamental dari laporan yang diunggah sebelum mengambil posisi signifikan.")
+		var names []string
+		for _, m := range reportLabelRe.FindAllStringSubmatch(in.Reports, -1) {
+			names = append(names, m[1])
+		}
+		src := "laporan yang diunggah"
+		if len(names) > 0 {
+			src = strings.Join(names, ", ")
+		}
+		sb.WriteString("Laporan keuangan tersedia untuk saham ini (sumber: " + src + "). Teks laporan dibaca sebagai konteks; angka fundamentalnya perlu diperiksa langsung di berkas tersebut dan tidak mengubah status Saran.")
 	}
 
 	return sb.String()

@@ -32,7 +32,8 @@ function YoYBadge({ curr, prev, invert = false }) {
 }
 
 function MetricRow({ label, curr, prev, invert = false, unit = 'B' }) {
-  const fmt = (v) => {
+  // Not named `fmt`: that shadowed the imported fmt and made fmt.num throw.
+  const show = (v) => {
     if (v == null) return '—'
     if (unit === '%') return fmt.num(v, 1) + '%'
     return fmtBPlain(v)
@@ -41,9 +42,9 @@ function MetricRow({ label, curr, prev, invert = false, unit = 'B' }) {
     <div className="flex items-center justify-between py-1.5 border-b border-tv-border/40 last:border-0">
       <span className="text-[11px] text-tv-muted">{label}</span>
       <div className="flex items-center gap-2">
-        <span className="text-[12px] font-medium text-tv-text">{fmt(curr)}</span>
+        <span className="text-[12px] font-medium text-tv-text">{show(curr)}</span>
         {prev != null && (
-          <span className="text-[11px] text-tv-muted/60">{fmt(prev)}</span>
+          <span className="text-[11px] text-tv-muted/60">{show(prev)}</span>
         )}
         <YoYBadge curr={curr} prev={prev} invert={invert} />
       </div>

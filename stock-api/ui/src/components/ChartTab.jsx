@@ -5,7 +5,7 @@ import { fmt, signalLabel } from '../utils'
 import { KeyLevelsPrimitive, levelColor, levelText } from './chart/KeyLevelsPrimitive'
 import { HorizonToggle, pickProj } from './Projection'
 import { describeAdjustment, ADJ_EXPLAIN } from '../ujiMaju'
-import { resample, sma, rsi, macd } from './chart/bars'
+import { resample, ema, rsi, macd } from './chart/bars'
 import { TrendLinePrimitive, DRAW_COLOR, DRAW_SELECTED } from './chart/TrendLinePrimitive'
 import { loadDrawings, saveDrawings, addH, addT, removeAt, emptyDrawings, snapToOHLC, hitTest } from './chart/drawings'
 import { IconFullscreen, IconExitFullscreen, IconMagnet, IconReset, IconHLine, IconTrendLine, IconTrash } from './icons'
@@ -71,16 +71,22 @@ function IconBtn({ title, active, onClick, disabled, className = '', children })
   )
 }
 
+const EMA_DEFS = [
+  { n: 10, color: '#ffc107', dashed: false },
+  { n: 20, color: '#7aa2f7', dashed: false },
+  { n: 50, color: '#c678dd', dashed: true },
+]
+
 export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const [range, setRange] = useState('3M')
   const [showLevels, setShowLevels] = useState(false)
+  const [allLevels, setAllLevels] = useState(false) // chart: false = hanya R1 & S1 terdekat
   const [levels, setLevels] = useState(null)     // respons /levels: { date, close, atr, levels[] }
   const [showProj, setShowProj] = useState(false)
   const [proj, setProj] = useState(null)         // Decision dari API (entry/stop/TP) + calibration
   const [projH, setProjH] = useState(20)         // horizon kerucut terukur (hari bursa)
   // Indicator visibility toggles — klik legend untuk on/off
-  const [showSma20, setShowSma20] = useState(true)
-  const [showSma50, setShowSma50] = useState(true)
+  const [showEma, setShowEma] = useState({ 10: true, 20: true, 50: true })
   const [showVol,   setShowVol]   = useState(true)
   const [tf, setTf]           = useState('D')
   const [showRsi, setShowRsi] = useState(false)
@@ -99,16 +105,20 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const [tool, setTool] = useState(null)        // null | 'h' | 't'
   const [dr, setDr] = useState(() => loadDrawings(symbol))
   const [sel, setSel] = useState(null)          // { kind: 'h'|'t', i }
+  const [undo, setUndo] = useState(null)        // { dr } gambar yang baru dihapus semua, 8 detik
+  const undoTimer = useRef(null)
+  useEffect(() => () => clearTimeout(undoTimer.current), [])
   const trendRef = useRef(null)                 // TrendLinePrimitive
   const hLinesRef = useRef([])                  // price line garis horizontal
   const pendRef = useRef(null)                  // titik pertama garis tren {t, p}
   const live = useRef({})                       // state terbaru untuk handler chart yang dipasang sekali
+  const showEmaRef = useRef(showEma)
+  showEmaRef.current = showEma
   live.current = { tool, dr, sel, magnet, daily: tf === 'D', symbol }
-  // Bar yang digambar (D/W/M) + SMA-nya. Proyeksi berbasis
+  // Bar yang digambar (D/W/M) + EMA-nya. Proyeksi berbasis
   // tanggal harian, jadi hanya aktif di timeframe harian.
   const bars  = useMemo(() => resample(prices, tf), [prices, tf])
-  const sma20 = useMemo(() => sma(bars, 20), [bars])
-  const sma50 = useMemo(() => sma(bars, 50), [bars])
+  const emas = useMemo(() => EMA_DEFS.map(d => ema(bars, d.n)), [bars])
   const daily = tf === 'D'
   useEffect(() => { if (!daily) setShowProj(false) }, [daily])
 
@@ -158,8 +168,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   const paneSeriesRef = useRef([])    // seri RSI/MACD di panel bawah
   const chartRef     = useRef(null)
   const candleRef    = useRef(null)
-  const sma20Ref     = useRef(null)
-  const sma50Ref     = useRef(null)
+  const emaRefs      = useRef([])     // seri EMA10/20/50
   const volRef       = useRef(null)
   const barMapRef    = useRef({})     // date → bar (untuk legend)
   const lvlPrimRef   = useRef(null)
@@ -218,14 +227,10 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       wickUpColor: UP, wickDownColor: DOWN,
       borderVisible: false,
     })
-    const s20 = chart.addSeries(LineSeries, {
-      color: '#ffc107', lineWidth: 2,
+    const emaSeries = EMA_DEFS.map(d => chart.addSeries(LineSeries, {
+      color: d.color, lineWidth: 2, lineStyle: d.dashed ? LineStyle.Dashed : LineStyle.Solid,
       priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: idr,
-    })
-    const s50 = chart.addSeries(LineSeries, {
-      color: '#7aa2f7', lineWidth: 2, lineStyle: LineStyle.Dashed,
-      priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: idr,
-    })
+    }))
     const vol = chart.addSeries(HistogramSeries, {
       priceScaleId: 'vol',
       priceFormat: { type: 'volume' },
@@ -268,7 +273,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     // ── Legend OHLC kiri atas: bar di bawah kursor, atau bar terakhir ──
     const onMove = (param) => {
       const d = (param.time && barMapRef.current[timeToDate(param.time)]) || legendCtxRef.current.last
-      renderLegend(d, param.time ? param.seriesData.get(s20)?.value : undefined, param.time ? param.seriesData.get(s50)?.value : undefined)
+      renderLegend(d, param.time ? emaSeries.map(x => param.seriesData.get(x)?.value) : undefined)
     }
     chart.subscribeCrosshairMove(onMove)
 
@@ -314,8 +319,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
 
     chartRef.current  = chart
     candleRef.current = candle
-    sma20Ref.current  = s20
-    sma50Ref.current  = s50
+    emaRefs.current   = emaSeries
     volRef.current    = vol
     return () => {
       chart.unsubscribeCrosshairMove(onMove)
@@ -346,7 +350,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   useEffect(() => {
     if (firstSym.current === symbol) return // render pertama sudah memuat
     firstSym.current = symbol
-    setDr(loadDrawings(symbol)); setSel(null); setTool(null)
+    setDr(loadDrawings(symbol)); setSel(null); setTool(null); setUndo(null)
   }, [symbol])
 
   // Gambar → chart. Garis horizontal = price line; garis tren hanya di timeframe harian
@@ -442,7 +446,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     ts.setVisibleLogicalRange({ from: bars.length - n - 0.5, to: bars.length + 2 })
   }, [bars.length, perBar])
 
-  // ── Set data saat prices/SMA berubah ─────────────────────────────────
+  // ── Set data saat prices/EMA berubah ─────────────────────────────────
   useEffect(() => {
     const candle = candleRef.current
     if (!candle || !bars.length) return
@@ -454,18 +458,17 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       .map(a => ({ time: a.date, position: 'aboveBar', color: '#ffc107', shape: 'arrowDown', text: 'Disesuaikan' }))
     if (!markersRef.current) markersRef.current = createSeriesMarkers(candle, mk)
     else markersRef.current.setMarkers(mk)
-    sma20Ref.current.setData(sma20)
-    sma50Ref.current.setData(sma50)
+    emaRefs.current.forEach((sr, i) => sr.setData(emas[i]))
     volRef.current.setData(bars.map(p => ({
       time: p.date, value: p.volume,
       color: p.close >= p.open ? UP + '55' : DOWN + '55',
     })))
     const last = bars[bars.length - 1]
-    legendCtxRef.current = { symbol, tf, last }
+    legendCtxRef.current = { symbol, tf, last, emaLast: emas.map(e => e[e.length - 1]?.value) }
     renderLegend(last)
     applyRange(range)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, sma20, sma50, adjustments])
+  }, [bars, emas, adjustments])
 
   // ── Panel bawah: RSI(14) & MACD(12,26,9) dari bar yang tampil ─────────
   useEffect(() => {
@@ -508,8 +511,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   useEffect(() => { applyRange(range) }, [range, applyRange])
 
   // ── Indicator visibility toggles ─────────────────────────────────────
-  useEffect(() => { sma20Ref.current?.applyOptions({ visible: showSma20 }) }, [showSma20])
-  useEffect(() => { sma50Ref.current?.applyOptions({ visible: showSma50 }) }, [showSma50])
+  useEffect(() => { EMA_DEFS.forEach((d, i) => emaRefs.current[i]?.applyOptions({ visible: showEma[d.n] })); renderLegend(legendCtxRef.current.last) }, [showEma])
   useEffect(() => { volRef.current?.applyOptions({ visible: showVol }) },     [showVol])
 
   // ── Garis S/R otomatis: price line (label di sumbu) + zona/teks (primitive) ──
@@ -518,7 +520,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     if (!candle) return
     lvlLinesRef.current.forEach(l => candle.removePriceLine(l))
     lvlLinesRef.current = []
-    const list = showLevels && levels ? levels.levels : null
+    const list = showLevels && levels ? (allLevels ? levels.levels : nearestLevels(levels.levels, levels.close)) : null
     if (list) {
       lvlLinesRef.current = list.map(l => candle.createPriceLine({
         price: l.price,
@@ -530,7 +532,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       }))
     }
     lvlPrimRef.current?.updateLevels(list)
-  }, [showLevels, levels])
+  }, [showLevels, levels, allLevels])
 
   // ── Proyeksi: jalur rencana + kerucut ATR ────────────────────────────
   useEffect(() => {
@@ -594,10 +596,11 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
   }, [showProj, proj, projH, prices, atr14])
 
   // Legend ditulis langsung ke DOM (dipanggil tiap gerak kursor — tanpa re-render React)
-  function renderLegend(d, s20v, s50v) {
+  function renderLegend(d, emaVals) {
     const el = legendRef.current
     if (!el || !d) return
-    const { symbol: sym, tf: t } = legendCtxRef.current
+    const { symbol: sym, tf: t, emaLast } = legendCtxRef.current
+    const ev = emaVals ?? emaLast ?? []
     const clr = d.close >= d.open ? UP : DOWN
     const chg = d.close - d.open
     const pct = d.open ? fmt.pct(chg / d.open * 100) : '0,00%'
@@ -610,10 +613,9 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
         `<b style="color:${clr}">${fmt.chg(chg)} (${pct})</b>` +
         kv('Vol', fmt.vol(d.volume), '#d1d4dc') +
       '</div>' +
-      ((s20v != null || s50v != null)
+      (ev.some(v => v != null)
         ? '<div style="display:flex;gap:10px;margin-top:2px">' +
-            (s20v != null ? `<span style="color:#ffc107">SMA20 <b>${fmt.price(Math.round(s20v))}</b></span>` : '') +
-            (s50v != null ? `<span style="color:#7aa2f7">SMA50 <b>${fmt.price(Math.round(s50v))}</b></span>` : '') +
+            EMA_DEFS.map((d, i) => (ev[i] != null && showEmaRef.current[d.n] ? `<span style="color:${d.color}">EMA${d.n} <b>${fmt.price(Math.round(ev[i]))}</b></span>` : '')).join('') +
           '</div>'
         : '')
   }
@@ -628,7 +630,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       <div ref={wrapRef} tabIndex={-1} onKeyDown={onKeyDown}
         className={`outline-none ${compact ? 'space-y-2' : 'space-y-3'} ${fs ? 'bg-tv-bg p-3 h-screen flex flex-col overflow-auto' : ''}`}>
 
-      {/* ── Range selector + SMA legend ───────────────────────────── */}
+      {/* ── Range selector + EMA legend ───────────────────────────── */}
       <div className="flex flex-wrap items-center gap-1.5">
         <div className="flex rounded-md border border-tv-border overflow-hidden mr-1" title="Timeframe candle: D = harian, W = mingguan, M = bulanan">
           {TFS.map(([k, lbl]) => (
@@ -672,14 +674,25 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
           Proyeksi
         </button>
         {showProj && <HorizonToggle value={projH} onChange={setProjH} />}
+        {showProj && (() => {
+          const pr = pickProj(proj?.calibration, projH)
+          if (!pr) return null
+          return (
+            <span className="text-[10px] text-tv-muted tabular-nums">
+              n = {fmt.num(pr.samples, 0)} kasus serupa · naik {Math.round(pr.bullish)}% · menyamping {Math.round(pr.sideways)}% · turun {Math.round(pr.bearish)}% · median {fmt.pct(pr.band_pct[2])} — hari berurutan tumpang tindih
+            </span>
+          )
+        })()}
         {showProj && proj && proj.signal !== 'BUY' && proj.take_profit?.length > 0 && (
           <span className="text-[10px] text-tv-yellow" title="Jalur dan Stop digambar memakai rencana ATR, padahal syarat Tren naik belum terpenuhi.">
             Saran {signalLabel(proj.signal)} — jalur hanya ukuran risiko kalau tetap masuk, bukan ajakan beli
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <IndicatorToggle color="#ffc107" label="SMA20" dashed={false} active={showSma20} onClick={() => setShowSma20(v => !v)} />
-          <IndicatorToggle color="#7aa2f7" label="SMA50" dashed={true}  active={showSma50} onClick={() => setShowSma50(v => !v)} />
+          {EMA_DEFS.map(d => (
+            <IndicatorToggle key={d.n} color={d.color} label={`EMA${d.n}`} dashed={d.dashed} active={showEma[d.n]}
+              note="Dipakai syarat Saran" onClick={() => setShowEma(v => ({ ...v, [d.n]: !v[d.n] }))} />
+          ))}
           <IndicatorToggle color="#8a8f98" label="Vol"   dashed={false} active={showVol}   onClick={() => setShowVol(v => !v)} />
           <IndicatorToggle color="#7aa2f7" label="RSI"   dashed={false} active={showRsi}   onClick={() => setShowRsi(v => !v)} />
           <IndicatorToggle color="#2196f3" label="MACD"  dashed={false} active={showMacd}  onClick={() => setShowMacd(v => !v)} />
@@ -704,7 +717,22 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
             <IconBtn title={daily ? 'Garis tren' : 'Garis tren hanya di timeframe harian'} active={tool === 't'} disabled={!daily}
               onClick={() => setTool(t => t === 't' ? null : 't')}><IconTrendLine /></IconBtn>
             <IconBtn title="Hapus semua gambar" disabled={!dr.h.length && !dr.t.length}
-              onClick={() => { editRef.current(() => emptyDrawings()); setSel(null) }}><IconTrash /></IconBtn>
+              onClick={() => {
+                const prev = live.current.dr
+                editRef.current(() => emptyDrawings()); setSel(null)
+                setUndo({ dr: prev })
+                clearTimeout(undoTimer.current)
+                undoTimer.current = setTimeout(() => setUndo(null), 8000)
+              }}><IconTrash /></IconBtn>
+            {undo && (
+              <span className="text-[10px] text-tv-muted whitespace-nowrap ml-1">
+                Semua gambar dihapus ·{' '}
+                <button type="button" className="text-tv-blue hover:underline"
+                  onClick={() => { clearTimeout(undoTimer.current); const d = undo.dr; setUndo(null); editRef.current(() => d) }}>
+                  Urungkan
+                </button>
+              </span>
+            )}
           </div>
           <IconBtn title="Pintasan keyboard" active={helpOpen} onClick={() => setHelpOpen(v => !v)}>
             <span className="font-mono text-xs leading-none">?</span>
@@ -718,6 +746,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
                 </div>
               ))}
               <p className="text-[10px] text-tv-muted pt-1.5 border-t border-tv-border">Aktif saat chart difokus (klik chart) atau layar penuh. Garis tren hanya tampil di timeframe harian.</p>
+              <p className="text-[10px] text-tv-muted">Gambar tersimpan di browser ini saja — tidak ikut pindah browser/perangkat.</p>
             </div>
           )}
         </div>
@@ -731,7 +760,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
         <YesterdayCard yesterday={yesterday} today={today} />
       )}
 
-      {/* ── Chart card: candlestick + SMA + volume dalam satu canvas ── */}
+      {/* ── Chart card: candlestick + EMA + volume dalam satu canvas ── */}
       <div className={`border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] overflow-hidden chart-scan p-2 sm:p-3 ${fs ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
         <div
           className={fs ? 'relative flex-1 min-h-0' : compact ? 'relative h-[200px] sm:h-[clamp(240px,34vh,380px)]' : 'relative'}
@@ -777,7 +806,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
 
       </div>
 
-      {showLevels && levels && <KeyLevelList data={levels} />}
+      {showLevels && levels && <KeyLevelList data={levels} allLevels={allLevels} onToggle={() => setAllLevels(v => !v)} />}
 
       {!compact && <ChartGlossary />}
     </div>
@@ -1004,11 +1033,11 @@ function CandleVisual({ p }) {
 }
 
 // Clickable indicator legend — toggles the series on/off
-function IndicatorToggle({ color, label, dashed, active, onClick }) {
+function IndicatorToggle({ color, label, dashed, active, onClick, note }) {
   return (
     <button
       onClick={onClick}
-      title={`${active ? 'Sembunyikan' : 'Tampilkan'} ${label}`}
+      title={`${active ? 'Sembunyikan' : 'Tampilkan'} ${label}${note ? ` · ${note}` : ''}`}
       className={`flex items-center gap-1.5 px-2 py-1 rounded-md border transition duration-200
         ${active
           ? 'border-tv-border bg-tv-card'
@@ -1029,7 +1058,13 @@ function IndicatorToggle({ color, label, dashed, active, onClick }) {
 
 // Daftar level S/R di bawah chart — urut dari resistance terjauh ke support
 // terjauh, dengan posisi harga sekarang di tengah.
-function KeyLevelList({ data }) {
+function nearestLevels(list, close) {
+  const near = (side) => list.filter(l => l.side === side)
+    .sort((a, b) => Math.abs(a.price - close) - Math.abs(b.price - close))[0]
+  return [near('resistance'), near('support')].filter(Boolean)
+}
+
+function KeyLevelList({ data, allLevels, onToggle }) {
   const res = data.levels.filter(l => l.side === 'resistance').reverse()
   const sup = data.levels.filter(l => l.side === 'support')
   const pct = p => (p - data.close) / data.close * 100
@@ -1045,7 +1080,12 @@ function KeyLevelList({ data }) {
       <div className="flex items-baseline gap-2 mb-1.5">
         <span className="text-xs font-semibold text-tv-text">Support / Resistance otomatis</span>
         <span className="text-[10px] text-tv-muted">data s/d {data.date} · ATR {fmt.price(data.atr)}</span>
+        <button type="button" onClick={onToggle}
+          className="ml-auto px-2 py-0.5 text-[10px] rounded-md border border-tv-border text-tv-muted hover:text-tv-text transition-colors">
+          {allLevels ? 'Hanya level terdekat' : 'Tampilkan semua level di chart'}
+        </button>
       </div>
+      <div className="text-[10px] text-tv-muted mb-1.5">Level harga dari trigger, konsolidasi, gap, low, basis — tidak dipakai syarat Saran.</div>
       {res.map(l => <Row key={l.name} l={l} />)}
       <div className="flex items-center gap-2 text-xs py-1 my-0.5 border-y border-dashed border-tv-border text-tv-muted">
         ▸ Harga sekarang <span className="ml-auto tabular-nums text-tv-text font-semibold">{fmt.price(data.close)}</span>

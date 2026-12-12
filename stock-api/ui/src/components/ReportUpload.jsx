@@ -83,6 +83,15 @@ export default function ReportUpload({ symbol, showToast }) {
     }
   }
 
+  const handleAnalyze = async (report) => {
+    try {
+      await api.stocks.analyzeReport(symbol, report.id)
+      showToast('Terminal Claude dibuka — setujui tiap langkah di terminal.')
+    } catch (e) {
+      showToast(e.message, 'error')
+    }
+  }
+
   const onDrop = (e) => {
     e.preventDefault()
     setDragOver(false)
@@ -107,8 +116,8 @@ export default function ReportUpload({ symbol, showToast }) {
       <div>
         <h2 className="text-sm font-medium text-tv-text mb-1">Laporan keuangan</h2>
         <p className="text-[12px] text-tv-muted">
-          Unggah laporan keuangan PDF (LK Tahunan, LK Triwulan, Prospektus). Data akan digunakan
-          AI untuk memperkaya analisa fundamental.
+          Unggah laporan keuangan PDF (LK Tahunan, LK Triwulan, Prospektus). Teks PDF dipakai
+          Ulasan otomatis; analisa fundamental lewat Claude dijalankan manual per laporan.
         </p>
       </div>
 
@@ -161,7 +170,7 @@ export default function ReportUpload({ symbol, showToast }) {
           </span>
           {reports.length > 0 && (
             <span className="text-[11px] text-tv-muted">
-              {reports.length} file · AI akan membaca semua laporan saat menyusun analisa
+              {reports.length} file · teksnya dipakai Ulasan otomatis
             </span>
           )}
         </div>
@@ -196,6 +205,13 @@ export default function ReportUpload({ symbol, showToast }) {
                   </p>
                 </div>
 
+                <button
+                  onClick={() => handleAnalyze(r)}
+                  className="px-2 py-1 text-xs text-tv-sub hover:text-tv-text border border-tv-border rounded transition"
+                >
+                  Analisa dengan Claude
+                </button>
+
                 {/* Delete */}
                 <button
                   onClick={() => handleDelete(r)}
@@ -216,7 +232,7 @@ export default function ReportUpload({ symbol, showToast }) {
         <div className="flex gap-2 items-start p-4 rounded-lg bg-tv-purple/5 border border-tv-purple/20">
           <IconInfo size={14} className="text-tv-sub mt-0.5 flex-shrink-0" />
           <p className="text-[12px] text-tv-muted leading-relaxed">
-            Terminal Claude Code otomatis terbuka saat unggah. Claude akan membaca PDF dan menyimpan analisa fundamental ke <code className="text-tv-text text-[11px]">data/fundamentals/{symbol}.json</code> — setelah selesai, muat ulang halaman ini untuk melihat hasilnya.
+            Tekan "Analisa dengan Claude" pada sebuah laporan untuk membuka terminal Claude Code (hanya di komputer lokal Windows). Claude akan membaca PDF itu dan menyimpan analisa fundamental ke <code className="text-tv-text text-[11px]">data/fundamentals/{symbol}.json</code> — setelah selesai, muat ulang halaman ini untuk melihat hasilnya.
           </p>
         </div>
       )}

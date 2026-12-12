@@ -70,8 +70,8 @@ export default function ValuationCard({ v }) {
 
       <p className="text-[10px] text-tv-muted mt-3 leading-relaxed">
         {v.quality
-          ? <>Lolos semua saringan, jadi valuasi ikut dihitung di skor (bobot 10%). Murah ≠ pasti naik — harga bisa tetap murah lama.</>
-          : <>Tidak lolos semua saringan, jadi valuasi tidak ikut skor: PBV rendah di saham seperti ini bisa jadi memang layak murah (value trap).</>}
+          ? <>Lolos semua saringan. Info saja — tidak mengubah status Saran. Murah ≠ pasti naik; harga bisa tetap murah lama.</>
+          : <>Tidak lolos semua saringan (gagal: {v.checks.filter(c => !c.pass).map(c => c.name).join(', ') || '-'}). PBV rendah di saham seperti ini bisa memang layak murah (value trap). Info saja — tidak mengubah status Saran.</>}
         {' '}Nilai buku per saham {fmt.price(Math.round(v.bvps))} · data laporan Yahoo ({v.roe_years} tahun), diperbarui mingguan.
       </p>
     </div>

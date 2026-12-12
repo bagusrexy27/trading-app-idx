@@ -7,22 +7,33 @@ export const LOT = 100
 export const BUY_FEE_PCT = 0.15
 export const SELL_FEE_PCT = 0.25
 
+// IDX tick and rounding, mirror of analysis.tickSize / roundTick (Go): nearest tick.
+export function tickSize(p) {
+  if (p < 200) return 1
+  if (p < 500) return 2
+  if (p < 2000) return 5
+  if (p < 5000) return 10
+  return 25
+}
+export const roundTick = (p) => (p <= 0 ? 0 : Math.round(p / tickSize(p)) * tickSize(p))
+
 // Position sizing: risk `riskPct`% of `modal` with the stop `atrMult` ATRs
 // below entry. Risk per share = stop distance + buy fee on entry + sell fee
 // on the stop (K-13). Lots round down so the real risk never exceeds the budget.
 export function positionSize({ modal, riskPct, entry, atr, atrMult }) {
   const riskRp = modal * riskPct / 100
   const slDist = atr * atrMult
-  const sl = entry - slDist
-  const perShare = slDist + entry * BUY_FEE_PCT / 100 + sl * SELL_FEE_PCT / 100
-  const lots = slDist > 0 ? Math.floor(riskRp / (perShare * LOT)) : 0
+  const sl = roundTick(entry - slDist)
+  const stopDist = entry - sl
+  const perShare = stopDist + entry * BUY_FEE_PCT / 100 + sl * SELL_FEE_PCT / 100
+  const lots = slDist > 0 && stopDist > 0 ? Math.floor(riskRp / (perShare * LOT)) : 0
   return {
     riskRp,
     sl,
     lots,
     shares: lots * LOT,
     actualRisk: perShare * lots * LOT,
-    targets: [1, 2, 3].map(r => ({ r, price: entry + r * slDist })),
+    targets: [1, 2, 3].map(r => ({ r, price: roundTick(entry + r * slDist) })),
   }
 }
 

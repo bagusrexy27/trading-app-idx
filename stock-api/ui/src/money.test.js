@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { positionSize, averagePrice, plPct, positionPnL, portfolioTotals } from './money'
+import { tickSize, roundTick, positionSize, averagePrice, plPct, positionPnL, portfolioTotals } from './money'
 import { formatId, parseId } from './components/MoneyInput'
 
 describe('positionSize', () => {
@@ -51,4 +51,19 @@ test('MoneyInput Indonesian separators round-trip', () => {
   expect(parseId('1.487,17', false)).toBe('1487')
   expect(parseId('615,029', true)).toBe('615.02')
   expect(parseId('Rp 2.500', false)).toBe('2500')
+})
+
+test('tick size and rounding mirror the Go roundTick (nearest tick)', () => {
+  expect([150, 300, 1000, 3000, 7200].map(tickSize)).toEqual([1, 2, 5, 10, 25])
+  expect(roundTick(6936.75)).toBe(6925)
+  expect(roundTick(7200 + 3 * 175.5)).toBe(7725)
+  expect(roundTick(0)).toBe(0)
+})
+
+test('positionSize snaps stop/targets to tick and sizes from the rounded stop', () => {
+  const p = positionSize({ modal: 10_000_000, riskPct: 0.5, entry: 7200, atr: 175.5, atrMult: 1.5 })
+  expect(p.sl).toBe(6925)
+  expect(p.targets.map(t => t.price)).toEqual([7475, 7725, 8000])
+  // per share = 275 + 10,8 + 17,3125 → 50000 / 30331,25 = 1,6 → 1 lot
+  expect(p.lots).toBe(1)
 })

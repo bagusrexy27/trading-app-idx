@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import UjiStatus from './UjiStatus'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
@@ -142,9 +142,10 @@ export default function Advisor({ symbol, decisionData }) {
           </div>
         )}
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[12px] mt-3">
-          <span className="text-tv-muted">Support: <b className="text-tv-green tabular-nums">{dec.support?.map(fmt.price).join(' · ')}</b></span>
+          <span className="text-tv-muted">Swing fraktal · Support: <b className="text-tv-green tabular-nums">{dec.support?.map(fmt.price).join(' · ')}</b></span>
           <span className="text-tv-muted">Resistance: <b className="text-tv-red tabular-nums">{dec.resistance?.map(fmt.price).join(' · ')}</b></span>
         </div>
+        <p className="text-[10px] text-tv-muted mt-1">Metode beda dari S/R Auto di chart, jadi angkanya bisa beda.</p>
         <p className="text-[10px] text-tv-muted mt-2">Hitung jumlah lot dari modal & batas rugi di tab Risk.</p>
       </div>
 
@@ -170,7 +171,7 @@ export default function Advisor({ symbol, decisionData }) {
                 <div className="font-medium">{bt.total} <span className="text-tv-muted font-normal">({bt.wins}W / {bt.losses}L{bt.timeouts ? ` / ${bt.timeouts} timeout` : ''}{bt.open_trades ? ` · ${bt.open_trades} berjalan` : ''})</span></div>
               </div>
               <div>
-                <div className="text-[11px] text-tv-muted">R:R rencana</div>
+                <div className="text-[11px] text-tv-muted" title={RR_NOTE}>R:R rencana</div>
                 <div className="font-medium">{fmt.rr(bt.avg_rr)}</div>
               </div>
             </div>

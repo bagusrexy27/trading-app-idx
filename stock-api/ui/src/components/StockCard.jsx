@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { fmt, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import { tip } from '../glossary'
 import { ValuationChip } from './ValuationCard'
 import { IconSharia, IconArrowUp, IconArrowDown } from './icons'
@@ -163,7 +163,7 @@ function StockCard({ r, onSelect, compact = false }) {
               ['Acuan', fmt.price(r.entry_ideal), '', tip('entry')],
               ['Stop', fmt.price(r.stop), '', tip('stop')],
               ['Target', fmt.price(r.target), '', tip('target')],
-              ['R:R', fmt.rr(r.risk_reward), '', tip('rr')],
+              ['R:R', fmt.rr(r.risk_reward), '', RR_NOTE],
             ].map(([l, v, c, t]) => (
               <div key={l} title={t} className="min-w-0">
                 <div className="text-[10px]">{l}</div>

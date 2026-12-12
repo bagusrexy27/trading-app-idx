@@ -1,7 +1,7 @@
 import { IconWarning } from './icons'
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense, memo } from 'react'
 import { api } from '../api'
-import { fmt, colorOf, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, colorOf, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import UjiStatus from './UjiStatus'
 import RiskCalc from './RiskCalc'
 import ReportUpload from './ReportUpload'
@@ -253,7 +253,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
               className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-purple/10 border border-tv-purple/30
                 text-tv-purple hover:bg-tv-purple/20 transition disabled:opacity-40 hidden sm:flex"
             >
-              {aiLoading ? 'Menganalisa…' : 'Ulasan AI'}
+              {aiLoading ? 'Menganalisa…' : 'Ulasan otomatis'}
             </button>
             <button
               onClick={handleUpdate}
@@ -305,7 +305,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
               <span className="mx-1.5 text-tv-border">·</span>
               Target <b className="text-tv-green">{fmt.price(dec.take_profit?.[0]?.price)}</b>
               <span className="mx-1.5 text-tv-border">·</span>
-              R:R <b className="text-tv-text">{fmt.rr(dec.risk_reward)}</b>
+              <span title={RR_NOTE}>R:R</span> <b className="text-tv-text" title={RR_NOTE}>{fmt.rr(dec.risk_reward)}</b>
               {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
             </span>
             )}
@@ -397,7 +397,7 @@ function AIPanel({ result, loading, onClose, onRefresh }) {
       <div className="px-5 py-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="text-tv-purple font-medium text-sm">Ulasan AI</span>
+            <span className="text-tv-purple font-medium text-sm">Ulasan otomatis</span>
             <span className="text-[10px] text-tv-muted bg-tv-purple/10 border border-tv-purple/20 px-2 py-0.5 rounded">
               berbasis aturan
             </span>

@@ -52,6 +52,15 @@ const emaOf = (vals, n) => {
   return out
 }
 
+// EMA as analysis.EMA: k = 2/(n+1), seeded with the SMA of the first n closes
+// → [{ time, value }] starting at bar n.
+export function ema(bars, n) {
+  const v = emaOf(bars.map(b => b.close), n)
+  const out = []
+  bars.forEach((b, i) => { if (v[i] != null) out.push({ time: b.date, value: v[i] }) })
+  return out
+}
+
 // Wilder RSI, same definition as the backend (analysis.RSI).
 export function rsi(bars, n = 14) {
   const out = []

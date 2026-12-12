@@ -113,3 +113,6 @@ export function regimeDetail(signal, regime, calib) {
     ? `${base} Rekam jejak app ${fmt.pct(v)}/trade lebih ringan karena menghitung trade yang tumpang tindih.`
     : base
 }
+
+// Tooltip for every R:R figure drawn from the Saran ATR plan.
+export const RR_NOTE = 'R:R terpasang rencana ATR (stop 1,5 ATR, target 3 ATR) — selalu ≈ 1:2 karena aturan, bukan ukuran peluang.'

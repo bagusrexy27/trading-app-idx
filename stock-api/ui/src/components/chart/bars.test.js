@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { resample, sma, rsi, macd } from './bars'
+import { resample, sma, ema, rsi, macd } from './bars'
 
 const bar = (date, open, high, low, close, volume = 100) => ({ date, open, high, low, close, volume })
 
@@ -40,4 +40,15 @@ test('macd turns positive on an uptrend and signal lags it', () => {
   expect(m.signal.length).toBe(m.macd.length - 8)
   expect(m.macd.at(-1).value).toBeGreaterThan(0)
   expect(m.hist.at(-1).value).toBeCloseTo(m.macd.at(-1).value - m.signal.at(-1).value)
+})
+
+test('ema seeds with SMA of first n closes, then k = 2/(n+1)', () => {
+  const bars = [10, 11, 12, 13, 14].map((c, i) => bar(`2026-10-0${i + 1}`, c, c, c, c))
+  // n=3: seed (10+11+12)/3 = 11 at bar 3; k = 0,5 → 13*0,5+11*0,5 = 12 → 14*0,5+12*0,5 = 13
+  expect(ema(bars, 3)).toEqual([
+    { time: '2026-10-03', value: 11 },
+    { time: '2026-10-04', value: 12 },
+    { time: '2026-10-05', value: 13 },
+  ])
+  expect(ema(bars, 6)).toEqual([])
 })
