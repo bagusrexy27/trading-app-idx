@@ -2,7 +2,7 @@
 
 Panduan untuk mencoba sendiri semua yang ada di halaman detail saham: apa fungsinya, bagaimana cara kerjanya, dan bagaimana mengeceknya.
 
-Screenshot diambil 13 Des 2026 dari kode commit `9c95ac5`. Contoh utama ICBP (Tren naik, per close 11 Des 2026, IHSG di bawah MA50). Contoh Tren turun dan tab Laporan memakai BUVA. Angka di saham lain dan hari lain akan berbeda.
+Screenshot diambil 13 Des 2026 dari kode commit `9c95ac5`; checklist, valuasi, dan Ulasan otomatis diambil ulang dari `9d47c2c` (desimal koma). Contoh utama ICBP (Tren naik, per close 11 Des 2026, IHSG di bawah MA50). Contoh Tren turun dan tab Laporan memakai BUVA. Angka di saham lain dan hari lain akan berbeda.
 
 Cara membuka halaman ini: klik nama saham di daftar kiri (Daftar pantau), atau klik kartu saham di Hari ini.
 
@@ -242,7 +242,7 @@ Inti mesin Saran: empat syarat. Centang hijau berarti terpenuhi. Catatan di kana
 |---|---|---|---|
 | 1 | Tren pendek naik | close > EMA10 > EMA20 (Bullish) | "EMA10 vs EMA20: Bullish" |
 | 2 | Tren menengah naik | close > EMA20 > EMA50 | "EMA20 vs EMA50: Bullish" |
-| 3 | Belum terlalu jauh | (close − EMA20) ÷ ATR14 antara 0 dan 1,5 | "0.9 ATR di atas EMA20 (syarat 0–1.5)" |
+| 3 | Belum terlalu jauh | (close − EMA20) ÷ ATR14 antara 0 dan 1,5 | "0,9 ATR di atas EMA20 (syarat 0–1,5)" |
 | 4 | RSI wajar | RSI14 antara 50 dan 65 | "RSI 62 (syarat 50–65)" |
 
 Keputusan:
@@ -470,8 +470,6 @@ Kalau ada angka yang tidak cocok, catat kode saham, nomor langkah, angka yang mu
 
 ## I. Batasan yang diketahui
 
-1. **Garis tren dengan klik cepat.** Kalau klik kedua kurang dari ±0,5 detik setelah klik pertama, kadang tidak terbaca (dianggap double-click). Klik pelan saja.
-2. **Titik desimal di catatan syarat.** Catatan dari mesin Saran memakai titik ("0.9 ATR", "syarat 0–1.5"), bukan koma.
-3. **MFI saat suspensi.** Saat volume 0 selama 14+ hari (contoh CUAN, 19 Des 2023 – 10 Jan 2024), MFI dihitung 0/0. App dan TA-Lib memilih angka pengganti yang berbeda. MFI tidak dipakai Saran dan tidak tampil di chart.
-4. **Belum terlihat di layar:** teks kartu Valuasi untuk saham yang lolos semua saringan (tidak ada contoh saat panduan dibuat). Tombol "Analisa dengan Claude" sudah terlihat di BUVA, tetapi tidak diklik saat membuat panduan karena membuka sesi Claude sungguhan.
-5. **Proyeksi dan rekam jejak** menghitung hari berurutan yang tumpang tindih dan hanya saham yang sekarang dilacak. Angka realistis satu posisi per saham hanya tersedia untuk Tren naik saat IHSG di bawah MA50 (−1,65%/trade).
+1. **MFI saat suspensi.** Saat volume 0 selama 14+ hari (contoh CUAN, 19 Des 2023 – 10 Jan 2024), MFI dihitung 0/0: app memberi 100, TA-Lib memberi 0. Sengaja dibiarkan karena MFI dipakai sinyal Rapor yang sedang diuji maju (DECISIONS 2026-12-13). MFI tidak dipakai Saran dan tidak tampil di chart.
+2. **Belum terlihat di layar:** teks kartu Valuasi untuk saham yang lolos semua saringan (tidak ada contoh saat panduan dibuat). Tombol "Analisa dengan Claude" sudah terlihat di BUVA, tetapi tidak diklik saat membuat panduan karena membuka sesi Claude sungguhan.
+3. **Proyeksi dan rekam jejak** menghitung hari berurutan yang tumpang tindih dan hanya saham yang sekarang dilacak. Angka realistis satu posisi per saham hanya tersedia untuk Tren naik saat IHSG di bawah MA50 (−1,65%/trade).
