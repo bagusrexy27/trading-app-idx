@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmt, regimeLabel, regimeDetail } from './utils'
+import { fmt, regimeLabel, regimeDetail, showPlan, noPlanText } from './utils'
 
 describe('fmt (id-ID)', () => {
   it('price: ribuan titik', () => expect(fmt.price(5925)).toBe('5.925'))
@@ -40,5 +40,18 @@ describe('regimeLabel', () => {
       'Satu posisi per saham, setelah biaya (riset 9 Des 2026, n = 3.440). Rekam jejak app −1,01%/trade lebih ringan karena menghitung trade yang tumpang tindih.')
     expect(regimeDetail('BUY', 'down', null)).toBe('Satu posisi per saham, setelah biaya (riset 9 Des 2026, n = 3.440).')
     expect(regimeDetail('BUY', 'up', { avg_pnl_pct: 1, samples: 9 })).toBeNull()
+  })
+})
+
+describe('rencana hanya untuk Tren naik', () => {
+  it('showPlan hanya BUY', () => {
+    expect(showPlan('BUY')).toBe(true)
+    expect(showPlan('WAIT')).toBe(false)
+    expect(showPlan('SELL')).toBe(false)
+  })
+  it('Tunggu / Tren turun: satu baris fakta', () => {
+    expect(noPlanText('WAIT')).toBe('Tidak ada rencana — status Tunggu')
+    expect(noPlanText('SELL')).toBe('Tidak ada rencana — status Tren turun')
+    expect(noPlanText('BUY')).toBeNull()
   })
 })

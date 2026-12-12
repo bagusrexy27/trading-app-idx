@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail } from '../utils'
+import { fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import UjiStatus from './UjiStatus'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
@@ -90,8 +90,8 @@ export default function Advisor({ symbol, decisionData }) {
   if (!dec)  return null
 
   const v = SIGNAL[dec.signal] || SIGNAL.WAIT
-  const isBuy = dec.signal === 'BUY'
-  const hasPlan = dec.stop_loss > 0 && dec.take_profit?.length > 0
+
+  const hasPlan = showPlan(dec.signal) && dec.stop_loss > 0 && dec.take_profit?.length > 0
 
   return (
     <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
@@ -138,18 +138,13 @@ export default function Advisor({ symbol, decisionData }) {
           </div>
         ) : (
           <div className="text-[12px] text-tv-muted">
-            {dec.signal === 'SELL' ? 'Tidak ada rencana untuk Tren turun.' : 'Belum ada rencana — data harga belum cukup (butuh ≥60 hari) atau ATR belum tersedia.'}
+            {noPlanText(dec.signal) || 'Belum ada rencana — data harga belum cukup (butuh ≥60 hari) atau ATR belum tersedia.'}
           </div>
         )}
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-[12px] mt-3">
           <span className="text-tv-muted">Support: <b className="text-tv-green tabular-nums">{dec.support?.map(fmt.price).join(' · ')}</b></span>
           <span className="text-tv-muted">Resistance: <b className="text-tv-red tabular-nums">{dec.resistance?.map(fmt.price).join(' · ')}</b></span>
         </div>
-        {hasPlan && !isBuy && (
-          <div className="mt-3 text-[11px] text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/20 rounded-lg px-3 py-2">
-            Saran saat ini <b>{signalLabel(dec.signal)}</b> — angka di atas hanya ukuran risiko kalau tetap masuk, bukan ajakan beli.
-          </div>
-        )}
         <p className="text-[10px] text-tv-muted mt-2">Hitung jumlah lot dari modal & batas rugi di tab Risk.</p>
       </div>
 

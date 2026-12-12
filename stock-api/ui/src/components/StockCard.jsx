@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { fmt, signalLabel, regimeLabel, regimeDetail } from '../utils'
+import { fmt, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import { tip } from '../glossary'
 import { ValuationChip } from './ValuationCard'
 import { IconSharia, IconArrowUp, IconArrowDown } from './icons'
@@ -150,7 +150,13 @@ function StockCard({ r, onSelect, compact = false }) {
         </div>
       </div>}
 
-      {r.stop > 0 && (
+      {!showPlan(r.signal) && noPlanText(r.signal) && (
+        <div className="pt-3 border-t border-white/[0.06] text-[11px] flex justify-between gap-2">
+          <span>{noPlanText(r.signal)}</span>
+          {r.as_of && <span>per close {shortDate(r.as_of)}</span>}
+        </div>
+      )}
+      {showPlan(r.signal) && r.stop > 0 && (
         <div className="pt-3 border-t border-white/[0.06]">
           <div className="grid grid-cols-4 gap-2">
             {[

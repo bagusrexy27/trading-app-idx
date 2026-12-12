@@ -79,6 +79,15 @@ export const REGIME_LABEL = { up: 'IHSG di atas MA50', down: 'IHSG di bawah MA50
 export const calibShort = (c) =>
   c?.samples ? `Historis rata-rata ${fmt.pct(c.avg_pnl_pct)}/trade · kena TP ${fmt.num(c.win_rate, 0)}% (n = ${c.samples.toLocaleString('id-ID')})` : null
 
+// Rencana entry (Acuan/Stop/Target/R:R) hanya untuk Tren naik (DECISIONS 2026-12-13): angka entry
+// di Tunggu/Tren turun terbaca sebagai saran walau diberi label. Selain BUY → satu baris fakta.
+export const showPlan = (signal) => signal === 'BUY'
+export function noPlanText(signal) {
+  if (signal === 'WAIT') return 'Tidak ada rencana — status Tunggu'
+  if (signal === 'SELL') return 'Tidak ada rencana — status Tren turun'
+  return null
+}
+
 // Basis angka label regime down (DECISIONS 2026-12-12): hasil realistis satu
 // posisi per saham dari riset ketahanan Saran (research/saransens, DECISIONS
 // 2026-12-09), BUKAN kalibrasi app — kalibrasi menghitung tiap hari Tren naik

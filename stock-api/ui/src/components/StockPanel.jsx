@@ -1,7 +1,7 @@
 import { IconWarning } from './icons'
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense, memo } from 'react'
 import { api } from '../api'
-import { fmt, colorOf, signalLabel, regimeLabel, regimeDetail } from '../utils'
+import { fmt, colorOf, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import UjiStatus from './UjiStatus'
 import RiskCalc from './RiskCalc'
 import ReportUpload from './ReportUpload'
@@ -291,7 +291,13 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
             <span className="text-xs text-tv-muted">
               {dec.components?.filter(c => c.score === 100).length ?? 0}/4 syarat
             </span>
-            {dec.stop_loss > 0 && (
+            {!showPlan(dec.signal) && noPlanText(dec.signal) && (
+              <span className="text-xs text-tv-muted">
+                {noPlanText(dec.signal)}
+                {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
+              </span>
+            )}
+            {showPlan(dec.signal) && dec.stop_loss > 0 && (
             <span className="text-xs text-tv-muted tabular-nums">
               Acuan <b className="text-tv-text">{fmt.price(dec.entry_zone?.ideal)}</b>
               <span className="mx-1.5 text-tv-border">·</span>
