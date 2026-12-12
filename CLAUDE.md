@@ -50,6 +50,9 @@ npm test                         # Vitest: money.test.js (RiskCalc/Portfolio mat
 - Terminal 2: `cd ui && npm run dev` (hot-reload UI on :5173)
 - Production: build UI first, then run the binary (single server)
 
+### UI testing and guide screenshots
+`docs/playwright-chrome-mcp.md` (2026-12-13): Playwright for anything repeated (regression tests, guide screenshots, narrow-screen audits), Chrome MCP only for one eye-check before commit. Never click "Analisa dengan Claude" or "Hapus" in automated tests, never let tests touch `stock-api/data/` (separate `DATA_DIR`/port, see `.claude/skills/verify`). Its "Catatan penyesuaian" section lists where the guide differs from the code (no per-stock URL yet, no frozen fixture yet). The user-facing stock detail guide is `docs/panduan-detail-saham/` (README + PDF): regenerate it from committed code and commit it separately.
+
 ## Architecture
 
 ### Backend (Go)
