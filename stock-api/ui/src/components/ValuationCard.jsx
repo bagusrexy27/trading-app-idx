@@ -1,5 +1,5 @@
 import { IconCheck, IconX } from './icons'
-import { fmt } from '../utils'
+import { fmt, idDecimal } from '../utils'
 
 // Pita PBV 3 tahun (teknik laporan Astronacci "5 Undervalued Stock"):
 // PBV hari ini dibanding rata-ratanya sendiri ±1/±2 standar deviasi.
@@ -10,7 +10,7 @@ const x2 = v => fmt.num(v, 2)
 export function valuationTitle(v) {
   return [
     `PBV ${x2(v.pbv)}× · rata-rata 3 tahun ${x2(v.mean)}× (${fmt.pct(v.z, 1).slice(0, -1)} SD, ${v.zone})`,
-    ...v.checks.map(c => `${c.pass ? 'lolos' : 'gagal'} ${c.name}: ${c.note}`),
+    ...v.checks.map(c => `${c.pass ? 'lolos' : 'gagal'} ${c.name}: ${idDecimal(c.note)}`),
   ].join('\n')
 }
 
@@ -63,7 +63,7 @@ export default function ValuationCard({ v }) {
         {v.checks.map(c => (
           <div key={c.name} className="flex items-start gap-2 text-[12px]">
             <span className={c.pass ? 'text-tv-green' : 'text-tv-red'}>{c.pass ? <IconCheck size={14} /> : <IconX size={14} />}</span>
-            <span><span className="font-semibold">{c.name}</span> <span className="text-tv-muted">— {c.note}</span></span>
+            <span><span className="font-semibold">{c.name}</span> <span className="text-tv-muted">— {idDecimal(c.note)}</span></span>
           </div>
         ))}
       </div>

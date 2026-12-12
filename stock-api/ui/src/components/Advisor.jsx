@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { RR_NOTE, fmt, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, idDecimal, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import UjiStatus from './UjiStatus'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
@@ -117,7 +117,7 @@ export default function Advisor({ symbol, decisionData }) {
             <div key={i} className="flex items-center gap-2 text-[13px]">
               <span className="w-5 shrink-0">{c.score === 100 ? <IconCheck size={14} className="text-tv-green" /> : <IconX size={14} className="text-tv-red" />}</span>
               <span className="w-40 shrink-0">{c.name}</span>
-              <span className="text-tv-muted truncate" title={c.note}>{c.note}</span>
+              <span className="text-tv-muted truncate" title={idDecimal(c.note)}>{idDecimal(c.note)}</span>
             </div>
           ))}
         </div>

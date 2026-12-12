@@ -85,3 +85,17 @@ func TestAINarrativeBuyDownRegime(t *testing.T) {
 	}
 	t.Log("\n" + text)
 }
+
+func TestIDDecimal(t *testing.T) {
+	cases := map[string]string{
+		"0.9 ATR di atas EMA20 (syarat 0–1.5)": "0,9 ATR di atas EMA20 (syarat 0–1,5)",
+		"RSI 62 (syarat 50–65)":                "RSI 62 (syarat 50–65)",
+		"3.7% (12 bulan terakhir)":             "3,7% (12 bulan terakhir)",
+		"close 7.200, PBV 1.52":                "close 7.200, PBV 1,52",
+	}
+	for in, want := range cases {
+		if got := idDecimal(in); got != want {
+			t.Errorf("idDecimal(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

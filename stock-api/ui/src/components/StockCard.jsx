@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { RR_NOTE, fmt, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, idDecimal, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
 import { tip } from '../glossary'
 import { ValuationChip } from './ValuationCard'
 import { IconSharia, IconArrowUp, IconArrowDown } from './icons'
@@ -120,7 +120,7 @@ function StockCard({ r, onSelect, compact = false }) {
           <>
             <span className="flex items-center gap-1.5">
               {checks.map((c, i) => (
-                <span key={c.name} role="img" title={c.detail}
+                <span key={c.name} role="img" title={idDecimal(c.detail)}
                   aria-label={`${CHECK_LABEL[i] ?? c.name}: ${c.pass ? 'terpenuhi' : 'belum'}`}
                   className={`w-2 h-2 rounded-full border border-tv-text ${c.pass ? 'bg-tv-text' : ''}`} />
               ))}

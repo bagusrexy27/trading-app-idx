@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmt, regimeLabel, regimeDetail, showPlan, noPlanText } from './utils'
+import { fmt, idDecimal, regimeLabel, regimeDetail, showPlan, noPlanText } from './utils'
 
 describe('fmt (id-ID)', () => {
   it('price: ribuan titik', () => expect(fmt.price(5925)).toBe('5.925'))
@@ -53,5 +53,15 @@ describe('rencana hanya untuk Tren naik', () => {
     expect(noPlanText('WAIT')).toBe('Tidak ada rencana — status Tunggu')
     expect(noPlanText('SELL')).toBe('Tidak ada rencana — status Tren turun')
     expect(noPlanText('BUY')).toBeNull()
+  })
+})
+
+describe('idDecimal', () => {
+  it('turns Go %.1f decimals into id-ID commas, keeps thousands dots', () => {
+    expect(idDecimal('0.9 ATR di atas EMA20 (syarat 0–1.5)')).toBe('0,9 ATR di atas EMA20 (syarat 0–1,5)')
+    expect(idDecimal('3.7% (12 bulan terakhir)')).toBe('3,7% (12 bulan terakhir)')
+    expect(idDecimal('close 7.200, PBV 1.52')).toBe('close 7.200, PBV 1,52')
+    expect(idDecimal('RSI 62 (syarat 50–65)')).toBe('RSI 62 (syarat 50–65)')
+    expect(idDecimal(undefined)).toBe(undefined)
   })
 })

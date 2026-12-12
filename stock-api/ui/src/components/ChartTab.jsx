@@ -288,7 +288,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     chart.subscribeCrosshairMove(onPreview)
 
     // Klik: pasang gambar (alat aktif) atau pilih gambar terdekat (tanpa alat)
-    const onClick = (param) => {
+    const handleClick = (param) => {
       const L = live.current
       if (!param.point) return
       const price0 = candle.coordinateToPrice(param.point.y)
@@ -312,10 +312,24 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
         setSel(hitTest(L.dr, param.point.x, param.point.y, { x: t => ts.timeToCoordinate(t), y: p => candle.priceToCoordinate(p) }, L.daily))
       }
     }
+    // The trend tool reads clicks from the DOM, not chart.subscribeClick:
+    // lightweight-charts 5.2 treats a 2nd click within 500 ms as a double-click
+    // candidate and, when it lands > 5 px from the first, fires neither click
+    // nor dblclick — so a quick second point was lost.
+    const onClick = (param) => { if (live.current.tool !== 't') handleClick(param) }
     chart.subscribeClick(onClick)
-    // lightweight-charts reports a quick 2nd click as a double click (no click event) — finish the trend line with it
-    const onDbl = (param) => { if (live.current.tool === 't') onClick(param) }
-    chart.subscribeDblClick(onDbl)
+    let down = null
+    const onDown = (e) => { down = { x: e.clientX, y: e.clientY } }
+    const onDomClick = (e) => {
+      if (live.current.tool !== 't' || !down) return
+      if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 5) return // a drag/pan, not a click
+      const r = el.getBoundingClientRect()
+      const x = e.clientX - r.left, y = e.clientY - r.top
+      if (y > chart.panes()[0].getHeight()) return // RSI/MACD pane
+      handleClick({ point: { x, y }, time: chart.timeScale().coordinateToTime(x) })
+    }
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('click', onDomClick)
 
     chartRef.current  = chart
     candleRef.current = candle
@@ -325,7 +339,8 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
       chart.unsubscribeCrosshairMove(onMove)
       chart.unsubscribeCrosshairMove(onPreview)
       chart.unsubscribeClick(onClick)
-      chart.unsubscribeDblClick(onDbl)
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('click', onDomClick)
       candle.detachPrimitive(trendPrim)
       trendRef.current = null
       hLinesRef.current = []

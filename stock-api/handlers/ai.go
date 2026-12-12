@@ -13,6 +13,17 @@ import (
 	"stock-api/models"
 )
 
+// decimalDot matches a dot followed by exactly 1–2 digits (a %.1f/%.2f
+// decimal). Three digits after a dot is an id-ID thousands separator.
+var decimalDot = regexp.MustCompile(`(\d)\.(\d{1,2})(\D|$)`)
+
+// idDecimal shows notes built with Go's %.1f ("0.9 ATR", "syarat 0–1.5")
+// with the id-ID decimal comma. Display only — analysis notes are unchanged.
+// Mirrors idDecimal in ui/src/utils.js.
+func idDecimal(s string) string {
+	return decimalDot.ReplaceAllString(s, "$1,$2$3")
+}
+
 // AIHandler handles analysis endpoints.
 type AIHandler struct{}
 
@@ -185,7 +196,7 @@ func generateLocalAnalysis(in aiInput) string {
 			mark = "belum terpenuhi"
 			unmet = append(unmet, strings.ToLower(c.Name))
 		}
-		lines = append(lines, fmt.Sprintf("%s — %s (%s)", c.Name, mark, c.Note))
+		lines = append(lines, fmt.Sprintf("%s — %s (%s)", c.Name, mark, idDecimal(c.Note)))
 	}
 	sb.WriteString(fmt.Sprintf("Status Saran%s: %s.\n", asOf, label))
 	sb.WriteString(strings.Join(lines, "\n"))

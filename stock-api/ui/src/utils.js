@@ -115,4 +115,11 @@ export function regimeDetail(signal, regime, calib) {
 }
 
 // Tooltip for every R:R figure drawn from the Saran ATR plan.
-export const RR_NOTE = 'R:R terpasang rencana ATR (stop 1,5 ATR, target 3 ATR) — selalu ≈ 1:2 karena aturan, bukan ukuran peluang.'
+// Backend notes are built with Go's %.1f ("0.9 ATR", "syarat 0–1.5", "3.7%").
+// Show them with the id-ID decimal comma. Only a dot with exactly one or two
+// digits after it is a decimal; "7.200" (3 digits) is a thousands separator
+// and stays.
+export const idDecimal = s =>
+  typeof s === 'string' ? s.replace(/(\d)\.(\d{1,2})(?!\d)/g, '$1,$2') : s
+
+export const RR_NOTE ='R:R terpasang rencana ATR (stop 1,5 ATR, target 3 ATR) — selalu ≈ 1:2 karena aturan, bukan ukuran peluang.'
