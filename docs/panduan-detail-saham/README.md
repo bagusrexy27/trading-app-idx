@@ -2,13 +2,13 @@
 
 Panduan untuk mencoba sendiri semua yang ada di halaman detail saham: apa fungsinya, bagaimana cara kerjanya, dan bagaimana mengeceknya.
 
-Screenshot diambil 13 Des 2026 dari kode commit `9c95ac5`; checklist, valuasi, dan Ulasan otomatis diambil ulang dari `9d47c2c` (desimal koma). Contoh utama ICBP (Tren naik, per close 11 Des 2026, IHSG di bawah MA50). Contoh Tren turun dan tab Laporan memakai BUVA. Angka di saham lain dan hari lain akan berbeda.
+Screenshot diambil ulang 13 Des 2026 dari kode commit `f131beb` (panel keputusan, blok rencana ATR, checklist dengan harga pemicu, layout 390 px). Contoh utama ICBP (Tren naik, per close 11 Des 2026, IHSG di bawah MA50). Contoh Tren turun dan tab Laporan memakai BUVA. Angka di saham lain dan hari lain akan berbeda.
 
 Cara membuka halaman ini: klik nama saham di daftar kiri (Daftar pantau), atau klik kartu saham di Hari ini.
 
 ## Daftar isi
 
-- [A. Header](#a-header)
+- [A. Header dan panel keputusan](#a-header-dan-panel-keputusan)
 - [B. Chart](#b-chart)
 - [C. Tab Saran](#c-tab-saran)
 - [D. Tab Risiko](#d-tab-risiko)
@@ -20,11 +20,11 @@ Cara membuka halaman ini: klik nama saham di daftar kiri (Daftar pantau), atau k
 
 ---
 
-## A. Header
+## A. Header dan panel keputusan
 
 ![Header dan chart](img/01-header-chart.jpg)
 
-Header menempel di atas saat halaman di-scroll.
+Hanya **baris identitas** (kode, harga, tombol) yang menempel di atas saat halaman di-scroll. Panel keputusan, blok rencana ATR, dan chart ikut alur halaman, berurutan dari atas ke bawah, jadi tidak lagi menutupi legend chart saat di-scroll.
 
 | Elemen | Isi | Cara kerja | Cara test |
 |---|---|---|---|
@@ -34,33 +34,51 @@ Header menempel di atas saat halaman di-scroll.
 | O / H / L / V | Open, High, Low, Volume candle terakhir | Hanya tampil di layar lebar | Bandingkan dengan broker |
 | Tanggal + "Diperbarui jam" | Tanggal candle terakhir dan jam data terakhir dimuat | – | – |
 | **Auto** | Hijau = muat ulang otomatis tiap 15 menit | Hanya mengambil ulang dari server lokal | Nyalakan, tunggu 15 menit, jam "Diperbarui" harus berubah |
-| **Ulasan otomatis** | Panel tulisan analisa berbasis aturan | Lihat [bagian F](#f-ulasan-otomatis) | – |
+| **Ulasan otomatis** | Panel tulisan analisa berbasis aturan | Lihat [bagian F](#f-ulasan-otomatis). Di layar < 640 px tombol ini pindah ke menu ⋯ | – |
 | **Perbarui** | Tarik data terbaru dari Yahoo untuk saham ini | Mengambil dari tanggal terakhir yang tersimpan, lalu digabung | Klik saat jam bursa, harga harus berubah |
 | **CSV** | Unduh semua OHLCV saham ini | – | Buka di Excel untuk menghitung indikator sendiri |
-| **Hapus** | Menghapus saham dari daftar beserta file datanya | Ada konfirmasi browser sebelum menghapus | **Jangan diklik saat test.** Kalau terhapus, saham harus ditambah ulang lewat "Tambah" dan datanya ditarik ulang |
+| **⋯** (Menu lainnya) | Berisi "Hapus dari daftar" (di layar < 640 px juga "Ulasan otomatis") | Bisa dibuka dengan keyboard; `Esc` menutup | – |
+| **Hapus dari daftar** (di menu ⋯) | Menghapus saham dari daftar beserta file datanya | Ada konfirmasi browser sebelum menghapus | **Jangan diklik saat test.** Kalau terhapus, saham harus ditambah ulang lewat "Tambah" dan datanya ditarik ulang |
 
-### Strip verdict (baris di bawah header)
+### Panel keputusan (3 baris di bawah identitas)
 
-- **Label verdict**: Tren naik (hijau), Tunggu (kuning), Tren turun (merah).
-- **"4/4 syarat"**: jumlah syarat Saran yang terpenuhi.
-- **Hanya pada Tren naik**: Acuan · Stop · Target · R:R + "per close …".
-  - Acuan = close final terakhir.
-  - Stop = Acuan − 1,5 × ATR14, dibulatkan ke fraksi harga IDX terdekat.
-  - Target = Acuan + 3 × ATR14, dibulatkan ke fraksi harga IDX terdekat.
-  - **R:R adalah hasil aturan, bukan ukuran peluang.** Stop 1,5 ATR dan target 3 ATR membuatnya selalu sekitar 1:2. Karena pembulatan fraksi bisa jadi 1:1,9. Contoh ICBP: ATR 175,5 → stop mentah 6.936,75 dibulatkan ke 6.925, target mentah 7.726,5 dibulatkan ke 7.725. Jarak 525 ÷ 275 = 1,9. Arahkan kursor ke "R:R" untuk melihat keterangan ini.
-- **Tunggu / Tren turun**: tidak ada rencana. Yang tampil hanya "Tidak ada rencana — status …".
+1. **Verdict**: label Tren naik (hijau), Tunggu (kuning), atau Tren turun (merah), **"n/4 syarat"** (jumlah syarat Saran yang terpenuhi), dan "per close …" di kanan. Pada Tunggu / Tren turun, baris ini juga memuat "Tidak ada rencana — status …".
+2. **Regime dan uji maju**:
+   - Tren naik: label kuning. IHSG di bawah SMA50 → "paper saja — historis −1,65%/trade saat IHSG < MA50". Selain itu → "belum terbukti — uji maju berjalan". Arahkan kursor ke label untuk melihat detail angkanya.
+   - Selain Tren naik: keterangan abu-abu "IHSG < MA50" atau "IHSG ≥ MA50".
+   - "Uji maju: …" = status forward test Uji A dan Uji B′.
+3. **Likuiditas dan kesegaran data**: "Likuid: Rp… /hari (ADTV20)" = rata-rata nilai transaksi 20 hari terakhir. Di sebelahnya "Data final 11 Des" (kuning dan "Data basi …" kalau candle final terbaru belum masuk).
+
+### Blok rencana ATR (hanya pada Tren naik)
+
+Judulnya **"Rencana ATR — hasil aturan, bukan peluang"**. Isinya:
+
+- Acuan = close final terakhir.
+- Stop = Acuan − 1,5 × ATR14, dibulatkan ke fraksi harga IDX terdekat.
+- Target = Acuan + 3 × ATR14, dibulatkan ke fraksi harga IDX terdekat.
+- **R:R adalah hasil aturan, bukan ukuran peluang.** Stop 1,5 ATR dan target 3 ATR membuatnya selalu sekitar 1:2. Karena pembulatan fraksi bisa jadi 1:1,9. Contoh ICBP: ATR 175,5 → stop mentah 6.936,75 dibulatkan ke 6.925, target mentah 7.726,5 dibulatkan ke 7.725. Jarak 525 ÷ 275 = 1,9. Arahkan kursor ke "R:R" untuk melihat keterangan ini.
+- Baris ukuran posisi: "1 lot (100 lbr) · modal pakai Rp 720 rb · rugi nyata kalau stop kena Rp 30,3 rb (anggaran Rp 50 rb)". Dihitung dari modal dan risiko di kanan atas blok ("Modal Rp 10 jt · risiko 0,5% [ubah]"). **Angkanya sama dengan tab Risiko** (skenario 1,5× ATR). Kalau modal tidak cukup untuk 1 lot, tertulis "Modal belum cukup".
+- Baris resistance terdekat dengan jaraknya, dan apakah masih di bawah target.
+
+**Tunggu / Tren turun**: tidak ada blok rencana. Yang tampil hanya "Tidak ada rencana — status …" di baris pertama panel.
 
 ![Tren turun tanpa rencana](img/01b-tren-turun-tanpa-rencana.jpg)
 
-- **Label kuning** (hanya pada Tren naik):
-  - IHSG di bawah SMA50 → "paper saja — historis −1,65%/trade saat IHSG < MA50".
-  - Selain itu → "belum terbukti — uji maju berjalan".
-  - Arahkan kursor ke label untuk melihat detail angkanya.
-- **"Uji maju: …"**: status forward test Uji A dan Uji B′.
-
-**Aturan "per close".** Sebelum jam 16:15 WIB, verdict dihitung dari candle kemarin karena candle hari ini belum final. Harga di header tetap live. Jadi siang hari harga bisa bergerak tanpa verdict berubah. Itu memang disengaja.
+**Aturan "per close".** Sebelum jam 16:15 WIB, verdict dihitung dari candle kemarin karena candle hari ini belum final. Harga di header tetap live; panel keputusan dan blok rencana memakai close final. Jadi siang hari harga bisa bergerak tanpa verdict berubah. Itu memang disengaja.
 
 **Test:** buka saham yang sama pada jam 10 pagi dan jam 17 sore, lalu bandingkan tanggal "per close"-nya.
+
+### A2. Tampilan layar sempit (390 px)
+
+![Header di layar 390 px](img/17-hp-header.jpg)
+
+- Susunan sama, hanya memanjang ke bawah: identitas, panel keputusan, blok rencana ATR, lalu chart.
+- Tombol **Ulasan otomatis** disembunyikan di header. Buka lewat menu **⋯**.
+- Toggle indikator chart (EMA10, EMA20, EMA50, Vol, RSI, MACD, LOG) turun ke baris berikutnya (wrap), jadi tidak ada geser horizontal.
+
+![Menu ⋯ di layar 390 px](img/18-hp-menu.jpg)
+
+**Test:** kecilkan jendela browser ke 390 px (atau pakai mode perangkat di DevTools), buka satu saham Tren naik, lalu cek: tidak ada scroll ke samping, menu ⋯ berisi "Ulasan otomatis" dan "Hapus dari daftar" (jangan diklik), dan semua toggle chart terlihat.
 
 ---
 
@@ -76,7 +94,7 @@ Baris atas, kiri ke kanan:
 | **1W 1M 3M 6M 1Y 3Y All** | Jendela yang terlihat: 5, 22, 66, 132, 252, 756 hari bursa, atau semua data sejak 2020 |
 | **S/R Auto** | Garis support/resistance otomatis ([B4](#b4-sr-auto)) |
 | **Proyeksi** | Jalur rencana + kerucut historis ([B5](#b5-proyeksi)) |
-| **EMA10, EMA20, EMA50, Vol, RSI, MACD** | Klik untuk tampil/sembunyi. Label yang dicoret berarti mati |
+| **EMA10, EMA20, EMA50, Vol, RSI, MACD** | Klik untuk tampil/sembunyi. Label yang dicoret berarti mati. Di layar sempit baris ini turun ke baris berikutnya (wrap) |
 | **LOG** | Skala logaritmik. Naik 100→200 dan 1.000→2.000 terlihat sama tinggi. Berguna untuk rentang 3Y/All |
 | **66 hari** | Jumlah candle yang sedang terlihat |
 
@@ -236,14 +254,22 @@ Label verdict, badge Syariah, "per close …" dengan tahun, dan keterangan bahwa
 
 ![Syarat tren naik dan rekam jejak](img/08-saran-syarat.jpg)
 
-Inti mesin Saran: empat syarat. Centang hijau berarti terpenuhi. Catatan di kanan berisi angka aslinya.
+Inti mesin Saran: empat syarat. Centang hijau berarti terpenuhi. Tiap syarat menampilkan tiga hal:
 
-| # | Syarat | Rumus | Contoh catatan |
+- **Angka aslinya**, misalnya "close 7.200 > EMA10 7.191 · EMA10 di atas EMA20 7.050 (+2,0%)". EMA ditampilkan sebagai rupiah bulat.
+- **Margin**: "0,1% ke batas" (masih lulus, sedekat itu dari batas) atau "… di luar batas" (gagal, sejauh itu dari batas).
+- **Harga pemicu perkiraan**: "gagal kalau close ≈ 7.175 (−0,35%)" untuk syarat yang lulus, atau "lulus kalau close ≈ …" untuk syarat yang gagal. Angka ini diperkirakan dengan menghitung ulang EMA dan RSI untuk close berikutnya, lalu dicocokkan dengan aturan Saran yang sebenarnya. Kalau tidak bisa diperkirakan, tertulis "—" disertai alasannya.
+
+Di bawah daftar ada satu baris "Syarat terdekat yang mengubah status: …", yaitu syarat yang paling menentukan status sekarang.
+
+| # | Syarat | Rumus | Contoh angka |
 |---|---|---|---|
-| 1 | Tren pendek naik | close > EMA10 > EMA20 (Bullish) | "EMA10 vs EMA20: Bullish" |
-| 2 | Tren menengah naik | close > EMA20 > EMA50 | "EMA20 vs EMA50: Bullish" |
-| 3 | Belum terlalu jauh | (close − EMA20) ÷ ATR14 antara 0 dan 1,5 | "0,9 ATR di atas EMA20 (syarat 0–1,5)" |
-| 4 | RSI wajar | RSI14 antara 50 dan 65 | "RSI 62 (syarat 50–65)" |
+| 1 | Tren pendek naik | close > EMA10 > EMA20 (Bullish) | "close 7.200 > EMA10 7.191 · EMA10 di atas EMA20 7.050 (+2,0%)" |
+| 2 | Tren menengah naik | close > EMA20 > EMA50 | "close 7.200 > EMA20 7.050 · EMA20 di atas EMA50 6.845 (+3,0%)" |
+| 3 | Belum terlalu jauh | (close − EMA20) ÷ ATR14 antara 0 dan 1,5 | "0,9 ATR di atas EMA20 · 0,6 ATR ke batas" |
+| 4 | RSI wajar | RSI14 antara 50 dan 65 | "RSI 62,1 · 2,9 poin ke batas" |
+
+**Test:** unduh CSV, ganti close terakhir dengan harga pemicu salah satu syarat (ICBP syarat 1: 7.175), lalu hitung ulang EMA10/EMA20 dan RSI di Excel. Syarat itu harus berubah status pada harga tersebut. Harga pemicu adalah perkiraan; selisih kecil karena pembulatan wajar.
 
 Keputusan:
 - **4 dari 4** → Tren naik.
@@ -273,7 +299,7 @@ Detail:
 ![Rencana ATR dan backtest](img/09-saran-rencana-backtest.jpg)
 
 **Kalau masuk (rencana ATR)**
-- Tren naik: rujukan ke angka di header, plus label regime dan penjelasan sumber angkanya.
+- Tren naik: rujukan ke blok rencana ATR di atas chart, plus label regime dan penjelasan sumber angkanya.
 - Tunggu / Tren turun: kalimat "Tidak ada rencana".
 - **Swing fraktal · Support / Resistance**: maksimal 3 level masing-masing, dari titik balik harga yang dikelompokkan. Di bawahnya: "Metode beda dari S/R Auto di chart, jadi angkanya bisa beda."
 
@@ -344,7 +370,7 @@ Skenario:
 - **1,5× ATR** (rencana Saran).
 - **2× ATR** (stop lebih longgar).
 
-**Pembulatan sama dengan header.** Stop dan target dibulatkan ke fraksi harga IDX terdekat, persis seperti rencana Saran. Contoh ICBP: stop 6.925 (sama dengan header), target 7.475 / 7.725 / 8.000.
+**Pembulatan sama dengan blok rencana ATR di atas chart.** Stop dan target dibulatkan ke fraksi harga IDX terdekat, persis seperti rencana Saran. Contoh ICBP: stop 6.925 (sama dengan blok rencana), target 7.475 / 7.725 / 8.000.
 
 Rumus inti, memakai stop yang sudah dibulatkan:
 
@@ -404,7 +430,7 @@ Bagian-bagiannya:
 
 Tombol "Muat ulang" membuat ulasan baru. Tombol × menutup panel.
 
-**Test:** cocokkan isi panel dengan header dan tab Saran. Verdict, stop, target, nilai EMA, dan label tren harus sama persis.
+**Test:** cocokkan isi panel dengan panel keputusan, blok rencana, dan tab Saran. Verdict, stop, target, nilai EMA, dan label tren harus sama persis.
 
 ---
 
@@ -452,7 +478,7 @@ Sekitar 20 menit.
 2. Tab Saran: catat RSI dan nilai "ATR di atas EMA20" dari checklist.
 3. Di chart, arahkan kursor ke candle terakhir. Pastikan EMA10 > EMA20 > EMA50 di legend cocok dengan syarat 1 dan 2. Nyalakan **RSI**, pastikan angkanya sama dengan langkah 2.
 4. Unduh **CSV**. Hitung EMA20 di Excel, bandingkan dengan legend chart.
-5. Buka `/api/analysis/<KODE>/atr`. Hitung Stop dan Target manual, bulatkan ke fraksi terdekat. Bandingkan dengan header **dan** tab Risiko; keduanya harus sama.
+5. Buka `/api/analysis/<KODE>/atr`. Hitung Stop dan Target manual, bulatkan ke fraksi terdekat. Bandingkan dengan blok rencana ATR **dan** tab Risiko; keduanya harus sama.
 6. Nyalakan **S/R Auto**. Pastikan hanya R1/S1 di chart, lalu coba "Tampilkan semua level di chart".
 7. Nyalakan **Proyeksi**. Ganti 5/10/20, pastikan kerucut melebar dan baris ringkasan berubah.
 8. Ganti ke **W** dan **M**. Cek satu candle mingguan terhadap CSV. Pastikan ikon garis tren abu-abu.
@@ -461,8 +487,11 @@ Sekitar 20 menit.
 11. Pilih satu garis, tekan `Delete`. Lalu klik tempat sampah dan **Urungkan**.
 12. Coba semua pintasan: `F`, `←` `→`, `+` `−`, `Alt+R`, `Esc`, `?`.
 13. Tab **Risiko**: jalankan contoh hitungan di D1 dan D2.
-14. Klik **Ulasan otomatis**. Pastikan isinya sama dengan header dan tab Saran.
+14. Klik **Ulasan otomatis** (di layar sempit lewat menu ⋯). Pastikan isinya sama dengan panel keputusan, blok rencana, dan tab Saran.
 15. Ulangi langkah 1–3 untuk satu saham Tunggu dan satu saham Tren turun. Pastikan rencana Acuan/Stop/Target tidak muncul.
+
+16. Layar 390 px: ulangi langkah 1 dan 14, lalu cek tidak ada scroll ke samping dan toggle chart ter-wrap ([A2](#a2-tampilan-layar-sempit-390-px)).
+17. Scroll halaman pelan-pelan sampai chart ada di atas layar. Panel keputusan dan blok rencana tidak boleh menutupi legend chart (kode, tanggal, O H L C, EMA).
 
 Kalau ada angka yang tidak cocok, catat kode saham, nomor langkah, angka yang muncul, dan angka hitungan Anda.
 
