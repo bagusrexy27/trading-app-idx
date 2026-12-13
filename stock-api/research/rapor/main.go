@@ -1,6 +1,6 @@
 // Command rapor is the indicator report card (docs/rapor-indikator-plan.md):
 // every indicator's textbook BUY signal (or its value, ranked across stocks) is
-// replayed on every tracked stock since 2020 and graded A–E with rules fixed
+// replayed on every tracked stock since 2020 and graded A–F with rules fixed
 // before any result was seen. Indicators come from the app's own analysis
 // package wherever the app has them, so the grade is for the code users see.
 // Run from stock-api/:
@@ -10,7 +10,7 @@
 //
 // Market-neutral: each signal's forward return minus the mean forward return
 // of every liquid stock on the same date. Entry = next open, cost 0.4% round
-// trip, a stock's signal re-firing within 10 bars is dropped. Survivorship:
+// trip, a stock's signal re-firing within 20 bars is dropped. Survivorship:
 // only stocks still listed today are in data/ — noted in the report.
 package main
 
@@ -44,6 +44,9 @@ type stockOut struct {
 type Report struct {
 	AsOf        string   `json:"as_of"`
 	MadeAt      string   `json:"made_at"`
+	InputHash   string   `json:"input_sha256"`
+	InputFiles  int      `json:"input_files"`
+	TradesFile  string   `json:"trades_file,omitempty"`
 	Stocks      int      `json:"stocks"`
 	MinTurnover float64  `json:"min_turnover_bn"`
 	From        string   `json:"from"`
@@ -236,6 +239,7 @@ func main() {
 	}
 
 	results := make([]Result, 0, len(cat))
+	var eventTrades []EventTrade
 	for j, ind := range cat {
 		r := Result{Name: ind.Name, Category: ind.Cat, Kind: ind.kind(), InApp: ind.InApp, Explain: ind.Explain,
 			Note: ind.Note, Horizons: map[string]float64{}}
@@ -260,6 +264,9 @@ func main() {
 						continue // not resolved yet
 					}
 					o20 = append(o20, obs{s.date[i], x20})
+					if tr, ok := s.eventTrade(ind.Name, i, x20); ok {
+						eventTrades = append(eventTrades, tr)
+					}
 					if x20 > 0 {
 						hit++
 					}
@@ -382,8 +389,22 @@ func main() {
 		results[k].P = round(bootP(monthly(results[k].obs), rand.New(rand.NewSource(seed))), 10000)
 	}
 	bh(results)
+	aboveMA50 := map[string]bool{}
+	{
+		closes := make([]float64, len(idx))
+		for i, b := range idx {
+			closes[i] = b.Close
+		}
+		ma50 := rollMean(closes, 50)
+		for i, b := range idx {
+			if !math.IsNaN(ma50[i]) {
+				aboveMA50[b.Date] = b.Close > ma50[i]
+			}
+		}
+	}
 	for k := range results {
 		finalGrade(&results[k])
+		results[k].Sensitivity = sensitivity(results[k], aboveMA50)
 	}
 
 	logs, _, broken := readForward()
@@ -398,7 +419,11 @@ func main() {
 	})
 
 	bc, bdd := benchmark(idx, "2020-06-01", asOf)
-	rep := Report{AsOf: asOf, MadeAt: time.Now().Format(time.RFC3339), Stocks: nStocks, MinTurnover: *minTO, From: "2020-01-01",
+	inputHash, inputFiles, herr := inputFingerprint(storage.DataDir, map[string]any{"idx": idx, "ext": ext, "funds": funds})
+	if herr != nil {
+		fail("input fingerprint: %v", herr)
+	}
+	rep := Report{AsOf: asOf, MadeAt: time.Now().Format(time.RFC3339), InputHash: inputHash, InputFiles: inputFiles, Stocks: nStocks, MinTurnover: *minTO, From: "2020-01-01",
 		BenchCAGR: bc, BenchMaxDD: bdd,
 		Notes: []string{
 			"Market-neutral: hasil sinyal dikurangi rata-rata semua saham likuid di tanggal yang sama.",
@@ -432,6 +457,11 @@ func main() {
 		if *sehatN != 40 {
 			*out = filepath.Join("research", "out", fmt.Sprintf("rapor-sehat%d-%s.json", *sehatN, asOf)) // sensitivity: scratch only
 		}
+	}
+	tradesOut := (*out)[:len(*out)-len(filepath.Ext(*out))] + "-trades.json"
+	rep.TradesFile = filepath.Base(tradesOut)
+	if err := storage.WriteJSON(tradesOut, eventTrades); err != nil {
+		fail("write %s: %v", tradesOut, err)
 	}
 	if err := storage.WriteJSON(*out, rep); err != nil {
 		fail("write %s: %v", *out, err)
