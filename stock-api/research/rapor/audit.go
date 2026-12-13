@@ -5,25 +5,25 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"math"
-	"os"
-	"path/filepath"
-	"sort"
 )
 
 // Sensitivity is reported for every result. It never changes the grade: the
 // grade rules were fixed before these checks were added.
 type Sensitivity struct {
-	EdgeCost08    float64 `json:"edge_cost_0_8_pct"`
-	TestShift1Y   float64 `json:"test_shift_1y_net_pct"`
-	IHSGAboveMA50 float64 `json:"ihsg_above_ma50_net_pct,omitempty"`
-	IHSGBelowMA50 float64 `json:"ihsg_below_ma50_net_pct,omitempty"`
+	EdgeCost08    *float64 `json:"edge_cost_0_8_pct,omitempty"` // nil for timing: not a trade
+	TestShift1Y   *float64 `json:"test_shift_1y_net_pct,omitempty"`
+	TestShiftN    int      `json:"test_shift_1y_n"`
+	IHSGAboveMA50 *float64 `json:"ihsg_above_ma50_net_pct,omitempty"`
+	IHSGAboveN    int      `json:"ihsg_above_ma50_n"`
+	IHSGBelowMA50 *float64 `json:"ihsg_below_ma50_net_pct,omitempty"`
+	IHSGBelowN    int      `json:"ihsg_below_ma50_n"`
 }
 
 func sensitivity(r Result, aboveMA50 map[string]bool) Sensitivity {
 	var all, shifted, above, below []float64
-	for _, x := range r.netObs {
-		v := x.v*r.dir - costPct
-		all = append(all, x.v*r.dir-2*costPct)
+	for _, x := range r.netObs { // netObs is already direction-adjusted
+		v := x.v - costPct
+		all = append(all, x.v-2*costPct)
 		if x.date >= "2024-12-01" { // TEST boundary moved one year earlier
 			shifted = append(shifted, v)
 		}
@@ -35,47 +35,49 @@ func sensitivity(r Result, aboveMA50 map[string]bool) Sensitivity {
 			}
 		}
 	}
-	out := Sensitivity{EdgeCost08: r3(mean(all)), TestShift1Y: r3(mean(shifted))}
+	out := Sensitivity{TestShiftN: len(shifted), IHSGAboveN: len(above), IHSGBelowN: len(below)}
+	if r.Kind != "timing" && len(all) > 0 {
+		v := r3(mean(all))
+		out.EdgeCost08 = &v
+	}
+	if len(shifted) > 0 {
+		v := r3(mean(shifted))
+		out.TestShift1Y = &v
+	}
 	if len(above) > 0 {
-		out.IHSGAboveMA50 = r3(mean(above))
+		v := r3(mean(above))
+		out.IHSGAboveMA50 = &v
 	}
 	if len(below) > 0 {
-		out.IHSGBelowMA50 = r3(mean(below))
+		v := r3(mean(below))
+		out.IHSGBelowMA50 = &v
 	}
 	return out
 }
 
-// inputFingerprint hashes every local price file plus the fetched index,
+// inputFingerprint hashes the loaded price series plus the fetched index,
 // macro and fundamental inputs actually used by this run. It does not freeze
 // Yahoo's future revisions, but a changed input can no longer produce a
 // report that looks identical in provenance.
-func inputFingerprint(dataDir string, fetched any) (string, int, error) {
-	files, err := filepath.Glob(filepath.Join(dataDir, "*.json"))
-	if err != nil {
-		return "", 0, err
-	}
-	sort.Strings(files)
-	h := sha256.New()
-	for _, file := range files {
-		b, err := os.ReadFile(file)
-		if err != nil {
-			return "", 0, err
-		}
-		h.Write([]byte(filepath.Base(file)))
-		h.Write([]byte{0})
-		h.Write(b)
-		h.Write([]byte{0})
-	}
-	b, err := json.Marshal(fetched)
-	if err != nil {
-		return "", 0, err
-	}
-	h.Write(b)
-	return hex.EncodeToString(h.Sum(nil)), len(files), nil
+type extInput struct {
+	Dates []string  `json:"dates"`
+	Close []float64 `json:"close"`
 }
 
-// EventTrade is one resolved 20-bar signal observation, written to a sidecar
-// file so any aggregate in the report can be traced to its trades.
+func inputFingerprint(loaded any, ext map[string]dateSeries, fetched any) (string, error) {
+	exported := make(map[string]extInput, len(ext))
+	for sym, ds := range ext {
+		exported[sym] = extInput{Dates: ds.dates, Close: ds.close}
+	}
+	b, err := json.Marshal(map[string]any{"loaded": loaded, "ext": exported, "fetched": fetched})
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// EventTrade is one resolved 20-bar signal observation, written only with -trades to research/out/ so any aggregate in the report can be traced to its trades.
 type EventTrade struct {
 	Indicator  string  `json:"indicator"`
 	Symbol     string  `json:"symbol"`
@@ -98,7 +100,7 @@ func (s *series) eventTrade(indicator string, i int, excess float64) (EventTrade
 	for k := j + 1; k <= i+20; k++ {
 		dividend += s.div[k]
 	}
-	net := ((s.c[i+20]+dividend)/entry-1)*100 - costPct
+	net := s.fw[20][i] // same number the grade used; do not duplicate fw
 	if math.IsNaN(net) {
 		return EventTrade{}, false
 	}

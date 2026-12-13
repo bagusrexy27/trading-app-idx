@@ -22,7 +22,7 @@ go test ./analysis/ -run TestDecision   # Single test by name (analysis tests re
 
 ### Research — engine report card, run from `stock-api/`
 ```bash
-go run ./research/rapor                                   # indicator report card (120 indicators, A–F) → research/rapor/<date>.json + forward-test log research/forward/<date>.json (~1.5 min)
+go run ./research/rapor                                   # indicator report card (120 indicators, A–F) → research/rapor/<date>.json + forward-test log research/forward/<date>.json (~1.5 min); report carries `input_sha256` + descriptive `sensitivity` (cost 0.8%, TEST shifted 1y, IHSG vs MA50; never changes grade); `-trades` writes the large per-trade trace to gitignored `research/out/` only
 go run ./research/rapor -universe sehat                   # same on "saham sehat" (top 40 turnover/day with price ≥ Rp500, calmer half by ATR%; ~20 stocks) → research/rapor/sehat/ + research/forward/sehat/; -sehatn 30|50 = size sensitivity (scratch, no log)
 go run ./research/saransens                               # Saran robustness (descriptive, DECISIONS 2026-12-09): cost 0.4/0.6/0.8%, params ±30% (RSI ±5), one position per stock, ADTV20 ≥ Rp2 M, by regime/year/TRAIN-VALID-TEST → research/out/saransens/<date>.json (~20 s; aborts if baseline ≠ analysis.Saran)
 go run ./research/l1 BBCA TLKM ADRO > research/out/l1_app.json && python research/l1_check.py research/out/l1_app.json   # L1: app indicator math vs TA-Lib (needs pip ta-lib)

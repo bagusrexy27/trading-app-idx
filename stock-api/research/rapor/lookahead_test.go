@@ -12,10 +12,16 @@ import (
 // checkpoints. An indicator value/signal at a checkpoint must be identical
 // whether later bars exist or not. The one documented exception is the
 // pre-ex-dividend signal: it deliberately assumes the ex-date was announced.
+// Not covered: breadth gating across stocks, timing conditions, and the
+// forward-return/liquidity construction itself.
 func TestIndicatorsNoLookahead(t *testing.T) {
 	prices, idx, fx, fund := syntheticHistory(520)
 	full := newSeries("TEST", prices, idx, 0, fund, fx)
 	indicators := append(append(append([]indicator{}, catalogue...), components()...), fundamentals()...)
+	for _, v := range variants() {
+		indicators = append(indicators, indicator{Name: "varian: " + v.label, sig: v.sig})
+	}
+	fired := 0
 	checkpoints := []int{260, 390, 519}
 
 	for _, ind := range indicators {
@@ -26,6 +32,12 @@ func TestIndicatorsNoLookahead(t *testing.T) {
 		var fullVal []float64
 		if ind.sig != nil {
 			fullSig = ind.sig(full)
+			for _, on := range fullSig {
+				if on {
+					fired++
+					break
+				}
+			}
 		} else {
 			fullVal = ind.val(full)
 		}
@@ -33,16 +45,31 @@ func TestIndicatorsNoLookahead(t *testing.T) {
 			prefix := newSeries("TEST", prices[:cp+1], idx, 0, fund, fx)
 			if ind.sig != nil {
 				got := ind.sig(prefix)
-				if len(got) != cp+1 || got[cp] != fullSig[cp] {
-					t.Errorf("%s at bar %d: prefix signal %v, full-history signal %v", ind.Name, cp, got[cp], fullSig[cp])
+				if len(got) != cp+1 {
+					t.Fatalf("%s at bar %d: prefix length %d", ind.Name, cp, len(got))
+				}
+				for i := range got {
+					if got[i] != fullSig[i] {
+						t.Errorf("%s at bar %d (prefix %d): signal %v, full-history signal %v", ind.Name, i, cp, got[i], fullSig[i])
+						break
+					}
 				}
 				continue
 			}
 			got := ind.val(prefix)
-			if len(got) != cp+1 || !sameNumber(got[cp], fullVal[cp]) {
-				t.Errorf("%s at bar %d: prefix value %v, full-history value %v", ind.Name, cp, got[cp], fullVal[cp])
+			if len(got) != cp+1 {
+				t.Fatalf("%s at bar %d: prefix length %d", ind.Name, cp, len(got))
+			}
+			for i := range got {
+				if !sameNumber(got[i], fullVal[i]) {
+					t.Errorf("%s at bar %d (prefix %d): value %v, full-history value %v", ind.Name, i, cp, got[i], fullVal[i])
+					break
+				}
 			}
 		}
+	}
+	if fired < 30 {
+		t.Fatalf("only %d signals ever fired on synthetic history; test is too weak", fired)
 	}
 }
 
@@ -88,8 +115,8 @@ func syntheticHistory(n int) ([]models.StockPrice, map[string]float64, map[strin
 	types := []string{
 		"OrdinarySharesNumber", "TotalDebt", "CashAndCashEquivalents", "EBITDA",
 		"NetIncome", "StockholdersEquity", "TotalAssets", "TotalRevenue",
-		"CurrentAssets", "CurrentLiabilities", "OperatingCashFlow", "BookValue",
-		"EarningsPerShare", "DividendPerShare",
+		"CurrentAssets", "CurrentLiabilities", "OperatingCashFlow", "GrossProfit",
+		"EBIT", "RetainedEarnings", "TotalLiabilitiesNetMinorityInterest",
 	}
 	fund := &fundData{Currency: "IDR", Annual: map[string][]fpt{}}
 	for ti, typ := range types {
