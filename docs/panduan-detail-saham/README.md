@@ -106,6 +106,8 @@ Di bawah toolbar ada **ringkasan rentang**: perubahan harga dalam rentang yang d
 
 Legend ikut kursor. Isinya: kode, timeframe, tanggal, O H L C, perubahan candle (close − open, bukan dibanding kemarin), Vol, dan nilai EMA10/EMA20/EMA50 pada candle itu.
 
+Di layar di bawah 640 px legend diringkas jadi 2 baris supaya tidak menutupi candle: kode dan C, lalu nilai EMA. Timeframe, tanggal, O H L, perubahan candle, dan Vol hanya tampil di layar lebar; di layar sempit perubahan dibanding kemarin sudah ada di header (lihat gambar 17).
+
 **Test:** arahkan kursor ke satu candle, lalu bandingkan dengan baris CSV pada tanggal yang sama.
 
 ### B3. Indikator

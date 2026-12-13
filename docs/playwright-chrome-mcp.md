@@ -2,16 +2,16 @@
 
 Tanggal: 13 Des 2026
 
-## Catatan penyesuaian (dicek terhadap kode, 13 Des 2026)
+## Catatan penyesuaian (dicek terhadap kode, 13 Des 2026; diperbarui setelah batch 2)
 
 Panduan di bawah dicatat apa adanya. Beberapa hal sudah berubah atau perlu disesuaikan saat dipakai:
 
 - **Bug klik cepat garis tren sudah diperbaiki** di `9d47c2c`. Tes "klik kedua < 0,5 detik" ditulis sebagai tes biasa yang harus lulus, bukan `test.fixme`.
-- **App belum punya URL per saham.** `/?saham=ICBP` di contoh tes tidak bekerja: view disimpan di `history.state`. Buka saham lewat klik di daftar pantau (`getByRole('button', { name: 'ICBP', exact: true })`), atau tambahkan parameter URL dulu sebagai pekerjaan terpisah.
-- **Belum ada fixture data beku.** Server memakai `DATA_DIR`; jalankan instance terpisah (port lain, salinan data) seperti di skill `.claude/skills/verify/SKILL.md`, supaya auto-update tidak menyentuh `stock-api/data/`.
-- **Resep Playwright yang sudah terbukti** ada di skill `verify`: `playwright-core` dengan `channel: 'chrome'`, headless, viewport 1440×900.
+- **App belum punya URL per saham.** `/?saham=ICBP` di contoh tes tidak bekerja: view disimpan di `history.state`. Nama aksesibel baris daftar pantau berisi harga dan perubahan ("ICBP 7.200 −1,0%"), jadi `name: 'ICBP', exact: true` tidak cocok. Pola yang jalan (`openStock` di `stock-api/ui/e2e/detail-saham.e2e.js`): isi kotak cari "Cari saham di daftar pantau" di dalam `aside`, lalu klik tombol `aside` yang namanya cocok dengan `/^ICBP\b/`. Di 390 px klik dulu tombol "Daftar pantau".
+- **Server tes terpisah sudah ada, fixture beku belum.** `stock-api/ui/e2e/start-server.mjs` menyalin `stock-api/data/` ke `%TEMP%/idx-e2e`, membangun exe, dan menjalankannya di port 1113 (dipanggil otomatis oleh `playwright.config.js`). Datanya salinan data terbaru, bukan fixture beku, jadi tes memilih saham per status saat jalan dan tidak mematok angka pasar.
+- **Suite Playwright sudah ada:** `@playwright/test` 1.66 (1.49 macet di Node 24), `stock-api/ui/playwright.config.js`, tes di `stock-api/ui/e2e/*.e2e.js` (bukan `*.spec.js`, supaya Vitest tidak mengambilnya), tiga ukuran 1440/768/390, `channel: 'chrome'`. Jalankan dari `stock-api/ui`: `npm run build && node node_modules/@playwright/test/cli.js test`.
 - **Butir 12 (nama file PDF berbahaya)** sudah dipatok di Go: `TestSafeReportName` dan `TestAnalyzeReportUnknownID` (`stock-api/handlers/reports_analyze_test.go`).
-- **Tombol Hapus** sudah punya konfirmasi browser (`window.confirm`). Tes otomatis tidak boleh mengkliknya.
+- **Hapus ada di menu ⋯** ("Menu lainnya" → "Hapus dari daftar"), dengan konfirmasi browser (`window.confirm`). Tes otomatis tidak boleh mengkliknya. Di bawah 640 px menu yang sama juga berisi "Ulasan otomatis".
 
 ## Kesimpulan
 
