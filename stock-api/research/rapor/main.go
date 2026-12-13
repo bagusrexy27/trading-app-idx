@@ -67,6 +67,7 @@ func main() {
 	out := flag.String("out", "", "output file (default research/rapor/<as_of>.json)")
 	universe := flag.String("universe", "", `"sehat" = only healthy stocks: top 40 by turnover that day with price >= Rp500, calmer half by ATR% (baseline = same set)`)
 	sehatN := flag.Int("sehatn", 40, "with -universe sehat: how many top-turnover stocks per day (sensitivity: 30/50 write to research/out/)")
+	writeTrades := flag.Bool("trades", false, "also write the per-trade trace to research/out/ (large; never committed)")
 	flag.Parse()
 	if *universe != "" && *universe != "sehat" {
 		fail("unknown -universe %q (only \"sehat\")", *universe)
@@ -419,11 +420,17 @@ func main() {
 	})
 
 	bc, bdd := benchmark(idx, "2020-06-01", asOf)
-	inputHash, inputFiles, herr := inputFingerprint(storage.DataDir, map[string]any{"idx": idx, "ext": ext, "funds": funds})
+	loaded := map[string]any{}
+	for _, o := range res {
+		if o.s != nil {
+			loaded[o.s.sym] = o.s.p
+		}
+	}
+	inputHash, herr := inputFingerprint(loaded, ext, map[string]any{"idx": idx, "funds": funds})
 	if herr != nil {
 		fail("input fingerprint: %v", herr)
 	}
-	rep := Report{AsOf: asOf, MadeAt: time.Now().Format(time.RFC3339), InputHash: inputHash, InputFiles: inputFiles, Stocks: nStocks, MinTurnover: *minTO, From: "2020-01-01",
+	rep := Report{AsOf: asOf, MadeAt: time.Now().Format(time.RFC3339), InputHash: inputHash, InputFiles: len(loaded), Stocks: nStocks, MinTurnover: *minTO, From: "2020-01-01",
 		BenchCAGR: bc, BenchMaxDD: bdd,
 		Notes: []string{
 			"Market-neutral: hasil sinyal dikurangi rata-rata semua saham likuid di tanggal yang sama.",
@@ -458,10 +465,12 @@ func main() {
 			*out = filepath.Join("research", "out", fmt.Sprintf("rapor-sehat%d-%s.json", *sehatN, asOf)) // sensitivity: scratch only
 		}
 	}
-	tradesOut := (*out)[:len(*out)-len(filepath.Ext(*out))] + "-trades.json"
-	rep.TradesFile = filepath.Base(tradesOut)
-	if err := storage.WriteJSON(tradesOut, eventTrades); err != nil {
-		fail("write %s: %v", tradesOut, err)
+	if *writeTrades {
+		tradesOut := filepath.Join("research", "out", "rapor"+*universe+"-"+asOf+"-trades.json")
+		rep.TradesFile = tradesOut
+		if err := storage.WriteJSON(tradesOut, eventTrades); err != nil {
+			fail("write %s: %v", tradesOut, err)
+		}
 	}
 	if err := storage.WriteJSON(*out, rep); err != nil {
 		fail("write %s: %v", *out, err)
