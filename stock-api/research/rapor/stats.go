@@ -26,38 +26,39 @@ type obs struct {
 }
 
 type Result struct {
-	Name      string                          `json:"name"`
-	Category  string                          `json:"category"`
-	Kind      string                          `json:"kind"` // signal | value | timing
-	InApp     bool                            `json:"in_app"`
-	Explain   string                          `json:"explain"`
-	Note      string                          `json:"note,omitempty"`
-	Grade     string                          `json:"grade"`               // A..F (see finalGrade)
-	Direction string                          `json:"direction,omitempty"` // value: tinggi|rendah is better · timing: baik|buruk time to buy
-	N         int                             `json:"n"`                   // signal: events · value: dates
-	Split     map[string]float64              `json:"split"`               // signal: excess 20d % · value: IC 20d
-	SplitN    map[string]int                  `json:"split_n"`
-	Horizons  map[string]float64              `json:"horizons"` // "5","10","20","60"
-	T         float64                         `json:"t"`
-	YearsWon  string                          `json:"years_won"`
-	ByYear    map[string]float64              `json:"by_year"`
-	ByMood    map[string]float64              `json:"by_mood"`
-	MoodN     map[string]int                  `json:"mood_n"`
-	Trade     map[string]float64              `json:"trade_atr,omitempty"`    // signal: ATR-bracket P&L % per split
-	Hit       float64                         `json:"hit_pct,omitempty"`      // signal: % events that beat the market over 20d
-	Forward   *Forward                        `json:"forward,omitempty"`      // forward test since the first log (research/forward/)
-	EdgeNet   map[string]float64              `json:"edge_net"`               // after costs, direction-adjusted, per split
-	P         float64                         `json:"p"`                      // block bootstrap (month blocks), two-sided
-	Q         float64                         `json:"q"`                      // Benjamini-Hochberg across all indicators
-	NEff      int                             `json:"n_eff"`                  // distinct months with observations
-	Random    *Random                         `json:"random_entry,omitempty"` // signal: random-entry benchmark
-	InSample  float64                         `json:"in_sample"`              // TRAIN+VALID mean, direction-adjusted
-	Holdout   float64                         `json:"holdout"`                // TEST mean, direction-adjusted
-	Stable    *bool                           `json:"stable,omitempty"`       // parameter neighbours agree; nil = not tested
-	Reasons   []string                        `json:"reasons"`
-	Portfolio *Portfolio                      `json:"portfolio,omitempty"` // signal: 10-slot book with ATR exits, after costs + ARB/ARA
-	Groups    map[string]map[string]GroupStat `json:"groups,omitempty"`    // sektor / likuiditas / rezim → mean 20d excess
-	Params    []ParamCell                     `json:"params,omitempty"`    // parameter neighbours (±30%)
+	Name        string                          `json:"name"`
+	Category    string                          `json:"category"`
+	Kind        string                          `json:"kind"` // signal | value | timing
+	InApp       bool                            `json:"in_app"`
+	Explain     string                          `json:"explain"`
+	Note        string                          `json:"note,omitempty"`
+	Grade       string                          `json:"grade"`               // A..F (see finalGrade)
+	Direction   string                          `json:"direction,omitempty"` // value: tinggi|rendah is better · timing: baik|buruk time to buy
+	N           int                             `json:"n"`                   // signal: events · value: dates
+	Split       map[string]float64              `json:"split"`               // signal: excess 20d % · value: IC 20d
+	SplitN      map[string]int                  `json:"split_n"`
+	Horizons    map[string]float64              `json:"horizons"` // "5","10","20","60"
+	T           float64                         `json:"t"`
+	YearsWon    string                          `json:"years_won"`
+	ByYear      map[string]float64              `json:"by_year"`
+	ByMood      map[string]float64              `json:"by_mood"`
+	MoodN       map[string]int                  `json:"mood_n"`
+	Trade       map[string]float64              `json:"trade_atr,omitempty"`    // signal: ATR-bracket P&L % per split
+	Hit         float64                         `json:"hit_pct,omitempty"`      // signal: % events that beat the market over 20d
+	Forward     *Forward                        `json:"forward,omitempty"`      // forward test since the first log (research/forward/)
+	EdgeNet     map[string]float64              `json:"edge_net"`               // after costs, direction-adjusted, per split
+	P           float64                         `json:"p"`                      // block bootstrap (month blocks), two-sided
+	Q           float64                         `json:"q"`                      // Benjamini-Hochberg across all indicators
+	NEff        int                             `json:"n_eff"`                  // distinct months with observations
+	Random      *Random                         `json:"random_entry,omitempty"` // signal: random-entry benchmark
+	InSample    float64                         `json:"in_sample"`              // TRAIN+VALID mean, direction-adjusted
+	Holdout     float64                         `json:"holdout"`                // TEST mean, direction-adjusted
+	Stable      *bool                           `json:"stable,omitempty"`       // parameter neighbours agree; nil = not tested
+	Reasons     []string                        `json:"reasons"`
+	Portfolio   *Portfolio                      `json:"portfolio,omitempty"` // signal: 10-slot book with ATR exits, after costs + ARB/ARA
+	Groups      map[string]map[string]GroupStat `json:"groups,omitempty"`    // sektor / likuiditas / rezim → mean 20d excess
+	Params      []ParamCell                     `json:"params,omitempty"`    // parameter neighbours (±30%)
+	Sensitivity Sensitivity                     `json:"sensitivity"`         // descriptive checks; never changes grade
 
 	dir     float64 // +1, or -1 when lower values / these days are the useful side
 	obs     []obs   // 20-day observations (excess %, IC, or market deviation)
