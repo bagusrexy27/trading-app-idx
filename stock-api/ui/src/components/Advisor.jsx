@@ -152,7 +152,7 @@ export default function Advisor({ symbol, decisionData }) {
         <div className="text-xs font-medium text-tv-muted mb-3">Kalau masuk (rencana ATR)</div>
         {hasPlan ? (
           <div className="text-[12px] text-tv-muted">
-            Acuan, stop, target, dan R:R ada di baris atas halaman.
+            Acuan, stop, target, dan R:R ada di blok Rencana ATR di atas chart.
             {regimeLabel(dec.signal, dec.calibration?.regime) && <div className="text-tv-yellow mt-1">{regimeLabel(dec.signal, dec.calibration?.regime)}</div>}
             {regimeDetail(dec.signal, dec.calibration?.regime, dec.calibration) && <div className="mt-0.5">{regimeDetail(dec.signal, dec.calibration?.regime, dec.calibration)}</div>}
           </div>

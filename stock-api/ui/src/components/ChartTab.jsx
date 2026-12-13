@@ -620,13 +620,19 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
     const chg = d.close - d.open
     const pct = d.open ? fmt.pct(chg / d.open * 100) : '0,00%'
     const kv = (k, v, c = clr) => `<span style="color:#787b86">${k}</span><b style="color:${c}">${v}</b>`
+    // Layar < 640 px: legend ringkas 2 baris (simbol + close, lalu EMA) supaya tidak menutupi candle; OHL, tanggal, dan volume hanya di layar lebar.
+    const compact = window.matchMedia?.('(max-width: 639px)').matches
     el.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px">' +
         `<b style="color:#d1d4dc;font-size:12px">${sym ?? ''}</b>` +
-        `<span style="color:#787b86">${TFS.find(x => x[0] === t)?.[1] ?? ''} · ${d.date}</span>` +
-        kv('O', fmt.price(d.open)) + kv('H', fmt.price(d.high)) + kv('L', fmt.price(d.low)) + kv('C', fmt.price(d.close)) +
-        `<b style="color:${clr}">${fmt.chg(chg)} (${pct})</b>` +
-        kv('Vol', fmt.vol(d.volume), '#d1d4dc') +
+        (compact
+          ? kv('C', fmt.price(d.close))
+          : `<span style="color:#787b86">${TFS.find(x => x[0] === t)?.[1] ?? ''} · ${d.date}</span>` +
+            kv('O', fmt.price(d.open)) + kv('H', fmt.price(d.high)) + kv('L', fmt.price(d.low)) + kv('C', fmt.price(d.close))) +
+        // Perubahan candle (close − open) hanya di layar lebar; di layar sempit
+        // header sudah menampilkan perubahan dibanding kemarin.
+        (compact ? '' : `<b style="color:${clr}">${fmt.chg(chg)} (${pct})</b>`) +
+        (compact ? '' : kv('Vol', fmt.vol(d.volume), '#d1d4dc')) +
       '</div>' +
       (ev.some(v => v != null)
         ? '<div style="display:flex;gap:10px;margin-top:2px">' +

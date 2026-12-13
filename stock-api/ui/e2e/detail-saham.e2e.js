@@ -134,3 +134,26 @@ test('tab Laporan saham berlaporan tidak crash', async ({ page, request }) => {
   await expect(page.getByText('Laporan tersimpan')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Analisa dengan Claude' }).first()).toBeVisible()
 })
+
+test('legend chart ringkas di layar sempit, lengkap di layar lebar', async ({ page }, info) => {
+  await openStock(page, pick.BUY ?? pick.WAIT)
+  const legend = page.getByTestId('chart-legend')
+  await expect(legend).toContainText('EMA10')
+  const narrow = page.viewportSize().width < 640
+  if (narrow) {
+    await expect(legend).not.toContainText('Vol')
+    await expect(legend).not.toContainText('%')
+    const box = await legend.boundingBox()
+    expect(box.height, `tinggi legend ${box.height}px (${info.project.name})`).toBeLessThanOrEqual(40)
+  } else {
+    await expect(legend).toContainText('Vol')
+    await expect(legend).toContainText('%')
+  }
+})
+
+test('kartu "Kalau masuk" menunjuk blok Rencana ATR', async ({ page }) => {
+  test.skip(!pick.BUY, 'tidak ada saham Tren naik di data')
+  await openStock(page, pick.BUY)
+  await expect(page.getByText('ada di blok Rencana ATR di atas chart')).toBeVisible()
+  await expect(page.getByText('baris atas halaman')).toHaveCount(0)
+})
