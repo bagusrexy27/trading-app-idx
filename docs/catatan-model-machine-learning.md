@@ -308,3 +308,34 @@ itu terbukti dengan uji maju.
 Penggunaan machine learning yang paling masuk akal dengan data sekarang adalah
 **peringatan risiko dan data tidak biasa**. Penggunaan ini berguna, jujur
 terhadap bukti, dan tidak berpura-pura bisa menebak arah harga.
+
+## Hasil feature gate 13 Des 2026
+
+Review fitur terhadap usulan di catatan ini menghasilkan keputusan berikut:
+
+1. **Deteksi data mencurigakan: bangun sekarang, tanpa machine learning.**
+   Aturan sederhana R1–R7 lebih tepat. Mulai dari R4 dan R5, lalu R1/R3
+   setelah K-15 diputuskan. Ini penting karena data rusak dapat meracuni uji
+   maju.
+2. **Data aliran dana asing/broker: uji murah dulu.** Cari sumber gratis yang
+   sah, tulis kriteria sukses di registry, lalu catat data harian berhash
+   sejak hari pertama. Model baru dibuat setelah ada minimal enam bulan log.
+3. **Target model baru: parkir** sampai data aliran dana tersedia.
+4. **Machine learning untuk besar gerak dan ukuran posisi: parkir.** ATR14
+   tetap dipakai karena hasilnya lebih baik daripada model sekarang.
+5. **Peluang stop sebelum target dan penurunan rencana: parkir.** Kalibrasi
+   dan proyeksi yang ada sudah menjawab kebutuhan ini.
+6. **Penanda saham tidak biasa: parkir.** Belum ada bukti kebutuhan dan
+   berisiko terbaca sebagai sinyal beli.
+7. **Pengelompokan saham mirip: parkir.** Belum ada bukti masalah yang
+   diselesaikan.
+8. **Penyaring daftar pantau: tidak dibuat.** Sudah ada di screener dan tidak
+   memerlukan machine learning.
+9. **Perbaikan pengujian: sebagian besar selesai.** Sisanya menjadi aturan
+   proses.
+10. **Model lebih rumit: parkir.** Data yang sama berisiko membuat model hanya
+    menghafal pola lama.
+
+Kesimpulan: pekerjaan berikutnya adalah deteksi data mencurigakan dengan
+aturan sederhana. Data aliran dana asing/broker dijadwalkan sebagai uji murah.
+Usulan machine learning lain diparkir sampai ada data atau bukti baru.
