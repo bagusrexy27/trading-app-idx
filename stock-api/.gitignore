@@ -57,3 +57,7 @@ research/rapor/sehat/2026-11-23.json
 
 # Emiten logo cache (fetched on demand)
 data/logos/
+
+# Playwright output
+ui/test-results/
+ui/playwright-report/

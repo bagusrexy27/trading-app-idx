@@ -66,3 +66,43 @@ export function portfolioTotals(enriched) {
   const pnl = cur - invest
   return { invest, cur, pnl, pct: invest > 0 ? pnl / invest * 100 : 0 }
 }
+
+// ── Profil risiko (modal + risiko per trade), dipakai header detail saham + RiskCalc ──
+export const RISK_KEY = 'risk-profile'
+export const RISK_DEFAULT = { modal: 10000000, riskPct: 0.5 } // K-13: sinyal bergerombol, rugi beruntun wajar
+const defStore = () => { try { return globalThis.localStorage } catch { return null } }
+
+export function getRiskProfile(store = defStore()) {
+  try {
+    const p = JSON.parse(store?.getItem(RISK_KEY) ?? 'null')
+    const modal = Number(p?.modal), riskPct = Number(p?.riskPct)
+    return {
+      modal: Number.isFinite(modal) && modal > 0 ? modal : RISK_DEFAULT.modal,
+      riskPct: Number.isFinite(riskPct) && riskPct > 0 && riskPct <= 10 ? riskPct : RISK_DEFAULT.riskPct,
+    }
+  } catch { return { ...RISK_DEFAULT } }
+}
+export function setRiskProfile(p, store = defStore()) {
+  try { store?.setItem(RISK_KEY, JSON.stringify({ modal: Number(p.modal), riskPct: Number(p.riskPct) })) } catch { /* abaikan */ }
+}
+
+// Angka blok rencana di header: sama persis dengan skenario 1,5× ATR di tab Risiko.
+// ATR diturunkan dari stop rencana (stop = acuan − 1,5 ATR, sudah dibulatkan tick),
+// sehingga roundTick(acuan − 1,5·atr) = stop yang sama → lot & risiko identik.
+export function planBlock(dec, profile) {
+  const entry = dec?.entry_zone?.ideal, stop = dec?.stop_loss, target = dec?.take_profit?.[0]?.price
+  if (!(entry > 0) || !(stop > 0) || !(target > 0)) return null
+  const p = positionSize({ modal: profile.modal, riskPct: profile.riskPct, entry, atr: (entry - stop) / 1.5, atrMult: 1.5 })
+  const res = dec.resistance?.find(r => r > entry) ?? null
+  return {
+    entry, stop, target,
+    stopPct: (stop / entry - 1) * 100,
+    targetPct: (target / entry - 1) * 100,
+    lots: p.lots, shares: p.shares,
+    modalUsed: entry * p.shares,
+    actualRisk: p.actualRisk, riskBudget: p.riskRp,
+    resistance: res,
+    resistancePct: res != null ? (res / entry - 1) * 100 : null,
+    resistanceBelowTarget: res != null && res < target,
+  }
+}

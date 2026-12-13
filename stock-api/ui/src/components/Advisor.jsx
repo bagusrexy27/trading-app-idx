@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { api } from '../api'
-import { RR_NOTE, fmt, idDecimal, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, idDecimal, REGIME_LABEL, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText, triggerText, marginText, valuesText, statusDriverText } from '../utils'
 import UjiStatus from './UjiStatus'
 import { ProjectionCard } from './Projection'
 import ValuationCard from './ValuationCard'
@@ -61,11 +61,11 @@ export default function Advisor({ symbol, decisionData }) {
     setLoading(true); setError(null)
 
     const loadDec = decisionData?.decision
-      ? Promise.resolve({ decision: decisionData.decision, syariah: decisionData.syariah, calibration: decisionData.calibration, close: decisionData.close })
+      ? Promise.resolve({ decision: decisionData.decision, syariah: decisionData.syariah, calibration: decisionData.calibration, close: decisionData.close, checks_detail: decisionData.checks_detail, status_driver: decisionData.status_driver })
       : api.analysis.decision(symbol)
 
     loadDec
-      .then(r => { if (alive) setDec({ ...r.decision, syariah: r.syariah, calibration: r.calibration, close: r.close }) })
+      .then(r => { if (alive) setDec({ ...r.decision, syariah: r.syariah, calibration: r.calibration, close: r.close, checks_detail: r.checks_detail, status_driver: r.status_driver }) })
       .catch(e => { if (alive) setError(e.message) })
       .finally(() => { if (alive) setLoading(false) })
 
@@ -112,15 +112,35 @@ export default function Advisor({ symbol, decisionData }) {
 
       <div className="border border-tv-border rounded-2xl shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-4">
         <div className="text-xs font-medium text-tv-muted mb-3">Syarat tren naik</div>
-        <div className="space-y-1.5">
-          {dec.components?.map((c, i) => (
-            <div key={i} className="flex items-center gap-2 text-[13px]">
-              <span className="w-5 shrink-0">{c.score === 100 ? <IconCheck size={14} className="text-tv-green" /> : <IconX size={14} className="text-tv-red" />}</span>
-              <span className="w-40 shrink-0">{c.name}</span>
-              <span className="text-tv-muted truncate" title={idDecimal(c.note)}>{idDecimal(c.note)}</span>
-            </div>
-          ))}
+        <div className="space-y-2">
+          {dec.components?.map((c, i) => {
+            const d = dec.checks_detail?.[i]
+            if (!d) return (
+              <div key={i} className="flex items-center gap-2 text-[13px]">
+                <span className="w-5 shrink-0">{c.score === 100 ? <IconCheck size={14} className="text-tv-green" /> : <IconX size={14} className="text-tv-red" />}</span>
+                <span className="w-40 shrink-0">{c.name}</span>
+                <span className="text-tv-muted truncate" title={idDecimal(c.note)}>{idDecimal(c.note)}</span>
+              </div>
+            )
+            const t = triggerText(d)
+            return (
+              <div key={i} className="flex items-start gap-2 text-[13px]">
+                <span className="w-5 shrink-0 pt-0.5">{d.pass ? <IconCheck size={14} className="text-tv-green" /> : <IconX size={14} className="text-tv-red" />}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <span className="sm:w-40 shrink-0">{c.name}</span>
+                    <span className="text-tv-sub tabular-nums">{valuesText(d) || idDecimal(c.note)}</span>
+                    <span className="text-tv-muted text-xs tabular-nums">{marginText(d)}</span>
+                  </div>
+                  <div className="text-xs text-tv-muted tabular-nums" title={t.tip}>{t.text}</div>
+                </div>
+              </div>
+            )
+          })}
         </div>
+        {dec.checks_detail && statusDriverText(dec.status_driver, dec.checks_detail) && (
+          <p className="text-[11px] text-tv-muted mt-3 tabular-nums">{statusDriverText(dec.status_driver, dec.checks_detail)}</p>
+        )}
         {dec.signal === 'SELL' && (
           <p className="text-[11px] text-tv-muted mt-3">Tren turun = tren pendek dan menengah sama-sama turun. Hanya gambaran, bukan ajakan jual.</p>
         )}

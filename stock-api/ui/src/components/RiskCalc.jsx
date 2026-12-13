@@ -1,15 +1,19 @@
 import { useState, useMemo } from 'react'
 import { fmt } from '../utils'
 import MoneyInput from './MoneyInput'
-import { positionSize, averagePrice, plPct } from '../money'
+import { positionSize, averagePrice, plPct, getRiskProfile, setRiskProfile } from '../money'
 
 export default function RiskCalc({ data }) {
   const lastClose = data?.summary?.price?.close ?? 0
   const atrData   = data?.atr ?? []
   const lastAtr   = atrData.length > 0 ? atrData[atrData.length - 1]?.value ?? 0 : 0
 
-  const [modal,    setModal]    = useState('10000000')  // Rp 10jt default
-  const [riskPct,  setRiskPct]  = useState('0.5') // K-13: sinyal bergerombol, rugi beruntun wajar
+  const [init] = useState(getRiskProfile) // profil risiko bersama dengan header detail saham
+  const [modal,    setModalRaw]   = useState(String(init.modal))
+  const [riskPct,  setRiskPctRaw] = useState(String(init.riskPct))
+  const save = (m, r) => { const mm = parseFloat(m), rr = parseFloat(r); if (mm > 0 && rr > 0) setRiskProfile({ modal: mm, riskPct: rr }) }
+  const setModal   = v => { setModalRaw(v);   save(v, riskPct) }
+  const setRiskPct = v => { setRiskPctRaw(v); save(modal, v) }
   const [entry,    setEntry]    = useState(String(lastClose || ''))
 
   const calc = useMemo(() => {

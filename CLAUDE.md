@@ -42,7 +42,8 @@ python -m unittest discover -s research/porto -t research          # Python test
 npm install
 npm run dev                      # :5173, proxies /api/* to :1111
 npm run build                    # outputs to ../static/ (served by Go)
-npm test                         # Vitest: money.test.js (RiskCalc/Portfolio math, MoneyInput), practiceScore.test.js
+npm test                         # Vitest: money.test.js (RiskCalc/Portfolio math, MoneyInput), practiceScore.test.js, detailHeader.test.js
+npm run build && node node_modules/@playwright/test/cli.js test   # e2e (ui/e2e/*.e2e.js) at 1440/768/390 px against an isolated server on :1113 (e2e/start-server.mjs copies data/ to %TEMP%/idx-e2e); needs installed Chrome
 ```
 
 ### Development workflow
@@ -81,6 +82,7 @@ Request flow: `main.go` (Gorilla Mux) → `handlers/` → `analysis/` + `storage
 | `handlers/autoupdate.go` | `StartAutoUpdate` (called from `main`): boot refresh of stale stocks only + 15-min refresh in market hours |
 | `handlers/analysis.go` | All `/api/analysis/*` endpoints (calls `analysis.*`) |
 | `handlers/advisor.go` | `/decision` and `/decision-backtest` for one symbol (file name is historical) |
+| `handlers/decision_detail.go` | Display-only extras on `/decision`: ADTV20, data freshness, per Saran check raw numbers + margin + estimated trigger close (verified by re-running the real `analysis.Saran` on one synthetic next bar; else `null` + reason). Never changes the verdict |
 | `handlers/advisor_screen.go` | `GET /api/advisor/screen` — runs `decide()` (Saran) across all stocks; fact filters, sorted by turnover, no score ranking (`?mode=buy` = Tren naik only, `&min_turnover=&syariah=true&index=&undervalue=true`); each row carries `valuation`. Each row also carries card facts from `screen_facts.go` (final candles, so they match `as_of`; `change_pct` follows the live close): `rsi`, `ext_atr`, `vol_ratio`, `atr_pct`, `high52_pct`, `ma{above20,above50,has200,above200,slope50}`, `checks` (the 4 Saran Components), `spark` (last 60 final closes), `low52`/`high52`; response adds `breadth{total,uptrend,above50}` (rows passing `min_turnover`, before other filters). Server-side filter/sort/paging for the Hari ini infinite scroll: `&q=&max_price=&trend=&sort=proj&h=5|10|20&offset=&limit=` (no `limit` = every row, used by LongTermList); `matched` = count after all filters, `summary{BUY,WAIT,SELL}` = calibration of the first filtered row per verdict (before paging). Rows come from `screenCache` (`screenEntries`): one row per stock keyed by file mtime + regime + calibration build + 15-min bucket, cold misses computed in parallel |
 | `handlers/calibration.go` | In-memory calibration cache (rebuilt when newest stored bar or stock count changes; `^JKSE` via `jkseBars` for regime). Attached as `calibration` (lookup by verdict + regime) to `/decision` and every screen row; screen also returns `regime`. Fast path: `statStamp()` (newest data-file mtime + count, stat only) unchanged since the key was last confirmed → cached table without parsing all files |
 | `handlers/logo.go` | `GET /api/logo/{symbol}` — company logo proxied from FMP (`{SYM}.JK.png`, no key), cached in `DATA_DIR/logos/` (7-day browser cache). A `.none` marker (30-day TTL) only on a definite miss (404 / non-image / oversize); network errors and other statuses retry next time |

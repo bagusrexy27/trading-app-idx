@@ -1,7 +1,8 @@
 import { IconWarning } from './icons'
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, lazy, Suspense, memo } from 'react'
 import { api } from '../api'
-import { RR_NOTE, fmt, colorOf, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, colorOf, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText, fmtDateId, liquidityText, freshnessInfo, updatedStamp } from '../utils'
+import { getRiskProfile, setRiskProfile, planBlock } from '../money'
 import UjiStatus from './UjiStatus'
 import RiskCalc from './RiskCalc'
 import ReportUpload from './ReportUpload'
@@ -234,7 +235,7 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
             <div className="hidden lg:flex flex-col items-end text-[11px] text-tv-muted leading-tight">
               <span>{p.date}</span>
               {lastRefresh && (
-                <span>Diperbarui {lastRefresh.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>{updatedStamp(lastRefresh)}</span>
               )}
             </div>
             <button
@@ -272,63 +273,56 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
             >
               CSV
             </a>
-            <button
-              onClick={handleDelete}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border
-                text-tv-muted hover:text-tv-red hover:border-tv-red/40 transition"
-            >
-              Hapus
-            </button>
+            <MoreMenu onDelete={handleDelete} onAI={handleAI} />
           </div>
         </div>
-
-        {/* Verdict strip */}
-        {dec && (
-          <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 px-3 sm:px-5 py-2 sm:py-2.5 border-t ${verdictTone.wrap}`}>
-            <span className={`text-sm font-medium ${verdictTone.text}`}>
-              {verdictLabel}
-            </span>
-            <span className="text-xs text-tv-muted">
-              {dec.components?.filter(c => c.score === 100).length ?? 0}/4 syarat
-            </span>
-            {!showPlan(dec.signal) && noPlanText(dec.signal) && (
-              <span className="text-xs text-tv-muted">
-                {noPlanText(dec.signal)}
-                {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
-              </span>
-            )}
-            {showPlan(dec.signal) && dec.stop_loss > 0 && (
-            <span className="text-xs text-tv-muted tabular-nums">
-              Acuan <b className="text-tv-text">{fmt.price(dec.entry_zone?.ideal)}</b>
-              <span className="mx-1.5 text-tv-border">·</span>
-              Stop <b className="text-tv-red">{fmt.price(dec.stop_loss)}</b>
-              <span className="mx-1.5 text-tv-border">·</span>
-              Target <b className="text-tv-green">{fmt.price(dec.take_profit?.[0]?.price)}</b>
-              <span className="mx-1.5 text-tv-border">·</span>
-              <span title={RR_NOTE}>R:R</span> <b className="text-tv-text" title={RR_NOTE}>{fmt.rr(dec.risk_reward)}</b>
-              {dec.as_of && <span className="ml-2 font-mono text-xs text-tv-muted tabular-nums">per close {new Date(dec.as_of + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}</span>}
-            </span>
-            )}
-            {dec.signal === 'BUY' && (() => {
-              const cal = data.decision?.calibration
-              const reg = cal?.regime ?? (dec.note ? 'down' : null)
-              const lbl = regimeLabel(dec.signal, reg)
-              return lbl
-                ? <span className="text-xs text-tv-yellow flex items-center gap-1.5" title={regimeDetail(dec.signal, reg, cal)}><IconWarning size={14} />{lbl}</span>
-                : (dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>)
-            })()}
-            {dec.signal !== 'BUY' && dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>}
-            {dec.signal === 'BUY' && <UjiStatus />}
-          </div>
-        )}
       </div>
+
+        {/* Panel keputusan: 3 baris. Sengaja tidak sticky: panel ini ikut alur
+            halaman (header → rencana → chart) supaya tidak menutupi legend chart
+            saat di-scroll. Hanya baris identitas di atas yang sticky. */}
+        {dec && (() => {
+          const d = data.decision
+          const cal = d?.calibration
+          const reg = cal?.regime ?? (dec.note ? 'down' : null)
+          const lbl = regimeLabel(dec.signal, reg)
+          const fresh = freshnessInfo(d?.freshness)
+          const liq = liquidityText(d)
+          const passN = dec.components?.filter(c => c.score === 100).length ?? 0
+          return (
+            <div data-testid="decision-panel" className={`px-3 sm:px-5 py-2 sm:py-2.5 border-b space-y-1 ${verdictTone.wrap}`}>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <span className={`text-sm font-medium ${verdictTone.text}`}>{verdictLabel}</span>
+                <span className="text-xs text-tv-muted">{passN}/4 syarat</span>
+                {!showPlan(dec.signal) && noPlanText(dec.signal) && <span className="text-xs text-tv-muted">{noPlanText(dec.signal)}</span>}
+                {dec.as_of && <span className="ml-auto font-mono text-xs text-tv-muted tabular-nums">per close {fmtDateId(dec.as_of, true)}</span>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
+                {dec.signal === 'BUY'
+                  ? (lbl
+                    ? <span className="text-xs text-tv-yellow flex items-center gap-1.5" title={regimeDetail(dec.signal, reg, cal)}><IconWarning size={14} />{lbl}</span>
+                    : (dec.note && <span className="text-xs text-tv-yellow flex items-center gap-1.5"><IconWarning size={14} />{dec.note}</span>))
+                  : (reg === 'down' || reg === 'up') && <span className="text-xs text-tv-muted">{reg === 'down' ? 'IHSG < MA50' : 'IHSG ≥ MA50'}</span>}
+                <UjiStatus />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-tv-muted tabular-nums">
+                {liq && <span>{liq}</span>}
+                {fresh && <span className={fresh.stale ? 'text-tv-yellow' : ''}>{fresh.text}</span>}
+              </div>
+            </div>
+          )
+        })()}
+
+      {dec && showPlan(dec.signal) && <PlanBlock dec={dec} />}
 
       {aiOpen && (
         <AIPanel result={aiResult} loading={aiLoading} onClose={() => setAiOpen(false)} onRefresh={refreshAI} />
       )}
 
       {/* Chart permanen — tidak unmount saat ganti panel */}
-      <div className="border-b border-tv-border flex-shrink-0">
+      {/* isolate: z-index legend/toolbar chart tetap di dalam blok chart,
+          tidak bersaing dengan header sticky */}
+      <div className="isolate border-b border-tv-border flex-shrink-0">
         <ChartPane
           prices={data.prices}
           adjustments={data.adjustments}
@@ -369,6 +363,114 @@ export default function StockPanel({ symbol, onDeleted, onUpdated, showToast }) 
           })()}
         </div>
       </div>
+    </div>
+  )
+}
+
+function MoreMenu({ onDelete, onAI }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = e => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const onKey = e => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('button')?.focus() } }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDoc); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label="Menu lainnya"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(v => !v)}
+        className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-tv-bg border border-tv-border text-tv-muted hover:text-tv-text transition"
+      >
+        ⋯
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-full mt-1 z-30 min-w-[9rem] rounded-lg border border-tv-border bg-tv-card p-1 shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
+          {/* Layar < sm: tombol header "Ulasan otomatis" tersembunyi, jadi tersedia di sini */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setOpen(false); onAI() }}
+            className="sm:hidden w-full text-left px-3 py-1.5 text-xs rounded-md text-tv-text hover:bg-tv-hover"
+          >
+            Ulasan otomatis
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => { setOpen(false); onDelete() }}
+            className="w-full text-left px-3 py-1.5 text-xs rounded-md text-tv-red hover:bg-tv-hover"
+          >
+            Hapus dari daftar
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const rp = n => fmt.idr(n).replace('Rp', 'Rp ')
+
+function PlanBlock({ dec }) {
+  const [profile, setProfile] = useState(() => getRiskProfile())
+  const [editing, setEditing] = useState(false)
+  const b = planBlock(dec, profile)
+  if (!b) return null
+  const update = (k, v) => {
+    const n = parseFloat(String(v).replace(',', '.'))
+    const next = { ...profile, [k]: Number.isFinite(n) && n > 0 ? n : profile[k] }
+    setProfile(next); setRiskProfile(next)
+  }
+  const inputCls = 'bg-tv-input border border-tv-border rounded-md px-2 py-1 text-xs outline-none focus:border-tv-blue tabular-nums'
+  return (
+    <div className="px-3 sm:px-5 py-3 border-b border-tv-border space-y-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="text-xs font-medium text-tv-sub">Rencana ATR — hasil aturan, bukan peluang</div>
+        <div className="text-xs text-tv-muted tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+          {editing ? (
+            <>
+              <label className="flex items-center gap-1">Modal Rp
+                <input aria-label="Modal (Rp)" inputMode="numeric" defaultValue={profile.modal} onBlur={e => update('modal', e.target.value)} className={`${inputCls} w-28`} />
+              </label>
+              <label className="flex items-center gap-1">risiko
+                <input aria-label="Risiko per trade (%)" inputMode="decimal" defaultValue={profile.riskPct} onBlur={e => update('riskPct', e.target.value)} className={`${inputCls} w-14`} />%
+              </label>
+              <button type="button" onClick={() => setEditing(false)} className="text-tv-blue hover:underline">selesai</button>
+            </>
+          ) : (
+            <>
+              <span>Modal {rp(profile.modal)} · risiko {fmt.num(profile.riskPct, 1)}%</span>
+              <button type="button" onClick={() => setEditing(true)} className="text-tv-blue hover:underline">[ubah]</button>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-tv-muted tabular-nums">
+        <span>Acuan <b className="text-tv-text">{fmt.price(b.entry)}</b></span>
+        <span className="text-tv-border">·</span>
+        <span>Stop <b className="text-tv-red">{fmt.price(b.stop)}</b> ({fmt.pct(b.stopPct, 1)})</span>
+        <span className="text-tv-border">·</span>
+        <span>Target <b className="text-tv-green">{fmt.price(b.target)}</b> ({fmt.pct(b.targetPct, 1)})</span>
+        <span className="text-tv-border">·</span>
+        <span title={RR_NOTE}>R:R <b className="text-tv-text">{fmt.rr(dec.risk_reward)}</b></span>
+      </div>
+      <div className="text-xs text-tv-muted tabular-nums">
+        {b.lots > 0
+          ? `${b.lots} lot (${b.shares.toLocaleString('id-ID')} lbr) · modal pakai ${rp(b.modalUsed)} · rugi nyata kalau stop kena ${rp(b.actualRisk)} (anggaran ${rp(b.riskBudget)})`
+          : 'Modal belum cukup untuk 1 lot dengan risiko ini'}
+      </div>
+      {b.resistance != null && (
+        <div className="text-xs text-tv-muted tabular-nums">
+          Resistance terdekat {fmt.price(b.resistance)} ({fmt.pct(b.resistancePct, 1)})
+          {b.resistanceBelowTarget && <span className="text-tv-yellow"> — di bawah target</span>}
+        </div>
+      )}
     </div>
   )
 }

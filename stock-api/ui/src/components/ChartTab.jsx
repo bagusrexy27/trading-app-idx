@@ -646,7 +646,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
         className={`outline-none ${compact ? 'space-y-2' : 'space-y-3'} ${fs ? 'bg-tv-bg p-3 h-screen flex flex-col overflow-auto' : ''}`}>
 
       {/* ── Range selector + EMA legend ───────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 max-w-full min-w-0">
         <div className="flex rounded-md border border-tv-border overflow-hidden mr-1" title="Timeframe candle: D = harian, W = mingguan, M = bulanan">
           {TFS.map(([k, lbl]) => (
             <button key={k} onClick={() => setTf(k)}
@@ -703,7 +703,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
             Saran {signalLabel(proj.signal)} — jalur hanya ukuran risiko kalau tetap masuk, bukan ajakan beli
           </span>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
           {EMA_DEFS.map(d => (
             <IndicatorToggle key={d.n} color={d.color} label={`EMA${d.n}`} dashed={d.dashed} active={showEma[d.n]}
               note="Dipakai syarat Saran" onClick={() => setShowEma(v => ({ ...v, [d.n]: !v[d.n] }))} />
@@ -788,6 +788,7 @@ export default function ChartTab({ data, symbol, showToast, compact = false }) {
           <div ref={containerRef} className="absolute inset-0" style={tool ? { cursor: 'crosshair' } : undefined} />
           <div
             ref={legendRef}
+            data-testid="chart-legend"
             style={{
               position: 'absolute', top: 4, left: 6, right: 70, zIndex: 20, pointerEvents: 'none',
               fontSize: 11, fontFamily: 'Inter, sans-serif', lineHeight: 1.5, color: '#d1d4dc',

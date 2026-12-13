@@ -21,12 +21,28 @@ func (h *AnalysisHandler) Decision(w http.ResponseWriter, r *http.Request) {
 	d := decide(symbol, prices)
 	c, regime := currentCalibration()
 
+	// Display-only extras on the same final bars decide() used.
+	now := nowFn()
+	final := finalPrices(symbol, prices, now)
+	detail := BuildDecisionDetail(final)
+	var sessions []string
+	if bars, _, err := jkseBars(); err == nil {
+		for _, b := range bars {
+			sessions = append(sessions, b.Date)
+		}
+	}
+
 	respond(w, 200, true, "", map[string]interface{}{
-		"symbol":      symbol,
-		"decision":    d,
-		"syariah":     isSyariah(symbol),
-		"close":       prices[len(prices)-1].Close,
-		"calibration": lookupCalibration(c, regime, symbol, d.Signal, prices),
+		"symbol":        symbol,
+		"decision":      d,
+		"syariah":       isSyariah(symbol),
+		"close":         prices[len(prices)-1].Close,
+		"calibration":   lookupCalibration(c, regime, symbol, d.Signal, prices),
+		"adtv20":        detail.ADTV20,
+		"adtv20_bars":   detail.ADTV20Bars,
+		"freshness":     freshnessOf(final, prices[len(prices)-1].Date, sessions, now),
+		"checks_detail": detail.ChecksDetail,
+		"status_driver": detail.StatusDriver,
 	})
 }
 

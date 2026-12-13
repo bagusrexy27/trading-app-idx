@@ -123,3 +123,73 @@ export const idDecimal = s =>
   typeof s === 'string' ? s.replace(/(\d)\.(\d{1,2})(?!\d)/g, '$1,$2') : s
 
 export const RR_NOTE ='R:R terpasang rencana ATR (stop 1,5 ATR, target 3 ATR) — selalu ≈ 1:2 karena aturan, bukan ukuran peluang.'
+
+// ── Checklist "Syarat tren naik" (checks_detail dari /decision) ──
+export const fmtDateId = (iso, year = false) =>
+  iso ? new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }) : ''
+
+// "gagal kalau close ≈ 7.175 (−0,35%)" / "lulus kalau …" / "—"; tooltip = asumsi + catatan perkiraan.
+export function triggerText(c) {
+  const tip = `${c?.assumption ? c.assumption + ' ' : ''}Perkiraan, satu candle ke depan.`
+  if (!c || c.trigger_price == null) return { text: '—', tip: c?.assumption || 'Tidak ada satu harga yang mengubah syarat ini.' }
+  const pct = c.trigger_pct != null ? ` (${fmt.pct(c.trigger_pct)})` : ''
+  return { text: `${c.pass ? 'gagal kalau' : 'lulus kalau'} close ≈ ${fmt.price(c.trigger_price)}${pct}`, tip }
+}
+
+export function marginText(c) {
+  if (!c || c.margin == null) return ''
+  // margin > 0 = inside the passing side; the distance is the same either way.
+  const where = c.margin >= 0 ? 'ke batas' : 'di luar batas'
+  const m = Math.abs(c.margin)
+  if (c.margin_unit === 'pct') return `${fmt.num(m, 1)}% ${where}`
+  if (c.margin_unit === 'atr') return `${fmt.num(m, 1)} ATR ${where}`
+  if (c.margin_unit === 'rsi') return `${fmt.num(m, 1)} poin ${where}`
+  return ''
+}
+
+const px = v => fmt.price(Math.round(v))
+
+export function valuesText(c) {
+  const v = c?.values
+  if (!v) return ''
+  if (v.rsi != null) return `RSI ${fmt.num(v.rsi, 1)}`
+  if (v.ext_atr != null) return `${fmt.num(Math.abs(v.ext_atr), 1)} ATR di ${v.ext_atr >= 0 ? 'atas' : 'bawah'} EMA20`
+  // Saran's "Bullish" needs close > fast EMA AND fast > slow by more than 0,5%:
+  // show both comparisons so a failing row says which part fails.
+  const trend = (fastName, fast, slowName, slow) => {
+    const gap = v.gap_pct ?? (fast - slow) / slow * 100
+    const cmp = v.close != null ? `close ${px(v.close)} ${v.close > fast ? '>' : '≤'} ${fastName} ${px(fast)} · ` : ''
+    return `${cmp}${fastName} ${gap >= 0 ? 'di atas' : 'di bawah'} ${slowName} ${px(slow)} (${fmt.pct(gap, 1)})`
+  }
+  if (v.ema50 != null) return trend('EMA20', v.ema20, 'EMA50', v.ema50)
+  if (v.ema10 != null) return trend('EMA10', v.ema10, 'EMA20', v.ema20)
+  return ''
+}
+
+export function statusDriverText(sd, checks) {
+  if (!sd) return null
+  if (sd.kind === 'single') {
+    const c = checks?.[sd.index]
+    return c ? `Syarat terdekat yang mengubah status: ${c.name}${c.trigger_price != null ? ` (close ≈ ${fmt.price(c.trigger_price)})` : ''}` : null
+  }
+  if (sd.kind === 'multiple_failing') return `${sd.failing} syarat belum terpenuhi — satu harga saja tidak cukup mengubah status`
+  return null
+}
+
+// Baris bawah header: likuiditas + kesegaran data.
+export function liquidityText(d) {
+  if (!(d?.adtv20 > 0)) return null
+  return `Likuid: ${fmt.idr(d.adtv20).replace('Rp', 'Rp ')}/hari (ADTV20)${d.adtv20_bars < 20 ? ` · ${d.adtv20_bars} hari` : ''}`
+}
+export function freshnessInfo(f) {
+  if (!f) return null
+  const date = fmtDateId(f.last_bar || f.as_of)
+  return f.stale ? { stale: true, text: `Data basi — final terakhir ${fmtDateId(f.as_of || f.last_bar)}` } : { stale: false, text: `Data final ${date}` }
+}
+
+// Stempel "Diperbarui hh.mm" — tambah tanggal bila bukan hari ini.
+export function updatedStamp(d, now = new Date()) {
+  const time = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  const same = d.toDateString() === now.toDateString()
+  return `Diperbarui ${same ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' '}${time}`
+}
