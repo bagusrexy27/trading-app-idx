@@ -128,6 +128,8 @@
 
 - 2026-12-13: Kode Rapor berubah untuk audit backtest (tes anti data masa depan, `input_sha256`, sensitivitas deskriptif, trace trade hanya dengan flag `-trades` ke `research/out/`). Aturan sinyal, nilai A–F, dan penilaian uji maju tidak berubah; peringatan "Kode Rapor berubah" pada log berikutnya berasal dari perubahan ini.
 
+- 2026-12-13: Registry percobaan sinyal dibuat di `docs/registry-sinyal.md` sebelum 4 Jan 2027. Registry mencatat keluarga percobaan, batas bawah jumlah varian, hasil gagal/dihentikan, dan keputusan lanjutan; percobaan baru wajib masuk sebelum hasilnya dilihat.
+
 ## Parked
 - 2026-12-02: Penanda "rawan gerak besar" (label `big_lr` > 2 × vol250 × √20). Why parked: dihentikan sebelum vonis (1 dari 3 freeze, 0/8); replay historis lulus 23% vs acak 25%. Kembali hanya sebagai uji baru dengan precision/recall/lift.
 - 2026-11-03: Stop khusus saham "lebih tenang dari biasanya" (ATR14 < 0,75×ATR100). Why parked: hanya 6% sinyal BUY; pelebaran stop umum sudah mencakupnya.
