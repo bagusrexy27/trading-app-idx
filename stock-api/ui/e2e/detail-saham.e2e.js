@@ -39,7 +39,7 @@ test('Tren naik: header 3 baris + blok rencana = tab Risiko', async ({ page }) =
   await expect(page.getByText(/Uji A/).first()).toBeVisible()
   await expect(page.getByText(/Likuid: Rp/).first()).toBeVisible()
   await expect(page.getByText(/Data (final|basi)/).first()).toBeVisible()
-  await expect(page.getByText(/paper saja|belum terbukti/).first()).toBeVisible()
+  await expect(page.getByText(/tanpa uang asli|belum terbukti/).first()).toBeVisible()
   await expect(page.getByText('Rencana ATR — hasil aturan, bukan peluang')).toBeVisible()
   await expect(page.getByText(/rugi nyata kalau stop kena|Modal belum cukup/)).toBeVisible()
 
@@ -56,7 +56,7 @@ for (const sig of ['WAIT', 'SELL']) {
   test(`${sig}: tidak ada rencana`, async ({ page }) => {
     test.skip(!pick[sig], `tidak ada saham ${sig} di data`)
     await openStock(page, pick[sig])
-    await expect(page.getByText(/Tidak ada rencana — status/).first()).toBeVisible()
+    await expect(page.getByText(/Belum ada rencana karena statusnya/).first()).toBeVisible()
     await expect(page.getByText('Rencana ATR — hasil aturan, bukan peluang')).toHaveCount(0)
     await expect(page.getByText(/Uji A/).first()).toBeVisible()
     await noHorizontalScroll(page)

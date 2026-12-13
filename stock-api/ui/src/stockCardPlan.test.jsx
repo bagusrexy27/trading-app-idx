@@ -13,18 +13,18 @@ describe('StockCard: rencana hanya untuk Tren naik', () => {
   it('Tren naik menampilkan Acuan/Stop/Target + label', () => {
     const html = renderToStaticMarkup(<StockCard r={row('BUY')} onSelect={() => {}} />)
     expect(html).toContain('Acuan')
-    expect(html).toContain('paper saja')
+    expect(html).toContain('baru untuk dicoba tanpa uang asli')
   })
   it('Tunggu: tanpa angka rencana, satu baris fakta', () => {
     const html = renderToStaticMarkup(<StockCard r={row('WAIT')} onSelect={() => {}} />)
     expect(html).not.toContain('Acuan')
     expect(html).not.toContain('Target')
-    expect(html).toContain('Tidak ada rencana — status Tunggu')
+    expect(html).toContain('Belum ada rencana karena statusnya Tunggu')
     expect(html).toContain('per close') // tanggal Saran tetap tampil
   })
   it('Tren turun: tanpa angka rencana, satu baris fakta', () => {
     const html = renderToStaticMarkup(<StockCard r={row('SELL')} onSelect={() => {}} />)
     expect(html).not.toContain('Acuan')
-    expect(html).toContain('Tidak ada rencana — status Tren turun')
+    expect(html).toContain('Belum ada rencana karena statusnya Tren turun')
   })
 })

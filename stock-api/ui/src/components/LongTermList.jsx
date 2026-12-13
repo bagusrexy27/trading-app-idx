@@ -140,7 +140,7 @@ export default function LongTermList({ onSelectStock, grid = 'grid-cols-1 md:gri
   return (
     <div className="space-y-4">
       <StatusPanel picks={picks} />
-      <div className="text-[11px] text-tv-muted">Murah + sehat, 10 besar per {picks.date} · diurutkan menurut skor</div>
+      <div className="text-[11px] text-tv-muted">Kandidat murah dan sehat, 10 teratas menurut skor per {picks.date}</div>
       <div className={`grid gap-3 ${grid}`}>
         {(picks.top10 ?? []).map((r, i) => (
           <PickCard key={r.symbol} r={r} rank={i + 1} q={quotes[r.symbol]} onSelect={onSelectStock} />

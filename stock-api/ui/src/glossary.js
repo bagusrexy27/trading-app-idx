@@ -6,9 +6,12 @@ export const CATEGORIES = ['Dasar', 'Rencana trading', 'Tren & struktur', 'Indik
 export const GLOSSARY = {
   // ── Dasar ──
   ihsg:      { istilah: 'IHSG', kategori: 'Dasar', arti: 'Indeks Harga Saham Gabungan — angka yang mewakili naik-turunnya seluruh saham di Bursa Efek Indonesia. Patokan "cuaca" pasar.' },
-  ma50:      { istilah: 'MA50 (rata-rata 50 hari)', kategori: 'Dasar', arti: 'Rata-rata harga penutupan 50 hari bursa terakhir. Harga di atasnya = cenderung naik; di bawahnya = cenderung turun.' },
+  ma50:      { istilah: 'MA50 (rata-rata 50 hari)', kategori: 'Dasar', arti: 'Rata-rata harga selama 50 hari bursa terakhir. Harga di atasnya = cenderung naik; di bawahnya = cenderung turun.' },
   ma:        { istilah: 'MA / SMA / EMA', kategori: 'Indikator', arti: 'Moving Average — rata-rata harga N hari yang "berjalan" tiap hari. EMA memberi bobot lebih ke harga terbaru sehingga lebih cepat bereaksi.' },
-  regime:    { istilah: 'Regime pasar', kategori: 'Dasar', arti: 'Kondisi besar pasar saat ini. Di aplikasi ini: "up" kalau IHSG di atas MA50, "down" kalau di bawahnya. Saat down, saran Tren naik tetap tampil beserta rencananya, ditambah satu peringatan: secara historis Tren naik di kondisi ini rata-rata rugi.' },
+  pbv:       { istilah: 'PBV', kategori: 'Dasar', arti: 'Harga saham dibanding sisa kekayaan perusahaan per saham (semua aset dikurangi semua utang, dibagi jumlah saham).' },
+  ujimaju:   { istilah: 'Uji maju', kategori: 'Dasar', arti: 'Pengujian memakai data baru setelah aturannya dikunci.' },
+  likuid:    { istilah: 'Likuid', kategori: 'Dasar', arti: 'Mudah dijual karena transaksinya besar.' },
+  regime: { istilah: 'Regime pasar', kategori: 'Dasar', arti: 'Kondisi besar pasar saat ini. Di aplikasi ini: "up" kalau IHSG di atas MA50, "down" kalau di bawahnya. Saat down, saran Tren naik tetap tampil beserta rencananya, ditambah satu peringatan: secara historis Tren naik di kondisi ini rata-rata rugi.' },
   sinyal:    { istilah: 'Saran (Tren naik / Tunggu / Tren turun)', kategori: 'Dasar', arti: 'Tren naik = pola "tren naik belum pucuk": tren pendek & menengah naik, harga 0–1,5 ATR di atas EMA20, RSI 50–65. Tren turun = tren pendek & menengah turun (gambaran saja, bukan ajakan jual). Selain itu Tunggu. Historis untung tipis dan hanya saat IHSG di atas MA50; masih diuji maju: vonis ±akhir Feb 2027 (freeze 30 Nov, 31 Des, 30 Jan + 20 bar), lihat Rapor → Status uji maju. Di API bernama BUY / WAIT / SELL.' },
   volume:    { istilah: 'Volume', kategori: 'Dasar', arti: 'Jumlah saham yang berpindah tangan dalam sehari. Harga naik dengan volume besar lebih meyakinkan daripada naik saat sepi.' },
   volratio:  { istilah: 'Vol/Avg', kategori: 'Dasar', arti: 'Volume hari ini dibanding rata-rata 20 hari. 2x = dua kali lebih ramai dari biasanya.' },
@@ -43,7 +46,7 @@ export const GLOSSARY = {
   macd:      { istilah: 'MACD', kategori: 'Indikator', arti: 'Selisih dua EMA untuk melihat momentum. Garis MACD memotong ke atas garis sinyal = momentum mulai naik.' },
   bollinger: { istilah: 'Bollinger Bands', kategori: 'Indikator', arti: 'Pita di atas & bawah rata-rata harga. Pita menyempit = pasar tenang, sering menjelang gerak besar.' },
   stochastic:{ istilah: 'Stochastic', kategori: 'Indikator', arti: 'Mirip RSI: posisi harga penutupan dibanding rentang harga beberapa hari terakhir. >80 jenuh beli, <20 jenuh jual.' },
-  atr:       { istilah: 'ATR', kategori: 'Indikator', arti: 'Average True Range — rata-rata besar gerak harian. Dipakai untuk menaruh stop-loss yang tidak terlalu mepet.' },
+  atr:       { istilah: 'ATR', kategori: 'Indikator', arti: 'Rata-rata gerak harga harian. Dipakai untuk menaruh stop-loss yang tidak terlalu mepet.' },
   adx:       { istilah: 'ADX', kategori: 'Indikator', arti: 'Kekuatan tren (bukan arahnya). Di atas 25 = tren kuat; di bawah 20 = pasar tanpa arah.' },
   obv:       { istilah: 'OBV', kategori: 'Indikator', arti: 'On-Balance Volume — menjumlahkan volume hari naik dan mengurangi volume hari turun. Naik terus = uang masuk.' },
   vwap:      { istilah: 'VWAP', kategori: 'Indikator', arti: 'Harga rata-rata tertimbang volume. Harga di atas VWAP = pembeli dominan.' },

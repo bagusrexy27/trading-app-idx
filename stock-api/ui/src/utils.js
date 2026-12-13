@@ -83,8 +83,8 @@ export const calibShort = (c) =>
 // di Tunggu/Tren turun terbaca sebagai saran walau diberi label. Selain BUY → satu baris fakta.
 export const showPlan = (signal) => signal === 'BUY'
 export function noPlanText(signal) {
-  if (signal === 'WAIT') return 'Tidak ada rencana — status Tunggu'
-  if (signal === 'SELL') return 'Tidak ada rencana — status Tren turun'
+  if (signal === 'WAIT') return 'Belum ada rencana karena statusnya Tunggu'
+  if (signal === 'SELL') return 'Belum ada rencana karena statusnya Tren turun'
   return null
 }
 
@@ -100,8 +100,30 @@ export const REALISTIC_DOWN = { pct: -1.65, n: 3440, asOf: '9 Des 2026' }
 // tidak terbaca sebagai lampu hijau (regime naik historis ≈ −0,04%/trade, basis sama). null bila bukan BUY.
 export function regimeLabel(signal, regime) {
   if (signal !== 'BUY') return null
-  if (regime === 'down') return `paper saja — historis ${fmt.pct(REALISTIC_DOWN.pct)}/trade saat IHSG < MA50`
-  return 'belum terbukti — uji maju berjalan'
+  if (regime === 'down') return `baru untuk dicoba tanpa uang asli — historis ${fmt.pct(REALISTIC_DOWN.pct)}/trade saat IHSG < MA50`
+  return 'belum terbukti, sedang diuji dengan data baru'
+}
+
+// Zona PBV dari backend (string tetap, dipakai filter) -> kata untuk layar. Satu tempat.
+const ZONE_LABEL = {
+  'sangat murah': 'jauh di bawah rata-rata 3 tahun (>2 SD)',
+  'sangat mahal': 'jauh di atas rata-rata 3 tahun (>2 SD)',
+  murah: 'jauh di bawah rata-rata 3 tahun',
+  'di bawah rata-rata': 'di bawah rata-rata 3 tahun',
+  'di atas rata-rata': 'di atas rata-rata 3 tahun',
+  mahal: 'jauh di atas rata-rata 3 tahun',
+}
+export const zoneLabel = (z) => ZONE_LABEL[z] ?? z
+
+// Ringkas posisi harga terhadap MA20/50/200 untuk kartu (ma = {above20, above50, has200, above200}).
+export function maText(ma) {
+  if (!ma) return 'MA -'
+  const side = (on) => (on ? 'di atas' : 'di bawah')
+  const parts = ma.above20 === ma.above50
+    ? [`${side(ma.above20)} MA20 · MA50`]
+    : [`${side(ma.above20)} MA20`, `${side(ma.above50)} MA50`]
+  parts.push(ma.has200 ? `${side(ma.above200)} MA200` : 'MA200 belum ada')
+  return parts.join(', ')
 }
 
 // Keterangan basis angka: riset satu posisi per saham vs kalibrasi app (tumpang tindih).

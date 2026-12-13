@@ -27,6 +27,7 @@ const srv = spawn(exe, [], {
     FROZEN_DIR: join(api, 'research', 'frozen'),
     FORWARD_DIR: join(api, 'research', 'forward'),
     RAPOR_DIR: join(api, 'research', 'rapor'),
+    PORTOFOLIO_DIR: join(api, 'research', 'portofolio', 'picks'),
   },
 })
 const stop = () => { srv.kill(); process.exit(0) }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmt, idDecimal, regimeLabel, regimeDetail, showPlan, noPlanText } from './utils'
+import { fmt, idDecimal, zoneLabel, maText, regimeLabel, regimeDetail, showPlan, noPlanText } from './utils'
 
 describe('fmt (id-ID)', () => {
   it('price: ribuan titik', () => expect(fmt.price(5925)).toBe('5.925'))
@@ -25,11 +25,11 @@ describe('fmt (id-ID)', () => {
 
 describe('regimeLabel', () => {
   it('BUY + down: angka realistis satu posisi per saham, bukan kalibrasi', () =>
-    expect(regimeLabel('BUY', 'down')).toBe('paper saja — historis −1,65%/trade saat IHSG < MA50'))
+    expect(regimeLabel('BUY', 'down')).toBe('baru untuk dicoba tanpa uang asli — historis −1,65%/trade saat IHSG < MA50'))
   it('BUY di luar rezim down: belum terbukti (bukan lampu hijau)', () => {
-    expect(regimeLabel('BUY', 'up')).toBe('belum terbukti — uji maju berjalan')
-    expect(regimeLabel('BUY', 'unknown')).toBe('belum terbukti — uji maju berjalan')
-    expect(regimeLabel('BUY', undefined)).toBe('belum terbukti — uji maju berjalan')
+    expect(regimeLabel('BUY', 'up')).toBe('belum terbukti, sedang diuji dengan data baru')
+    expect(regimeLabel('BUY', 'unknown')).toBe('belum terbukti, sedang diuji dengan data baru')
+    expect(regimeLabel('BUY', undefined)).toBe('belum terbukti, sedang diuji dengan data baru')
   })
   it('bukan BUY: null', () => {
     expect(regimeLabel('WAIT', 'down')).toBeNull()
@@ -50,8 +50,8 @@ describe('rencana hanya untuk Tren naik', () => {
     expect(showPlan('SELL')).toBe(false)
   })
   it('Tunggu / Tren turun: satu baris fakta', () => {
-    expect(noPlanText('WAIT')).toBe('Tidak ada rencana — status Tunggu')
-    expect(noPlanText('SELL')).toBe('Tidak ada rencana — status Tren turun')
+    expect(noPlanText('WAIT')).toBe('Belum ada rencana karena statusnya Tunggu')
+    expect(noPlanText('SELL')).toBe('Belum ada rencana karena statusnya Tren turun')
     expect(noPlanText('BUY')).toBeNull()
   })
 })
@@ -63,5 +63,24 @@ describe('idDecimal', () => {
     expect(idDecimal('close 7.200, PBV 1.52')).toBe('close 7.200, PBV 1,52')
     expect(idDecimal('RSI 62 (syarat 50–65)')).toBe('RSI 62 (syarat 50–65)')
     expect(idDecimal(undefined)).toBe(undefined)
+  })
+})
+
+describe('zoneLabel', () => {
+  it('memetakan zona PBV ke kata layar, tanpa kata murah', () => {
+    expect(zoneLabel('murah')).toBe('jauh di bawah rata-rata 3 tahun')
+    expect(zoneLabel('di bawah rata-rata')).toBe('di bawah rata-rata 3 tahun')
+    expect(zoneLabel('di atas rata-rata')).toBe('di atas rata-rata 3 tahun')
+    expect(zoneLabel('sangat murah')).not.toMatch(/murah/)
+    expect(zoneLabel('sangat mahal')).toMatch(/di atas/)
+    expect(zoneLabel('mahal')).toBe('jauh di atas rata-rata 3 tahun')
+    expect(zoneLabel('x')).toBe('x')
+  })
+})
+
+describe('maText', () => {
+  it('ringkas posisi terhadap MA', () => {
+    expect(maText({ above20: true, above50: true, has200: true, above200: false })).toBe('di atas MA20 · MA50, di bawah MA200')
+    expect(maText({ above20: false, above50: true, has200: false })).toBe('di bawah MA20, di atas MA50, MA200 belum ada')
   })
 })

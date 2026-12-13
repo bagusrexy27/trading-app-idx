@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { RR_NOTE, fmt, idDecimal, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText } from '../utils'
+import { RR_NOTE, fmt, idDecimal, signalLabel, regimeLabel, regimeDetail, showPlan, noPlanText, maText } from '../utils'
 import { tip } from '../glossary'
 import { ValuationChip } from './ValuationCard'
 import { IconSharia, IconArrowUp, IconArrowDown } from './icons'
@@ -59,7 +59,7 @@ export function Spark({ symbol, spark, up, stop, target }) {
 export function Meter({ label, title, value, valueClass = '', children }) {
   return (
     <div className="flex items-center gap-3" title={title}>
-      <span className="w-24 shrink-0 text-[11px] whitespace-nowrap">{label}</span>
+      <span className="w-28 shrink-0 text-[11px] leading-3">{label}</span>
       <div className={`relative flex-1 h-1 rounded-full ${children ? 'bg-fin-raised' : ''}`}>{children}</div>
       <span className={`w-24 shrink-0 text-right text-xs tabular-nums ${valueClass}`}>{value}</span>
     </div>
@@ -78,7 +78,6 @@ function StockCard({ r, onSelect, compact = false }) {
   const hasRange = r.low52 != null && r.high52 != null && r.high52 > r.low52
   const up = r.spark?.length ? r.spark[r.spark.length - 1] >= r.spark[0] : (r.change_pct ?? 0) >= 0
   const chUp = r.change_pct > 0, chDown = r.change_pct < 0
-  const dot = (on) => <span className={`inline-block w-1.5 h-1.5 rounded-full border border-tv-text ${on ? 'bg-tv-text' : ''}`} />
 
   return (
     <button
@@ -109,7 +108,7 @@ function StockCard({ r, onSelect, compact = false }) {
       {/* full-width meta row: valuation chip never squeezes the header, even at 4 per row */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
         <ValuationChip v={r.valuation} />
-        <span className="tabular-nums ml-auto">likuid {fmt.idr(r.turnover_bn * 1e9)}/hari</span>
+        <span className="tabular-nums ml-auto">rata-rata transaksi {fmt.idr(r.turnover_bn * 1e9)} per hari</span>
       </div>
 
       <Spark symbol={r.symbol} spark={r.spark} up={up} stop={r.stop} target={r.target} />
@@ -132,7 +131,7 @@ function StockCard({ r, onSelect, compact = false }) {
 
       {!compact && <div className="space-y-2">
         {hasRange ? (
-          <Meter label="Dari puncak 52m" title="Posisi harga di rentang 52 minggu; angka = jarak dari harga tertinggi 52 minggu" value={fmt.pct(r.high52_pct, 1)} valueClass={dirText(r.high52_pct)} />
+          <Meter label="Dari harga tertinggi 52 minggu" title="Posisi harga di rentang 52 minggu; angka = jarak dari harga tertinggi 52 minggu" value={fmt.pct(r.high52_pct, 1)} valueClass={dirText(r.high52_pct)} />
         ) : (
           <div className="flex items-center justify-between text-[11px]" title="Jarak harga penutupan dari harga tertinggi 52 minggu">
             <span>52 minggu</span><span className="text-xs tabular-nums">{fmt.pct(r.high52_pct, 1)}</span>
@@ -141,11 +140,7 @@ function StockCard({ r, onSelect, compact = false }) {
         <Meter label="RSI 14" title={tip('rsi')} value={fmt.num(r.rsi, 0)} />
         <Meter label="Volume" title="vs rata-rata 20 hari" value={fmt.mult(r.vol_ratio, 1)} />
         <div className="text-[11px] leading-4" title={tip('ma')}>
-          MA 20·50·200: {ma ? (
-            <span className="inline-flex items-center gap-1 align-middle">
-              {dot(ma.above20)}{dot(ma.above50)}{ma.has200 && dot(ma.above200)}
-            </span>
-          ) : '-'}
+          {ma ? maText(ma) : 'MA -'}
           {ma && ` · MA50 ${ma.slope50}`} · Jarak EMA20 <span className="tabular-nums">{fmt.num(r.ext_atr, 1)}</span> ATR · Volatilitas <span className="tabular-nums">{fmt.num(r.atr_pct, 1)}%</span>/hari
         </div>
       </div>}

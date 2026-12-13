@@ -33,11 +33,11 @@ function Segmented({ value, onChange, options, label }) {
 }
 
 // Pil dropdown: native <select> transparan di atas pil, jadi keyboard & pembaca layar tetap jalan.
-function ChipSelect({ label, value, onChange, options, def, strings = false }) {
+function ChipSelect({ label, value, onChange, options, def, strings = false, title }) {
   const active = value !== def
   const shown = options.find(([v]) => v === value)?.[1]
   return (
-    <label className={`relative inline-flex items-center gap-1.5 px-3 border cursor-pointer ${CTRL} focus-within:ring-2 focus-within:ring-fin-accent ${active ? 'bg-fin-accent/15 border-fin-accent/50 text-fin-accent' : 'bg-black/30 border-white/35 text-fin-sub hover:text-fin-text hover:border-white/60'}`}>
+    <label title={title} className={`relative inline-flex items-center gap-1.5 px-3 border cursor-pointer ${CTRL} focus-within:ring-2 focus-within:ring-fin-accent ${active ? 'bg-fin-accent/15 border-fin-accent/50 text-fin-accent' : 'bg-black/30 border-white/35 text-fin-sub hover:text-fin-text hover:border-white/60'}`}>
       <span>{label}</span>
       <span className={`font-medium ${active ? '' : 'text-fin-text'}`}>{shown}</span>
       <IconChevronDown size={14} />
@@ -70,15 +70,18 @@ function VerdictSummary({ summary, h }) {
   if (!rows.length) return null
   return (
     <div className="font-finsans text-tv-text rounded-2xl border border-tv-border p-4 mb-4 space-y-3">
-      <div className="text-[11px] text-fin-label" title={tip('tumpang')}>Rekam jejak (tumpang tindih) per saran, setelah biaya</div>
+      <div title={tip('tumpang')}>
+        <div className="text-[11px] text-fin-label">Hasil andaian bila tetap masuk saat status ini muncul, setelah biaya</div>
+        <div className="text-[10px] text-fin-sub mt-0.5">Trade tumpang tindih: satu saham bisa terhitung berkali-kali.</div>
+      </div>
       {rows.map(r => {
         const c = r.calibration, p = pickProj(c, h)
         return (
-          <div key={r.signal} className="grid grid-cols-1 sm:grid-cols-[8rem_1fr_1fr] gap-2 sm:gap-4 items-center text-xs">
+          <div key={r.signal} className="grid grid-cols-1 lg:grid-cols-[8rem_1fr_1fr] gap-2 lg:gap-4 items-center text-xs">
             <span><span className={`rounded-md px-2 py-0.5 text-xs font-medium ${BADGE[r.signal] || BADGE.WAIT}`}>{signalLabel(r.signal)}</span></span>
             <div>
-              <span className={`font-finmono tabular-nums ${c.avg_pnl_pct > 0 ? 'text-fin-up' : c.avg_pnl_pct < 0 ? 'text-fin-down' : 'text-fin-sub'}`}>{fmt.pct(c.avg_pnl_pct)}</span>
-              <span className="text-fin-sub">/trade · kena target </span><span className="font-finmono tabular-nums">{fmt.num(c.win_rate, 0)}%</span>{' '}
+              <span className="font-finmono tabular-nums">{fmt.pct(c.avg_pnl_pct)}</span>
+              <span className="text-fin-sub">/trade · target tercapai pada </span><span className="font-finmono tabular-nums">{fmt.num(c.win_rate, 0)}%</span><span className="text-fin-sub"> kasus</span>{' '}
               <span className="font-finmono text-[11px] text-fin-sub tabular-nums">n = {c.samples.toLocaleString('id-ID')}</span>
             </div>
             {p && (
@@ -102,16 +105,16 @@ const screenMem = new Map()
 const COLS_KEY = 'hari-ini-cols'
 const GRID = {
   1: 'grid-cols-1',
-  2: 'grid-cols-1 md:grid-cols-2',
-  3: 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3',
-  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+  2: 'grid-cols-1 lg:grid-cols-2',
+  3: 'grid-cols-1 lg:grid-cols-2 xl:grid-cols-3',
+  4: 'grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 min-[1440px]:grid-cols-4',
 }
 const pageWidth = (cols) => (cols >= 3 ? 'max-w-[1600px]' : 'max-w-5xl')
 
 function ColsPicker({ cols, setCols }) {
   return (
     <div className="inline-flex items-center gap-2 text-xs text-tv-muted" role="group" aria-label="Kartu per baris">
-      <span>Per baris</span>
+      <span>Kartu per baris</span>
       <div className="inline-flex rounded-lg border border-tv-border overflow-hidden">
         {[1, 2, 3, 4].map(n => (
           <button key={n} onClick={() => setCols(n)} aria-pressed={cols === n}
@@ -140,13 +143,8 @@ export default function AdvisorScreen({ onSelectStock, showToast }) {
             </button>
           ))}
         </div>
-        <ColsPicker cols={cols} setCols={setCols} />
+        {category === 'pendek' && <ColsPicker cols={cols} setCols={setCols} />}
         </div>
-        {category === 'pendek' && (
-          <div className="text-xs text-tv-yellow bg-tv-yellow/10 border border-tv-yellow/30 rounded-lg px-3 py-2 mt-3">
-            Uji maju berjalan: freeze 30 Nov, 31 Des 2026, 30 Jan 2027 + 20 bar, vonis ±akhir Feb 2027. Lihat Rapor → Status uji maju.
-          </div>
-        )}
       </div>
       {category === 'pendek'
         ? <ShortTermScreen onSelectStock={onSelectStock} showToast={showToast} cols={cols} />
@@ -211,6 +209,11 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
     document.addEventListener('mousedown', onDown)
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onDown) }
   }, [barOpen, filterOpen])
+  // Floating only once the summary area is behind us: `summaryEnd` marks the end of everything above the cards. While its
+  // bottom is lower than the icon's top (viewport bottom - 68px) the bar stays in normal flow (static), i.e. at the very end
+  // of the page, so it can never cover the summary. A short or empty list keeps it inline below the content, still reachable.
+  const summaryEnd = useRef(null)
+  const [floating, setFloating] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [qDeb, setQDeb] = useState('')
   useEffect(() => { const t = setTimeout(() => setQDeb(q.trim().toUpperCase()), 250); return () => clearTimeout(t) }, [q])
@@ -279,6 +282,18 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
     return () => io.disconnect()
   }, [items.length, hasMore, loading, moreBusy, qkey])
   const results = items
+  useEffect(() => {
+    const el = summaryEnd.current
+    const root = el?.closest('.overflow-auto')
+    if (!el || !root) return
+    let raf = 0
+    const check = () => { raf = 0; setFloating(el.getBoundingClientRect().bottom <= root.getBoundingClientRect().bottom - 68) }
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check) }
+    check()
+    root.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { root.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf) }
+  }, [data, loading, items.length, barOpen])
   const nActive = [minTurn !== 0, maxPrice !== 0, index !== '', trendFilter !== '', syariahOnly, undervalueOnly].filter(Boolean).length
   const resetFilters = () => {
     setMinTurn(0); setMaxPrice(0); setIndex(''); setTrendFilter(''); setSyariahOnly(false); setUndervalueOnly(false)
@@ -291,7 +306,7 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
       <div className="mb-5">
         <h1 className="text-xl font-medium flex items-center gap-2">Hari ini</h1>
         <p className="text-xs text-tv-muted mt-1">
-          {data?.results?.[0]?.as_of && <b>Saran per close {data.results[0].as_of}. </b>}Saran ke semua saham: Tren naik = pola "tren naik belum pucuk" (tren pendek & menengah naik, harga 0–1,5 ATR di atas EMA20, RSI 50–65). Bukan peringkat saham terbaik — diurutkan menurut likuiditas, atau proyeksi terukur (Bullish% − Bearish%).
+          {data?.results?.[0]?.as_of && <b>Saran per close {data.results[0].as_of}. </b>}Saran ke semua saham: Tren naik = pola "tren naik belum pucuk" (tren pendek & menengah naik, harga 0–1,5 ATR di atas EMA20, RSI 50–65). Bukan peringkat kualitas saham: diurutkan menurut keramaian transaksi, atau selisih perkiraan naik − turun.
         </p>
       </div>
 
@@ -313,13 +328,13 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
         </div>
       )}
 
-      <VerdictSummary summary={data?.summary} h={horizon} />
       <UjiStatus className="mb-3" />
+      <VerdictSummary summary={data?.summary} h={horizon} />
 
       {data?.breadth?.total > 0 && (
         <div className="mb-3">
           <div className="text-[11px] text-tv-muted">
-            Lebar pasar: <span className="tabular-nums">{data.breadth.uptrend}</span> dari <span className="tabular-nums">{data.breadth.total}</span> saham tren menengah naik ({fmt.num(data.breadth.uptrend / data.breadth.total * 100, 0)}%) · <span className="tabular-nums">{data.breadth.above50}</span> di atas MA50
+            Saham yang sedang naik: <span className="tabular-nums">{data.breadth.uptrend}</span> dari <span className="tabular-nums">{data.breadth.total}</span> saham tren menengah naik ({fmt.num(data.breadth.uptrend / data.breadth.total * 100, 0)}%) · <span className="tabular-nums">{data.breadth.above50}</span> di atas MA50
           </div>
           <div className="h-1 mt-1.5 rounded-full bg-tv-border overflow-hidden">
             <div className="h-full bg-tv-sub" style={{ width: `${data.breadth.uptrend / data.breadth.total * 100}%` }} />
@@ -330,10 +345,14 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
       {/* Summary line */}
       {data && (
         <div className="text-[11px] text-tv-muted mb-4">
-          {data.scanned} saham dipindai · <b className="text-tv-text">{data.matched}</b> lolos {mode === 'buy' ? 'Tren naik' : 'filter'}
+          {data.scanned} saham diperiksa, <b className="text-tv-text">{data.matched}</b> sesuai {mode === 'buy' ? 'Tren naik' : 'penyaring'}
+          <div className="mt-0.5">{sortBy === 'proj'
+            ? 'Diurutkan menurut selisih perkiraan naik − turun dari pola lama, bukan dari yang paling bagus.'
+            : 'Diurutkan dari yang paling ramai diperdagangkan, bukan dari yang paling bagus.'}</div>
         </div>
       )}
 
+      <div ref={summaryEnd} data-testid="summary-end" aria-hidden className="h-0" />
       {/* Content */}
       {loading && !results.length ? (
         <div key="spin" className="flex items-center justify-center h-48 text-tv-muted">
@@ -365,7 +384,7 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
       </p>}
 
       {/* Floating action bar: in-flow at the end + sticky bottom, so it floats over the cards while scrolling */}
-      <div className="sticky bottom-4 z-30 mt-auto flex justify-center pointer-events-none">
+      <div className={`${floating || barOpen ? 'sticky bottom-4' : ''} z-30 mt-auto flex justify-center pointer-events-none`}>
         <div ref={barRef} className="relative pointer-events-auto font-finsans [color-scheme:dark] max-w-full">
           {barOpen && filterOpen && (
             <div role="dialog" aria-label="Filter saham"
@@ -381,14 +400,14 @@ function ShortTermScreen({ onSelectStock, showToast, cols }) {
                 <ChipSelect label="Tren" value={trendFilter} onChange={setTrendFilter} def="" strings options={[['', 'Semua'], ['Bullish', 'Naik'], ['Bearish', 'Turun'], ['Sideways', 'Menyamping']]} />
                 <ChipToggle on={syariahOnly} onClick={() => setSyariahOnly(s => !s)}>Syariah</ChipToggle>
                 <ChipToggle on={undervalueOnly} onClick={() => setUndervalueOnly(s => !s)}
-                  title="PBV di bawah rata-rata 3 tahun + lolos saringan: listing >10 th, dividend yield ≥5%, rata-rata ROE >12%, laba selalu positif">
-                  Undervalue
+                  title="PBV di bawah rata-rata 3 tahun + lolos 4 saringan: listing >10 th, dividend yield ≥5%, rata-rata ROE >12%, laba selalu positif. Bukan anjuran beli.">
+                  Lolos saringan nilai
                 </ChipToggle>
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
                 <span className="text-xs text-fin-label" title="Jangka waktu proyeksi (hari bursa)">Proyeksi</span>
                 <Segmented label="Jangka proyeksi" value={horizon} onChange={setHorizon} options={[[5, '5 hari'], [10, '10 hari'], [20, '20 hari']]} />
-                <ChipSelect label="Urutkan" value={sortBy} onChange={setSortBy} def="turnover" strings options={[['turnover', 'Likuiditas'], ['proj', 'Proyeksi terbaik']]} />
+                <ChipSelect label="Urutkan" value={sortBy} onChange={setSortBy} def="turnover" strings options={[['turnover', 'Likuiditas'], ['proj', 'Selisih perkiraan tertinggi']]} title="Persen kemungkinan naik dikurangi persen kemungkinan turun pada horizon terpilih, dari pola lama. Bukan anjuran beli." />
                 {nActive > 0 && (
                   <button onClick={resetFilters} className={`ml-auto inline-flex items-center gap-1.5 px-3 text-fin-sub hover:text-fin-text ${CTRL}`}>
                     <IconX size={14} />Hapus filter ({nActive})

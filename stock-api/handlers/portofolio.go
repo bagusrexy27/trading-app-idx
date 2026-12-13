@@ -18,7 +18,7 @@ var portofolioDir = storage.EnvOr("PORTOFOLIO_DIR", filepath.Join("research", "p
 func GetPortofolio(w http.ResponseWriter, r *http.Request) {
 	files, _ := filepath.Glob(filepath.Join(portofolioDir, "*.json"))
 	if len(files) == 0 {
-		respond(w, 404, false, "Rekomendasi jangka panjang belum dibuat — jalankan `python research/portofolio.py picks` dari stock-api/", nil)
+		respond(w, 404, false, "Daftar kandidat jangka panjang belum dibuat — jalankan `python research/portofolio.py picks` dari stock-api/", nil)
 		return
 	}
 	sort.Strings(files) // YYYY-MM-DD names: last = newest
