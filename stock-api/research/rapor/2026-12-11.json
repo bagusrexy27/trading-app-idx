@@ -1,6 +1,8 @@
 {
   "as_of": "2026-12-11",
-  "made_at": "2026-12-13T02:10:32+07:00",
+  "made_at": "2026-12-13T14:36:49+07:00",
+  "input_sha256": "1ad8907a041f39a224786883d90af0c599a5e84cd4c2aacc9da3c38b6f57874a",
+  "input_files": 126,
   "stocks": 126,
   "min_turnover_bn": 20,
   "from": "2020-01-01",
@@ -105,6 +107,14 @@
             "n": 98
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 10.182,
+        "test_shift_1y_n": 32,
+        "ihsg_above_ma50_net_pct": 1.524,
+        "ihsg_above_ma50_n": 116,
+        "ihsg_below_ma50_net_pct": 4.381,
+        "ihsg_below_ma50_n": 132
       }
     },
     {
@@ -192,6 +202,14 @@
             "n": 46
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 7.176,
+        "test_shift_1y_n": 25,
+        "ihsg_above_ma50_net_pct": 1.055,
+        "ihsg_above_ma50_n": 38,
+        "ihsg_below_ma50_net_pct": 3.232,
+        "ihsg_below_ma50_n": 82
       }
     },
     {
@@ -419,7 +437,16 @@
           "excess": -0.756,
           "n": 905
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.745,
+        "test_shift_1y_net_pct": -1.098,
+        "test_shift_1y_n": 332,
+        "ihsg_above_ma50_net_pct": -3.027,
+        "ihsg_above_ma50_n": 353,
+        "ihsg_below_ma50_net_pct": -0.128,
+        "ihsg_below_ma50_n": 488
+      }
     },
     {
       "name": "Force Index (13) tembus 0",
@@ -598,6 +625,15 @@
             "n": 95
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.587,
+        "test_shift_1y_net_pct": -1.978,
+        "test_shift_1y_n": 949,
+        "ihsg_above_ma50_net_pct": -0.995,
+        "ihsg_above_ma50_n": 1438,
+        "ihsg_below_ma50_net_pct": -1.425,
+        "ihsg_below_ma50_n": 1159
       }
     },
     {
@@ -720,7 +756,16 @@
           "excess": 1.03,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.922,
+        "test_shift_1y_net_pct": 2.174,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.403,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 1.208,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Risk/Reward",
@@ -842,7 +887,16 @@
           "excess": 0.022,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.654,
+        "test_shift_1y_net_pct": -0.168,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.639,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.291,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "PBV (harga ÷ nilai buku)",
@@ -958,7 +1012,16 @@
           "excess": 0.266,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.647,
+        "test_shift_1y_net_pct": -0.083,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.962,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": 0.597,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "MACD cross naik di bawah 0",
@@ -1137,6 +1200,15 @@
             "n": 64
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.764,
+        "test_shift_1y_net_pct": -1.779,
+        "test_shift_1y_n": 640,
+        "ihsg_above_ma50_net_pct": -1.42,
+        "ihsg_above_ma50_n": 771,
+        "ihsg_below_ma50_net_pct": -1.313,
+        "ihsg_below_ma50_n": 856
       }
     },
     {
@@ -1312,6 +1384,15 @@
             "n": 7
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -2.366,
+        "test_shift_1y_net_pct": -4.171,
+        "test_shift_1y_n": 37,
+        "ihsg_above_ma50_net_pct": -1.975,
+        "ihsg_above_ma50_n": 118,
+        "ihsg_below_ma50_net_pct": -1.952,
+        "ihsg_below_ma50_n": 74
       }
     },
     {
@@ -1428,7 +1509,16 @@
           "excess": 0.561,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.348,
+        "test_shift_1y_net_pct": -0.064,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.981,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": 1.271,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Purbaya: Stoch RSI berbalik saat tren habis",
@@ -1607,6 +1697,15 @@
             "n": 36
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.942,
+        "test_shift_1y_net_pct": -1.835,
+        "test_shift_1y_n": 375,
+        "ihsg_above_ma50_net_pct": -1.981,
+        "ihsg_above_ma50_n": 553,
+        "ihsg_below_ma50_net_pct": -0.967,
+        "ihsg_below_ma50_n": 422
       }
     },
     {
@@ -1786,6 +1885,15 @@
             "n": 26
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.666,
+        "test_shift_1y_net_pct": 4.32,
+        "test_shift_1y_n": 235,
+        "ihsg_above_ma50_net_pct": 1.316,
+        "ihsg_above_ma50_n": 495,
+        "ihsg_below_ma50_net_pct": 0.095,
+        "ihsg_below_ma50_n": 127
       }
     },
     {
@@ -1956,6 +2064,15 @@
             "n": 22
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 1.336,
+        "test_shift_1y_net_pct": 3.586,
+        "test_shift_1y_n": 217,
+        "ihsg_above_ma50_net_pct": 1.245,
+        "ihsg_above_ma50_n": 384,
+        "ihsg_below_ma50_net_pct": 3.294,
+        "ihsg_below_ma50_n": 121
       }
     },
     {
@@ -2135,6 +2252,15 @@
             "n": 91
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.364,
+        "test_shift_1y_net_pct": -1.735,
+        "test_shift_1y_n": 916,
+        "ihsg_above_ma50_net_pct": -1.498,
+        "ihsg_above_ma50_n": 1219,
+        "ihsg_below_ma50_net_pct": -0.421,
+        "ihsg_below_ma50_n": 1200
       }
     },
     {
@@ -2252,7 +2378,16 @@
           "excess": 0.429,
           "n": 1366
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.021,
+        "test_shift_1y_net_pct": 1.331,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.873,
+        "ihsg_above_ma50_n": 798,
+        "ihsg_below_ma50_net_pct": -0.269,
+        "ihsg_below_ma50_n": 608
+      }
     },
     {
       "name": "Dividend yield 12 bulan",
@@ -2375,7 +2510,16 @@
           "excess": -0.263,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.705,
+        "test_shift_1y_net_pct": 0.149,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.545,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.035,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "RSI naik lewat 30 (keluar oversold)",
@@ -2602,7 +2746,16 @@
           "excess": -1.241,
           "n": 1405
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.471,
+        "test_shift_1y_net_pct": -1.071,
+        "test_shift_1y_n": 323,
+        "ihsg_above_ma50_net_pct": -2.653,
+        "ihsg_above_ma50_n": 230,
+        "ihsg_below_ma50_net_pct": -0.334,
+        "ihsg_below_ma50_n": 494
+      }
     },
     {
       "name": "Breakout high 20 hari (Donchian)",
@@ -2799,7 +2952,16 @@
           "excess": 0.885,
           "n": 1532
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.063,
+        "test_shift_1y_net_pct": 0.866,
+        "test_shift_1y_n": 613,
+        "ihsg_above_ma50_net_pct": 0.471,
+        "ihsg_above_ma50_n": 1259,
+        "ihsg_below_ma50_net_pct": -0.017,
+        "ihsg_below_ma50_n": 478
+      }
     },
     {
       "name": "Williams %R naik lewat −80",
@@ -2978,6 +3140,15 @@
             "n": 112
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.407,
+        "test_shift_1y_net_pct": -1.647,
+        "test_shift_1y_n": 1095,
+        "ihsg_above_ma50_net_pct": -1.239,
+        "ihsg_above_ma50_n": 1523,
+        "ihsg_below_ma50_net_pct": -0.75,
+        "ihsg_below_ma50_n": 1373
       }
     },
     {
@@ -3062,6 +3233,14 @@
             "n": 66
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 2.609,
+        "test_shift_1y_n": 39,
+        "ihsg_above_ma50_net_pct": 2.689,
+        "ihsg_above_ma50_n": 79,
+        "ihsg_below_ma50_net_pct": -1.376,
+        "ihsg_below_ma50_n": 44
       }
     },
     {
@@ -3259,7 +3438,16 @@
           "excess": -0.064,
           "n": 758
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.231,
+        "test_shift_1y_net_pct": 0.346,
+        "test_shift_1y_n": 350,
+        "ihsg_above_ma50_net_pct": -0.782,
+        "ihsg_above_ma50_n": 668,
+        "ihsg_below_ma50_net_pct": -0.95,
+        "ihsg_below_ma50_n": 274
+      }
     },
     {
       "name": "Stochastic cross naik di bawah 20",
@@ -3486,7 +3674,16 @@
           "excess": 0.021,
           "n": 2150
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.872,
+        "test_shift_1y_net_pct": -0.348,
+        "test_shift_1y_n": 747,
+        "ihsg_above_ma50_net_pct": -1.248,
+        "ihsg_above_ma50_n": 893,
+        "ihsg_below_ma50_net_pct": 0.252,
+        "ihsg_below_ma50_n": 958
+      }
     },
     {
       "name": "Saran Tren naik saat lebar pasar ≥ 50%",
@@ -3659,6 +3856,15 @@
             "n": 46
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.176,
+        "test_shift_1y_net_pct": 1.441,
+        "test_shift_1y_n": 502,
+        "ihsg_above_ma50_net_pct": 0.395,
+        "ihsg_above_ma50_n": 1211,
+        "ihsg_below_ma50_net_pct": 1.789,
+        "ihsg_below_ma50_n": 181
       }
     },
     {
@@ -3838,6 +4044,15 @@
             "n": 48
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.183,
+        "test_shift_1y_net_pct": 0.436,
+        "test_shift_1y_n": 522,
+        "ihsg_above_ma50_net_pct": 1.286,
+        "ihsg_above_ma50_n": 810,
+        "ihsg_below_ma50_net_pct": -1.321,
+        "ihsg_below_ma50_n": 563
       }
     },
     {
@@ -3960,7 +4175,16 @@
           "excess": 0.127,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.431,
+        "test_shift_1y_net_pct": 0.028,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.266,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.301,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Earnings yield (kebalikan PER)",
@@ -4076,7 +4300,16 @@
           "excess": 0.398,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.507,
+        "test_shift_1y_net_pct": -1.084,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.425,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -0.734,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "S\u0026P 500 turun \u003e 2% semalam",
@@ -4163,6 +4396,14 @@
             "n": 19
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 6.527,
+        "test_shift_1y_n": 9,
+        "ihsg_above_ma50_net_pct": -0.69,
+        "ihsg_above_ma50_n": 19,
+        "ihsg_below_ma50_net_pct": 2.598,
+        "ihsg_below_ma50_n": 22
       }
     },
     {
@@ -4342,6 +4583,15 @@
             "n": 78
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.186,
+        "test_shift_1y_net_pct": -0.961,
+        "test_shift_1y_n": 825,
+        "ihsg_above_ma50_net_pct": -0.699,
+        "ihsg_above_ma50_n": 1283,
+        "ihsg_below_ma50_net_pct": -0.893,
+        "ihsg_below_ma50_n": 1029
       }
     },
     {
@@ -4521,6 +4771,15 @@
             "n": 64
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.147,
+        "test_shift_1y_net_pct": -0.344,
+        "test_shift_1y_n": 611,
+        "ihsg_above_ma50_net_pct": -0.779,
+        "ihsg_above_ma50_n": 952,
+        "ihsg_below_ma50_net_pct": -0.699,
+        "ihsg_below_ma50_n": 648
       }
     },
     {
@@ -4643,7 +4902,16 @@
           "excess": 0.166,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.596,
+        "test_shift_1y_net_pct": -0.43,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.217,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.165,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Bollinger tembus band atas",
@@ -4870,7 +5138,16 @@
           "excess": 1.635,
           "n": 1014
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.29,
+        "test_shift_1y_net_pct": 0.225,
+        "test_shift_1y_n": 635,
+        "ihsg_above_ma50_net_pct": 0.456,
+        "ihsg_above_ma50_n": 1282,
+        "ihsg_below_ma50_net_pct": -0.761,
+        "ihsg_below_ma50_n": 509
+      }
     },
     {
       "name": "Fibonacci mantul di 61,8%",
@@ -5049,6 +5326,15 @@
             "n": 46
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.361,
+        "test_shift_1y_net_pct": 0.086,
+        "test_shift_1y_n": 473,
+        "ihsg_above_ma50_net_pct": -0.159,
+        "ihsg_above_ma50_n": 852,
+        "ihsg_below_ma50_net_pct": 0.35,
+        "ihsg_below_ma50_n": 542
       }
     },
     {
@@ -5228,6 +5514,15 @@
             "n": 139
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.673,
+        "test_shift_1y_net_pct": -0.161,
+        "test_shift_1y_n": 1413,
+        "ihsg_above_ma50_net_pct": -0.134,
+        "ihsg_above_ma50_n": 2290,
+        "ihsg_below_ma50_net_pct": -0.479,
+        "ihsg_below_ma50_n": 1548
       }
     },
     {
@@ -5350,7 +5645,16 @@
           "excess": -0.729,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.421,
+        "test_shift_1y_net_pct": -1.108,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.303,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.621,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "IHSG turun \u003e 20% dari puncak 1 tahun",
@@ -5425,6 +5729,14 @@
             "n": 2
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.279,
+        "test_shift_1y_n": 161,
+        "ihsg_above_ma50_net_pct": 1.705,
+        "ihsg_above_ma50_n": 54,
+        "ihsg_below_ma50_net_pct": 0.702,
+        "ihsg_below_ma50_n": 137
       }
     },
     {
@@ -5510,6 +5822,14 @@
             "n": 33
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 2.496,
+        "test_shift_1y_n": 135,
+        "ihsg_above_ma50_net_pct": 1.913,
+        "ihsg_above_ma50_n": 4,
+        "ihsg_below_ma50_net_pct": 1.507,
+        "ihsg_below_ma50_n": 198
       }
     },
     {
@@ -5622,7 +5942,16 @@
           "excess": -0.223,
           "n": 583
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.725,
+        "test_shift_1y_net_pct": -0.449,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.414,
+        "ihsg_above_ma50_n": 306,
+        "ihsg_below_ma50_net_pct": -2.003,
+        "ihsg_below_ma50_n": 317
+      }
     },
     {
       "name": "Minyak naik \u003e 10% dalam 20 hari",
@@ -5711,6 +6040,14 @@
             "n": 138
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.617,
+        "test_shift_1y_n": 80,
+        "ihsg_above_ma50_net_pct": -0.303,
+        "ihsg_above_ma50_n": 197,
+        "ihsg_below_ma50_net_pct": 1.337,
+        "ihsg_below_ma50_n": 75
       }
     },
     {
@@ -5890,6 +6227,15 @@
             "n": 61
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.506,
+        "test_shift_1y_net_pct": -0.059,
+        "test_shift_1y_n": 593,
+        "ihsg_above_ma50_net_pct": -0.197,
+        "ihsg_above_ma50_n": 1024,
+        "ihsg_below_ma50_net_pct": 0.051,
+        "ihsg_below_ma50_n": 600
       }
     },
     {
@@ -6069,6 +6415,15 @@
             "n": 45
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.224,
+        "test_shift_1y_net_pct": -1.568,
+        "test_shift_1y_n": 434,
+        "ihsg_above_ma50_net_pct": -1.292,
+        "ihsg_above_ma50_n": 626,
+        "ihsg_below_ma50_net_pct": -0.309,
+        "ihsg_below_ma50_n": 570
       }
     },
     {
@@ -6191,7 +6546,16 @@
           "excess": -0.841,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.642,
+        "test_shift_1y_net_pct": -1.593,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.528,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.839,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Bollinger mantul band bawah",
@@ -6418,7 +6782,16 @@
           "excess": -0.413,
           "n": 739
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.004,
+        "test_shift_1y_net_pct": -0.901,
+        "test_shift_1y_n": 630,
+        "ihsg_above_ma50_net_pct": -1.451,
+        "ihsg_above_ma50_n": 720,
+        "ihsg_below_ma50_net_pct": 0.068,
+        "ihsg_below_ma50_n": 907
+      }
     },
     {
       "name": "S\u0026P 500 di atas MA50",
@@ -6507,6 +6880,14 @@
             "n": 515
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -0.223,
+        "test_shift_1y_n": 347,
+        "ihsg_above_ma50_net_pct": -0.529,
+        "ihsg_above_ma50_n": 727,
+        "ihsg_below_ma50_net_pct": 1.6,
+        "ihsg_below_ma50_n": 395
       }
     },
     {
@@ -6686,6 +7067,15 @@
             "n": 54
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.231,
+        "test_shift_1y_net_pct": -1.219,
+        "test_shift_1y_n": 608,
+        "ihsg_above_ma50_net_pct": -0.967,
+        "ihsg_above_ma50_n": 887,
+        "ihsg_below_ma50_net_pct": -0.659,
+        "ihsg_below_ma50_n": 701
       }
     },
     {
@@ -6865,6 +7255,15 @@
             "n": 32
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.109,
+        "test_shift_1y_net_pct": 1.267,
+        "test_shift_1y_n": 260,
+        "ihsg_above_ma50_net_pct": 1.051,
+        "ihsg_above_ma50_n": 614,
+        "ihsg_below_ma50_net_pct": -1.819,
+        "ihsg_below_ma50_n": 221
       }
     },
     {
@@ -7044,6 +7443,15 @@
             "n": 16
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.708,
+        "test_shift_1y_net_pct": 2.184,
+        "test_shift_1y_n": 184,
+        "ihsg_above_ma50_net_pct": 2.917,
+        "ihsg_above_ma50_n": 151,
+        "ihsg_below_ma50_net_pct": -1.078,
+        "ihsg_below_ma50_n": 125
       }
     },
     {
@@ -7166,7 +7574,16 @@
           "excess": 0.061,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.792,
+        "test_shift_1y_net_pct": -0.258,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.802,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.186,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Keltner tembus atas",
@@ -7345,6 +7762,15 @@
             "n": 45
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.255,
+        "test_shift_1y_net_pct": 1.716,
+        "test_shift_1y_n": 461,
+        "ihsg_above_ma50_net_pct": 0.933,
+        "ihsg_above_ma50_n": 1014,
+        "ihsg_below_ma50_net_pct": -0.219,
+        "ihsg_below_ma50_n": 323
       }
     },
     {
@@ -7524,6 +7950,15 @@
             "n": 112
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.55,
+        "test_shift_1y_net_pct": -0.384,
+        "test_shift_1y_n": 1073,
+        "ihsg_above_ma50_net_pct": -0.134,
+        "ihsg_above_ma50_n": 1684,
+        "ihsg_below_ma50_net_pct": -0.173,
+        "ihsg_below_ma50_n": 1172
       }
     },
     {
@@ -7699,6 +8134,15 @@
             "n": 8
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.793,
+        "test_shift_1y_net_pct": 0.999,
+        "test_shift_1y_n": 92,
+        "ihsg_above_ma50_net_pct": -0.596,
+        "ihsg_above_ma50_n": 205,
+        "ihsg_below_ma50_net_pct": 0.123,
+        "ihsg_below_ma50_n": 81
       }
     },
     {
@@ -7815,7 +8259,16 @@
           "excess": 0.661,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.12,
+        "test_shift_1y_net_pct": -0.286,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.412,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -1.083,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Iliquiditas Amihud",
@@ -7937,7 +8390,16 @@
           "excess": -0.748,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.269,
+        "test_shift_1y_net_pct": -1.491,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.936,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.774,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "VWAP 20 hari tembus naik",
@@ -8116,6 +8578,15 @@
             "n": 99
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.04,
+        "test_shift_1y_net_pct": -0.533,
+        "test_shift_1y_n": 1010,
+        "ihsg_above_ma50_net_pct": -0.529,
+        "ihsg_above_ma50_n": 1599,
+        "ihsg_below_ma50_net_pct": -0.795,
+        "ihsg_below_ma50_n": 1148
       }
     },
     {
@@ -8295,6 +8766,15 @@
             "n": 38
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.309,
+        "test_shift_1y_net_pct": -1.178,
+        "test_shift_1y_n": 427,
+        "ihsg_above_ma50_net_pct": -0.398,
+        "ihsg_above_ma50_n": 682,
+        "ihsg_below_ma50_net_pct": -1.744,
+        "ihsg_below_ma50_n": 418
       }
     },
     {
@@ -8411,7 +8891,16 @@
           "excess": 1.109,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.533,
+        "test_shift_1y_net_pct": 1.558,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.951,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -0.269,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Bulan Desember (window dressing)",
@@ -8495,6 +8984,14 @@
             "n": 75
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -6.458,
+        "test_shift_1y_n": 39,
+        "ihsg_above_ma50_net_pct": -5.658,
+        "ihsg_above_ma50_n": 70,
+        "ihsg_below_ma50_net_pct": 2.012,
+        "ihsg_below_ma50_n": 51
       }
     },
     {
@@ -8671,6 +9168,15 @@
             "n": 16
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.154,
+        "test_shift_1y_net_pct": 0.117,
+        "test_shift_1y_n": 145,
+        "ihsg_above_ma50_net_pct": -0.549,
+        "ihsg_above_ma50_n": 162,
+        "ihsg_below_ma50_net_pct": 1.409,
+        "ihsg_below_ma50_n": 209
       }
     },
     {
@@ -8850,6 +9356,15 @@
             "n": 103
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.939,
+        "test_shift_1y_net_pct": -0.835,
+        "test_shift_1y_n": 977,
+        "ihsg_above_ma50_net_pct": -0.302,
+        "ihsg_above_ma50_n": 1576,
+        "ihsg_below_ma50_net_pct": -0.888,
+        "ihsg_below_ma50_n": 1076
       }
     },
     {
@@ -8939,6 +9454,14 @@
             "n": 46
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -0.302,
+        "test_shift_1y_n": 21,
+        "ihsg_above_ma50_net_pct": 2.015,
+        "ihsg_above_ma50_n": 98,
+        "ihsg_below_ma50_net_pct": -1.056,
+        "ihsg_below_ma50_n": 23
       }
     },
     {
@@ -9118,6 +9641,15 @@
             "n": 84
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.966,
+        "test_shift_1y_net_pct": -0.844,
+        "test_shift_1y_n": 801,
+        "ihsg_above_ma50_net_pct": -0.246,
+        "ihsg_above_ma50_n": 1291,
+        "ihsg_below_ma50_net_pct": -1.015,
+        "ihsg_below_ma50_n": 919
       }
     },
     {
@@ -9240,7 +9772,16 @@
           "excess": 0.003,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.924,
+        "test_shift_1y_net_pct": -0.748,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.465,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.608,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "2 minggu sebelum Lebaran",
@@ -9321,6 +9862,14 @@
             "n": 25
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 12.014,
+        "test_shift_1y_n": 17,
+        "ihsg_above_ma50_net_pct": -0.396,
+        "ihsg_above_ma50_n": 14,
+        "ihsg_below_ma50_net_pct": 4.249,
+        "ihsg_below_ma50_n": 35
       }
     },
     {
@@ -9443,7 +9992,16 @@
           "excess": -0.101,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.694,
+        "test_shift_1y_net_pct": 0.409,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.348,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.218,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "RSI tembus 50",
@@ -9640,7 +10198,16 @@
           "excess": -0.857,
           "n": 2242
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.311,
+        "test_shift_1y_net_pct": -1.377,
+        "test_shift_1y_n": 914,
+        "ihsg_above_ma50_net_pct": -0.832,
+        "ihsg_above_ma50_n": 1471,
+        "ihsg_below_ma50_net_pct": -1.025,
+        "ihsg_below_ma50_n": 1025
+      }
     },
     {
       "name": "Slope regresi 20 hari jadi positif",
@@ -9819,6 +10386,15 @@
             "n": 73
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.081,
+        "test_shift_1y_net_pct": -0.704,
+        "test_shift_1y_n": 724,
+        "ihsg_above_ma50_net_pct": -0.776,
+        "ihsg_above_ma50_n": 1219,
+        "ihsg_below_ma50_net_pct": -0.537,
+        "ihsg_below_ma50_n": 794
       }
     },
     {
@@ -9988,6 +10564,15 @@
             "n": 55
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.587,
+        "test_shift_1y_net_pct": 0.653,
+        "test_shift_1y_n": 494,
+        "ihsg_above_ma50_net_pct": 0.222,
+        "ihsg_above_ma50_n": 951,
+        "ihsg_below_ma50_net_pct": -0.929,
+        "ihsg_below_ma50_n": 524
       }
     },
     {
@@ -10161,6 +10746,15 @@
             "n": 63
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.399,
+        "test_shift_1y_net_pct": 0.647,
+        "test_shift_1y_n": 627,
+        "ihsg_above_ma50_net_pct": 0.257,
+        "ihsg_above_ma50_n": 1330,
+        "ihsg_below_ma50_net_pct": -0.632,
+        "ihsg_below_ma50_n": 537
       }
     },
     {
@@ -10340,6 +10934,15 @@
             "n": 100
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.14,
+        "test_shift_1y_net_pct": -1.424,
+        "test_shift_1y_n": 972,
+        "ihsg_above_ma50_net_pct": -0.595,
+        "ihsg_above_ma50_n": 1514,
+        "ihsg_below_ma50_net_pct": -0.94,
+        "ihsg_below_ma50_n": 1106
       }
     },
     {
@@ -10519,6 +11122,15 @@
             "n": 108
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.906,
+        "test_shift_1y_net_pct": -0.782,
+        "test_shift_1y_n": 1042,
+        "ihsg_above_ma50_net_pct": -0.384,
+        "ihsg_above_ma50_n": 1617,
+        "ihsg_below_ma50_net_pct": -0.67,
+        "ihsg_below_ma50_n": 1212
       }
     },
     {
@@ -10698,6 +11310,15 @@
             "n": 81
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.858,
+        "test_shift_1y_net_pct": -0.91,
+        "test_shift_1y_n": 892,
+        "ihsg_above_ma50_net_pct": -0.238,
+        "ihsg_above_ma50_n": 1453,
+        "ihsg_below_ma50_net_pct": -0.802,
+        "ihsg_below_ma50_n": 932
       }
     },
     {
@@ -10877,6 +11498,15 @@
             "n": 163
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.72,
+        "test_shift_1y_net_pct": -0.36,
+        "test_shift_1y_n": 1656,
+        "ihsg_above_ma50_net_pct": -0.287,
+        "ihsg_above_ma50_n": 2615,
+        "ihsg_below_ma50_net_pct": -0.367,
+        "ihsg_below_ma50_n": 1831
       }
     },
     {
@@ -11056,6 +11686,15 @@
             "n": 114
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.844,
+        "test_shift_1y_net_pct": -0.352,
+        "test_shift_1y_n": 1151,
+        "ihsg_above_ma50_net_pct": -0.286,
+        "ihsg_above_ma50_n": 1482,
+        "ihsg_below_ma50_net_pct": -0.624,
+        "ihsg_below_ma50_n": 1295
       }
     },
     {
@@ -11178,7 +11817,16 @@
           "excess": -0.331,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.28,
+        "test_shift_1y_net_pct": -0.975,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.47,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.045,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Skor decision engine",
@@ -11300,7 +11948,16 @@
           "excess": 0.454,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.098,
+        "test_shift_1y_net_pct": 1.441,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.901,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.072,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Momentum 12−1 bulan",
@@ -11417,7 +12074,16 @@
           "excess": 0.966,
           "n": 1365
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.76,
+        "test_shift_1y_net_pct": 2.11,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 2.006,
+        "ihsg_above_ma50_n": 797,
+        "ihsg_below_ma50_net_pct": 0.051,
+        "ihsg_below_ma50_n": 608
+      }
     },
     {
       "name": "Momentum 6−1 bulan",
@@ -11539,7 +12205,16 @@
           "excess": 1.099,
           "n": 1490
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.86,
+        "test_shift_1y_net_pct": 1.158,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.588,
+        "ihsg_above_ma50_n": 894,
+        "ihsg_below_ma50_net_pct": 0.799,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "MAX 20 hari (efek lotre)",
@@ -11661,7 +12336,16 @@
           "excess": 0.911,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 1.129,
+        "test_shift_1y_net_pct": 2.092,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.837,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 1.093,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Beta 60 hari vs IHSG",
@@ -11783,7 +12467,16 @@
           "excess": -0.061,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.381,
+        "test_shift_1y_net_pct": 0.14,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.048,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.022,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Jarak ke EMA200",
@@ -11905,7 +12598,16 @@
           "excess": 1.199,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 1.772,
+        "test_shift_1y_net_pct": 3.366,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 2.746,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 1.359,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Market Structure",
@@ -12027,7 +12729,16 @@
           "excess": 0.156,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.744,
+        "test_shift_1y_net_pct": -0.502,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.194,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.557,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Trend EMA",
@@ -12149,7 +12860,16 @@
           "excess": 0.914,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.362,
+        "test_shift_1y_net_pct": 2.264,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.21,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.13,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Suasana pasar: takut (RSI IHSG 40–50)",
@@ -12230,6 +12950,14 @@
             "n": 125
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.726,
+        "test_shift_1y_n": 101,
+        "ihsg_above_ma50_net_pct": -0.033,
+        "ihsg_above_ma50_n": 74,
+        "ihsg_below_ma50_net_pct": 0.741,
+        "ihsg_below_ma50_n": 280
       }
     },
     {
@@ -12311,6 +13039,13 @@
             "n": 200
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 3.048,
+        "test_shift_1y_n": 109,
+        "ihsg_above_ma50_net_pct": 0.148,
+        "ihsg_above_ma50_n": 342,
+        "ihsg_below_ma50_n": 0
       }
     },
     {
@@ -12400,6 +13135,13 @@
             "n": 552
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 2.78,
+        "test_shift_1y_n": 224,
+        "ihsg_above_ma50_net_pct": -0.091,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_n": 0
       }
     },
     {
@@ -12489,6 +13231,14 @@
             "n": 113
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -1.83,
+        "test_shift_1y_n": 153,
+        "ihsg_above_ma50_net_pct": -2.652,
+        "ihsg_above_ma50_n": 189,
+        "ihsg_below_ma50_net_pct": 2.624,
+        "ihsg_below_ma50_n": 121
       }
     },
     {
@@ -12572,6 +13322,14 @@
             "n": 392
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 1.621,
+        "test_shift_1y_n": 222,
+        "ihsg_above_ma50_net_pct": 0.461,
+        "ihsg_above_ma50_n": 657,
+        "ihsg_below_ma50_net_pct": -3.672,
+        "ihsg_below_ma50_n": 62
       }
     },
     {
@@ -12751,6 +13509,15 @@
             "n": 60
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.94,
+        "test_shift_1y_net_pct": -0.402,
+        "test_shift_1y_n": 631,
+        "ihsg_above_ma50_net_pct": -0.301,
+        "ihsg_above_ma50_n": 1259,
+        "ihsg_below_ma50_net_pct": -1.036,
+        "ihsg_below_ma50_n": 608
       }
     },
     {
@@ -12930,6 +13697,15 @@
             "n": 77
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.809,
+        "test_shift_1y_net_pct": -0.475,
+        "test_shift_1y_n": 742,
+        "ihsg_above_ma50_net_pct": -0.345,
+        "ihsg_above_ma50_n": 1226,
+        "ihsg_below_ma50_net_pct": -0.512,
+        "ihsg_below_ma50_n": 756
       }
     },
     {
@@ -13109,6 +13885,15 @@
             "n": 118
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.95,
+        "test_shift_1y_net_pct": -0.857,
+        "test_shift_1y_n": 1140,
+        "ihsg_above_ma50_net_pct": -0.35,
+        "ihsg_above_ma50_n": 1858,
+        "ihsg_below_ma50_net_pct": -0.84,
+        "ihsg_below_ma50_n": 1282
       }
     },
     {
@@ -13231,7 +14016,16 @@
           "excess": 0.428,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.504,
+        "test_shift_1y_net_pct": 2.045,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.323,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.313,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Kekuatan relatif 60 hari vs IHSG",
@@ -13353,7 +14147,16 @@
           "excess": -0.389,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.418,
+        "test_shift_1y_net_pct": -1.553,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.552,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.262,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Money Flow",
@@ -13475,7 +14278,16 @@
           "excess": -0.017,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.535,
+        "test_shift_1y_net_pct": -0.025,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.248,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.677,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Sinyal Kamis (beli Jumat)",
@@ -13564,6 +14376,14 @@
             "n": 138
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.77,
+        "test_shift_1y_n": 93,
+        "ihsg_above_ma50_net_pct": -0.04,
+        "ihsg_above_ma50_n": 178,
+        "ihsg_below_ma50_net_pct": -0.551,
+        "ihsg_below_ma50_n": 126
       }
     },
     {
@@ -13686,7 +14506,16 @@
           "excess": -0.216,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.321,
+        "test_shift_1y_net_pct": -1.222,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.648,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.105,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Momentum",
@@ -13808,7 +14637,16 @@
           "excess": -0.203,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.492,
+        "test_shift_1y_net_pct": -1.639,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.817,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.066,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "MACD cross naik",
@@ -14005,7 +14843,16 @@
           "excess": -0.332,
           "n": 2078
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.003,
+        "test_shift_1y_net_pct": -0.957,
+        "test_shift_1y_n": 947,
+        "ihsg_above_ma50_net_pct": -0.3,
+        "ihsg_above_ma50_n": 1466,
+        "ihsg_below_ma50_net_pct": -1.006,
+        "ihsg_below_ma50_n": 1099
+      }
     },
     {
       "name": "Purbaya: RSI berbalik saat tren habis",
@@ -14179,6 +15026,15 @@
             "n": 1
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.725,
+        "test_shift_1y_net_pct": -6.275,
+        "test_shift_1y_n": 13,
+        "ihsg_above_ma50_net_pct": -0.491,
+        "ihsg_above_ma50_n": 16,
+        "ihsg_below_ma50_net_pct": -2.026,
+        "ihsg_below_ma50_n": 19
       }
     },
     {
@@ -14358,6 +15214,15 @@
             "n": 38
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.925,
+        "test_shift_1y_net_pct": -0.796,
+        "test_shift_1y_n": 472,
+        "ihsg_above_ma50_net_pct": -0.37,
+        "ihsg_above_ma50_n": 882,
+        "ihsg_below_ma50_net_pct": -0.847,
+        "ihsg_below_ma50_n": 426
       }
     },
     {
@@ -14537,6 +15402,15 @@
             "n": 97
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.822,
+        "test_shift_1y_net_pct": -0.691,
+        "test_shift_1y_n": 948,
+        "ihsg_above_ma50_net_pct": -0.326,
+        "ihsg_above_ma50_n": 1550,
+        "ihsg_below_ma50_net_pct": -0.558,
+        "ihsg_below_ma50_n": 1105
       }
     },
     {
@@ -14716,6 +15590,15 @@
             "n": 86
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.754,
+        "test_shift_1y_net_pct": -0.425,
+        "test_shift_1y_n": 865,
+        "ihsg_above_ma50_net_pct": -0.294,
+        "ihsg_above_ma50_n": 1555,
+        "ihsg_below_ma50_net_pct": -0.466,
+        "ihsg_below_ma50_n": 843
       }
     },
     {
@@ -14895,6 +15778,15 @@
             "n": 86
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.531,
+        "test_shift_1y_net_pct": -0.006,
+        "test_shift_1y_n": 787,
+        "ihsg_above_ma50_net_pct": 0.277,
+        "ihsg_above_ma50_n": 1515,
+        "ihsg_below_ma50_net_pct": -0.96,
+        "ihsg_below_ma50_n": 746
       }
     },
     {
@@ -15070,6 +15962,15 @@
             "n": 18
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.639,
+        "test_shift_1y_net_pct": -2.013,
+        "test_shift_1y_n": 153,
+        "ihsg_above_ma50_net_pct": -0.5,
+        "ihsg_above_ma50_n": 178,
+        "ihsg_below_ma50_net_pct": -0.016,
+        "ihsg_below_ma50_n": 208
       }
     },
     {
@@ -15249,6 +16150,15 @@
             "n": 118
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.027,
+        "test_shift_1y_net_pct": -1.07,
+        "test_shift_1y_n": 1157,
+        "ihsg_above_ma50_net_pct": -0.595,
+        "ihsg_above_ma50_n": 1788,
+        "ihsg_below_ma50_net_pct": -0.669,
+        "ihsg_below_ma50_n": 1365
       }
     },
     {
@@ -15428,6 +16338,15 @@
             "n": 19
           }
         }
+      },
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.764,
+        "test_shift_1y_net_pct": 1.048,
+        "test_shift_1y_n": 111,
+        "ihsg_above_ma50_net_pct": -0.108,
+        "ihsg_above_ma50_n": 234,
+        "ihsg_below_ma50_net_pct": -1.49,
+        "ihsg_below_ma50_n": 53
       }
     },
     {
@@ -15550,7 +16469,16 @@
           "excess": -0.323,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.513,
+        "test_shift_1y_net_pct": -1.426,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -1.985,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.119,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "CMF (20)",
@@ -15672,7 +16600,16 @@
           "excess": -0.083,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.555,
+        "test_shift_1y_net_pct": -0.026,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.141,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.574,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Turnover 20 hari (ukuran)",
@@ -15794,7 +16731,16 @@
           "excess": -0.507,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -1.132,
+        "test_shift_1y_net_pct": -1.824,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": -0.769,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.679,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Volume",
@@ -15916,7 +16862,16 @@
           "excess": 0.32,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.414,
+        "test_shift_1y_net_pct": 1.047,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.25,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": -0.387,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Komponen engine: Trend Strength",
@@ -16038,7 +16993,16 @@
           "excess": 0.846,
           "n": 1495
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.891,
+        "test_shift_1y_net_pct": 1.548,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.814,
+        "ihsg_above_ma50_n": 899,
+        "ihsg_below_ma50_net_pct": 0.551,
+        "ihsg_below_ma50_n": 636
+      }
     },
     {
       "name": "Sales yield (kebalikan PSR)",
@@ -16108,7 +17072,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "EBITDA ÷ EV (kebalikan EV/EBITDA)",
@@ -16178,7 +17147,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "ROE",
@@ -16294,7 +17268,16 @@
           "excess": 0.868,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.047,
+        "test_shift_1y_net_pct": 0.663,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.21,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -0.454,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Net margin",
@@ -16364,7 +17347,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "Pertumbuhan pendapatan (YoY)",
@@ -16434,7 +17422,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "Piotroski F-score",
@@ -16504,7 +17497,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "Altman Z-score",
@@ -16574,7 +17572,12 @@
           "excess": 0,
           "n": 0
         }
-      ]
+      ],
+      "sensitivity": {
+        "test_shift_1y_n": 0,
+        "ihsg_above_ma50_n": 0,
+        "ihsg_below_ma50_n": 0
+      }
     },
     {
       "name": "Kapitalisasi pasar (ukuran)",
@@ -16690,7 +17693,16 @@
           "excess": 1.065,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": 0.238,
+        "test_shift_1y_net_pct": 1.433,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 1.521,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -0.403,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Suasana pasar: tenang (RSI IHSG 50–60)",
@@ -16771,6 +17783,14 @@
             "n": 264
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -3.289,
+        "test_shift_1y_n": 94,
+        "ihsg_above_ma50_net_pct": -0.228,
+        "ihsg_above_ma50_n": 395,
+        "ihsg_below_ma50_net_pct": -0.058,
+        "ihsg_below_ma50_n": 92
       }
     },
     {
@@ -16848,6 +17868,13 @@
             "n": 68
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -1.38,
+        "test_shift_1y_n": 32,
+        "ihsg_above_ma50_net_pct": 1.731,
+        "ihsg_above_ma50_n": 87,
+        "ihsg_below_ma50_n": 0
       }
     },
     {
@@ -16937,6 +17964,14 @@
             "n": 97
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -1.998,
+        "test_shift_1y_n": 69,
+        "ihsg_above_ma50_net_pct": 0.185,
+        "ihsg_above_ma50_n": 208,
+        "ihsg_below_ma50_net_pct": -15.398,
+        "ihsg_below_ma50_n": 4
       }
     },
     {
@@ -17024,6 +18059,14 @@
             "n": 84
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.013,
+        "test_shift_1y_n": 58,
+        "ihsg_above_ma50_net_pct": -1.511,
+        "ihsg_above_ma50_n": 62,
+        "ihsg_below_ma50_net_pct": -0.515,
+        "ihsg_below_ma50_n": 140
       }
     },
     {
@@ -17113,6 +18156,14 @@
             "n": 105
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": 0.712,
+        "test_shift_1y_n": 69,
+        "ihsg_above_ma50_net_pct": 0.304,
+        "ihsg_above_ma50_n": 127,
+        "ihsg_below_ma50_net_pct": -1.053,
+        "ihsg_below_ma50_n": 102
       }
     },
     {
@@ -17202,6 +18253,14 @@
             "n": 137
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -1.217,
+        "test_shift_1y_n": 89,
+        "ihsg_above_ma50_net_pct": -0.614,
+        "ihsg_above_ma50_n": 175,
+        "ihsg_below_ma50_net_pct": -0.078,
+        "ihsg_below_ma50_n": 124
       }
     },
     {
@@ -17319,7 +18378,16 @@
           "excess": 0.795,
           "n": 819
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.807,
+        "test_shift_1y_net_pct": 0.703,
+        "test_shift_1y_n": 463,
+        "ihsg_above_ma50_net_pct": 0.242,
+        "ihsg_above_ma50_n": 465,
+        "ihsg_below_ma50_net_pct": -1.172,
+        "ihsg_below_ma50_n": 394
+      }
     },
     {
       "name": "Volume spike 2× + candle hijau",
@@ -17517,7 +18585,16 @@
           "excess": 0.791,
           "n": 1518
         }
-      ]
+      ],
+      "sensitivity": {
+        "edge_cost_0_8_pct": -0.349,
+        "test_shift_1y_net_pct": -0.017,
+        "test_shift_1y_n": 857,
+        "ihsg_above_ma50_net_pct": 0.575,
+        "ihsg_above_ma50_n": 1413,
+        "ihsg_below_ma50_net_pct": -0.932,
+        "ihsg_below_ma50_n": 753
+      }
     },
     {
       "name": "Suasana pasar: panik (RSI IHSG \u003c 40)",
@@ -17599,6 +18676,14 @@
             "n": 36
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -0.881,
+        "test_shift_1y_n": 127,
+        "ihsg_above_ma50_net_pct": -0.668,
+        "ihsg_above_ma50_n": 1,
+        "ihsg_below_ma50_net_pct": -0.121,
+        "ihsg_below_ma50_n": 264
       }
     },
     {
@@ -17688,6 +18773,14 @@
             "n": 18
           }
         }
+      },
+      "sensitivity": {
+        "test_shift_1y_net_pct": -0.066,
+        "test_shift_1y_n": 284,
+        "ihsg_above_ma50_net_pct": 2.856,
+        "ihsg_above_ma50_n": 146,
+        "ihsg_below_ma50_net_pct": -0.109,
+        "ihsg_below_ma50_n": 244
       }
     }
   ]
